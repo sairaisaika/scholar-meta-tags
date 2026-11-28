@@ -343,6 +343,43 @@ test('⑤ 社区裁决对标准答案：成立的标签当预测、研究设计�
   assert.deepEqual([none.works, none.tags.micro.precision, none.tags.coverage, none.design.agreement], [0, null, null, null])
 })
 
+test('⑤b 模型建议对社区投票：只比裁决过的（作品, 标签）；漏给只在模型有建议的作品上算；未决与争议只计数；没有裁决时如实为空', () => {
+  const tag = (key: string, state: 'present' | 'absent' | 'disputed', label = key) => ({ tag_key: key, label, state, decided_by: 'contributor', support: {}, last_changed: AT, request_id: null }) as unknown as EvidenceCommunityWork['tags'][number]
+  const work = (id: string, aliases: string[], tags: EvidenceCommunityWork['tags']): EvidenceCommunityWork => ({ work_id: id, aliases, card: null, tags, pending: [], rows: [], unsure: 0, updated_at: AT, facets: {} })
+  const sug = (work: string, tag: string, id = 'tagger') => ({
+    id: `${work}-${tag}-${id}`, work_id: work, kind: 'tag', subject: `tag:${tag.toLowerCase()}`, op: 'add', payload: { kind: 'tag', tag },
+    by: { kind: 'model', id, model_version: '1' }, at: AT, note: null,
+  }) as unknown as EvidenceAnnotation
+  const works = [
+    // 社区那边的显示名大小写与模型的写法不同（'adhd' / 'Adhd' 对 'ADHD'）：要靠归一才对得上
+    work('doi:10.1/a', ['openalex:W1'], [tag('adhd', 'present', 'Adhd'), tag('autism', 'absent'), tag('sleep', 'present', 'Sleep'), tag('anxiety', 'disputed')]),
+    work('doi:10.1/b', [], [tag('adhd', 'disputed')]), // 只有争议：不算裁决
+    work('doi:10.1/c', [], []),
+    work('doi:10.1/d', [], [tag('adhd', 'present'), tag('children', 'present')]), // 社区裁决过，但 tagger 没回答过这篇
+  ]
+  const assertions = [
+    sug('openalex:W1', 'ADHD'), sug('doi:10.1/a', 'Autism'), sug('doi:10.1/a', 'Anxiety'), sug('doi:10.1/a', 'Children'), // a：认可 1、否决 1；争议 1 与没人投的 1 是未决
+    sug('doi:10.1/b', 'ADHD'), sug('doi:10.1/c', 'ADHD'), // b、c 没有裁决：未决
+    sug('doi:10.1/a', 'Sleep', 'other'), sug('doi:10.1/x', 'ADHD', 'quiet'), // other 只在 a 上给了 sleep；quiet 只在没有裁决的作品上有建议
+    sug('doi:10.1/a', 'ADHD', 'banned'),
+  ]
+  const c = evaluateQuality(assertions, [], works, [], ['banned']).community
+  assert.equal(c.works, 2) // a 与 d；b 只有争议
+  assert.deepEqual(c.models.map((m) => m.id), ['other', 'quiet', 'tagger']) // 黑名单里的模型不评
+  const a = c.models.find((m) => m.id === 'tagger')!.agreement
+  // sleep 成立而 tagger 没给 ⇒ 漏给 1；d 上的 adhd / children 不算 tagger 漏给（它没回答过 d）
+  assert.deepEqual(a.pairs, { agreed: 1, rejected: 1, missed: 1, undecided: 4 })
+  assert.deepEqual([a.precision, a.recall, a.works], [0.5, 0.5, { decided: 2, with_suggestions: 1 }])
+  assert.deepEqual(a.per_tag.map((t) => [t.tag_key, t.label, t.agreed, t.rejected, t.missed]), [['adhd', 'Adhd', 1, 0, 0], ['sleep', 'Sleep', 0, 0, 1], ['autism', 'Autism', 0, 1, 0]])
+  const other = c.models.find((m) => m.id === 'other')!.agreement
+  assert.deepEqual([other.pairs, other.precision, other.recall], [{ agreed: 1, rejected: 0, missed: 1, undecided: 0 }, 1, 0.5]) // a 上 adhd 成立而它没给
+  const quiet = c.models.find((m) => m.id === 'quiet')!.agreement
+  assert.deepEqual([quiet.pairs, quiet.works.with_suggestions, quiet.precision, quiet.recall], [{ agreed: 0, rejected: 0, missed: 0, undecided: 1 }, 0, null, null])
+  // 没有任何裁决：比例是 null，不是 0；模型照样列出来
+  const none = evaluateQuality(assertions, [], [work('doi:10.1/a', [], [tag('adhd', 'disputed')])], [], ['banned']).community
+  assert.deepEqual([none.works, none.models.length, none.models.find((m) => m.id === 'tagger')!.agreement.precision, none.models.find((m) => m.id === 'tagger')!.agreement.pairs.undecided], [0, 3, null, 6])
+})
+
 test('⑥ 模型参考标注：与标准答案分开存、分开评；人与模型互不混入；输出写明不是人标、不是准确率（中英文都是）', async () => {
   const root = makeTempRepo()
   await runHarvest({ root, openalex: fakeOpenAlex('found', [paper(1), paper(2, { title: 'A trial of atomoxetine in adults', keywords: [], mesh: ['Adult'] })]), perTopic: 10, now: () => new Date(AT), log: () => {} })

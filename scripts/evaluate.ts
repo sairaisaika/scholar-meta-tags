@@ -5,6 +5,7 @@
  *   · 只评标准答案覆盖到的作品；标准答案里写空数组表示「这篇确实没有这些标签」。
  *   · 没有标准答案时如实说没有——指标是 null，不是 0。
  *   · 结果随导出写成 `quality.json`（不在引擎契约里，宿主的读取函数不看它），所以每周的重放也会核到它。
+ *   · `community`：每个模型的建议对社区投票裁决的结果，不需要标准答案；只比社区已经裁决过的（作品, 标签）。
  *   · `data/model-reference/*.jsonl` 是模型参考标注（不是人标）：单独一节输出，写明是两个模型的一致程度、不是准确率；`quality.json` 里在 `model_reference`。
  * 这些数只说明「与这份标准答案有多一致」；标准答案由谁标、够不够有代表性，写在 `data/gold/README.md`。
  * 用法：`pnpm evaluate [--root <dir>] [--lang zh|en]`
@@ -18,6 +19,9 @@ import type { QualityReport } from './lib/quality-core.js'
 import { argValue } from './export.js'
 
 export { evaluateModels, evaluateQuality }
+
+/** 「模型建议对社区投票」一节：一个比例的分母（认可率是认可 + 否决，召回率是认可 + 漏给）少于这个数时不印这个比例。`quality.json` 里照样有算出来的数 */
+export const COMMUNITY_MIN_PAIRS = 20
 export type { QualityReport }
 
 /** 与导出写进 `quality.json` 的是同一份：裁决结果取自同一次 `buildExport` */
@@ -29,7 +33,7 @@ export function qualityOf(root: string = REPO_ROOT): QualityReport {
     assertions, works: loadWorks(root), policy: policyOf(config), blocklist: loadBlocklist(root), facets: vocab.facets, concepts: vocab.concepts, vocabBindings: vocab.bindings,
     label: config.export.label, repository: '', maintainers: [], generated_at: new Date(0).toISOString(), source_commit: null, stale_days: config.queue.stale_days,
   }).export.works
-  return evaluateQuality(assertions, loadGold(root).rows, works, loadReference(root).rows)
+  return evaluateQuality(assertions, loadGold(root).rows, works, loadReference(root).rows, loadBlocklist(root))
 }
 
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
@@ -55,6 +59,30 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     else for (const line of [v.summary_text, v.coverage_text, v.macro_text]) if (line) console.log(`  ${line}`)
     const d = presentLabelAgreement(c.design, { locale })
     console.log(`  ${locale === 'zh' ? '研究设计' : 'Study design'}：${d.agreement_text ?? (locale === 'zh' ? '没有可比的作品（标准答案没写设计，或社区还没裁决）' : 'nothing to compare yet')}${d.kappa_text ? ` · ${d.kappa_text}` : ''}`)
+  }
+  // 模型建议对社区投票裁决：不需要标准答案，有人投票就有数
+  {
+    const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 1000) / 10}%`)
+    const c = report.community
+    console.log(locale === 'zh' ? `\n模型建议对社区投票（社区裁决过标签的作品 ${c.works} 篇）` : `\nModel suggestions vs community votes (${c.works} works with a community tag decision)`)
+    if (c.works === 0) console.log(locale === 'zh' ? '  社区还没有裁决出任何标签，暂时没有数。' : '  No community tag decision yet — nothing to compare.')
+    else for (const m of c.models) {
+      const a = m.agreement
+      console.log(`  ${m.id}${m.versions.length ? ` @ ${m.versions.join(', ')}` : ''}`)
+      console.log(locale === 'zh'
+        ? `    被认可 ${a.pairs.agreed} · 被否决 ${a.pairs.rejected} · 社区认定而模型没给 ${a.pairs.missed} · 还没人裁决 ${a.pairs.undecided}`
+        : `    accepted ${a.pairs.agreed} · rejected ${a.pairs.rejected} · accepted by the community but not suggested ${a.pairs.missed} · not decided yet ${a.pairs.undecided}`)
+      // 每个比例各看自己的分母：分母太小时比例没有意义（1 篇上 2 个都对就是 100%），只给「—」和原因
+      const rate = (x: number | null, n: number) => (n < COMMUNITY_MIN_PAIRS ? (locale === 'zh' ? `—（只有 ${n} 对，少于 ${COMMUNITY_MIN_PAIRS}）` : `— (only ${n} pairs, fewer than ${COMMUNITY_MIN_PAIRS})`) : pct(x))
+      const pn = a.pairs.agreed + a.pairs.rejected
+      const rn = a.pairs.agreed + a.pairs.missed
+      console.log(locale === 'zh'
+        ? `    社区裁决过的 ${a.works.decided} 篇里，这个模型有建议的 ${a.works.with_suggestions} 篇（只在这几篇上算认可、否决与漏给）`
+        : `    of the ${a.works.decided} works with a community decision, this model has suggestions on ${a.works.with_suggestions} (accepted / rejected / missed are counted on those only)`)
+      console.log(locale === 'zh'
+        ? `    认可率 ${rate(a.precision, pn)} · 召回率 ${rate(a.recall, rn)}${pn >= COMMUNITY_MIN_PAIRS && rn >= COMMUNITY_MIN_PAIRS ? ` · F1 ${pct(a.f1)}` : ''}（投票的人看得到模型建议，认可率可能偏高）`
+        : `    acceptance ${rate(a.precision, pn)} · recall ${rate(a.recall, rn)}${pn >= COMMUNITY_MIN_PAIRS && rn >= COMMUNITY_MIN_PAIRS ? ` · F1 ${pct(a.f1)}` : ''} (voters can see model suggestions, so acceptance may run high)`)
+    }
   }
   // 模型参考标注：单独一节，开头就写明不是人标的、不是准确率。句子在这里自己写，不借引擎那几句「标准答案 / correct / missed」
   const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 1000) / 10}%`)
