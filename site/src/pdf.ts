@@ -16,7 +16,9 @@ export async function scanPdf(file: File): Promise<PdfResult> {
       configured = true
     }
     const data = new Uint8Array(await file.arrayBuffer())
-    const doc = await pdfjs.getDocument({ data, disableAutoFetch: true, isEvalSupported: false }).promise
+    // pdfjs 5 起不再有 isEvalSupported（字体不再走 eval）；关文档改由加载任务的 destroy() 做（PDFDocumentProxy 没有 destroy 了）
+    const task = pdfjs.getDocument({ data, disableAutoFetch: true })
+    const doc = await task.promise
     const lines: string[] = []
     const pages = Math.min(2, doc.numPages)
     for (let p = 1; p <= pages; p++) {
@@ -30,7 +32,7 @@ export async function scanPdf(file: File): Promise<PdfResult> {
       }
       if (line.trim()) lines.push(line.trim())
     }
-    await doc.destroy()
+    await task.destroy()
     const text = lines.join('\n')
     const m = DOI.exec(text)
     if (m) return { kind: 'doi', doi: m[0].replace(/[.,;)\]]+$/, '') }

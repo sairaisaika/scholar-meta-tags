@@ -433,6 +433,29 @@ await page.goto(`${url.empty}/#/w/doi%3A10.1000%2Fxyz123`)
 await sleep(300)
 check('work without suggestions says none', (await page.locator('.ledger-suggestions').innerText()).includes('账本里没有给这篇的模型建议'))
 
+// 本地 PDF：真的让 pdfjs 读一份最小的 PDF（第一页写着 DOI），找到后填进输入框；文件不上传
+{
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    null,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]
+  const stream = 'BT /F1 12 Tf 72 720 Td (A fixture trial. https://doi.org/10.1234/fixture-a) Tj ET'
+  objs[3] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`
+  let pdf = '%PDF-1.4\n'
+  const offsets = []
+  objs.forEach((o, i) => { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n` })
+  const xref = pdf.length
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  await page.goto(`${url.fixture}/#/`)
+  await page.waitForSelector('#pdf-file', { state: 'attached' })
+  await page.setInputFiles('#pdf-file', { name: 'fixture.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf, 'latin1') })
+  await page.waitForFunction(() => document.querySelector('input[data-focus="entry"]')?.value?.includes('10.1234'), null, { timeout: 15000 }).catch(() => {})
+  check('pdf: the DOI on page one of a local PDF is found by pdfjs and put into the box', (await page.locator('input[data-focus="entry"]').inputValue()) === '10.1234/fixture-a', await page.locator('input[data-focus="entry"]').inputValue())
+}
+
 // 3 无导出
 const errsBefore = consoleErrors.length
 await page.goto(`${url.nodata}/#/`)
