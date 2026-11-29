@@ -21,6 +21,7 @@ const CONCEPTS: EvidenceConcept[] = [
   concept('c:intervention/amphetamine', 'Amphetamine', '安非他明', ['c:intervention/stimulants']),
   concept('c:population/children', 'Children', '儿童'),
   concept('c:outcome/adhd-symptoms', 'ADHD symptoms', 'ADHD 症状'),
+  concept('c:outcome/executive-function', 'Executive function', '执行功能'),
 ]
 const work = (id: string, title: string, tags: string[], publication_type = 'article', design: string | null = null): EvidenceCommunityWork => ({
   work_id: id, aliases: [], tags: tags.map((label) => ({ tag_key: label.toLowerCase(), label, state: 'present', decided_by: 'contributor', support: {}, last_changed: AT })),
@@ -97,4 +98,21 @@ test('⑦b 同议题旁路文件的检查：改了一片、多一片、缺索引
   rmSync(join(dir, 'neighbors.json'))
   assert.ok(checkNeighbors(dir).some((p) => p.what.includes('missing')))
   rmSync(dir, { recursive: true, force: true })
+})
+
+test('⑦c 名片上外部索引的词按角色限定：MeSH 只进研究对象；关键词的结局只在这篇本来就有干预、又不是动物研究时才用；都标为模型来源', () => {
+  const withCard = (id: string, keywords: string[], mesh: string[]) => { const w = work(id, id, []); Object.assign(w.card as object, { keywords, mesh }); return w }
+  // 「ADHD symptoms」单独出现只算主题词，测试用一个具体的结局词
+  const noIntervention = withCard('doi:k1', ['Executive function'], ['Children', 'Methylphenidate'])
+  const withIntervention = withCard('doi:k2', ['Executive function', 'ADHD symptoms'], ['Children'])
+  const rat = withCard('doi:k3', ['Executive function'], ['Rats', 'Animals'])
+  const sugg = (ids: string[]): SuggestionFiles => ({ shards: new Map([['suggestions/xx.jsonl', ids.map((work_id) => ({ work_id, models: [{ id: 'm', version: '1', tags: [{ tag_key: 'methylphenidate', label: 'Methylphenidate', confidence: 0.9 }] }] }))]]), index: { counts: { works: 0, suggestions: 0, models: {} }, shards: [] } })
+  const rows = [...buildNeighbors([noIntervention, withIntervention, rat, ...WORKS], sugg(['doi:k2', 'doi:k3']), CONCEPTS).shards.values()].flat()
+  const slots = (id: string) => rows.find((r) => r.work_id === id)!.seed.slots
+  // 没有干预：关键词里的结局不用；MeSH 里的药名不进干预组；MeSH 的人群词进研究对象
+  assert.deepEqual([slots('doi:k1').outcome, slots('doi:k1').intervention, slots('doi:k1').subject.map((v) => [v.label, v.source])], [[], [], [['Children', 'model']]])
+  // 打标签器给了干预：关键词里的结局用上，标为模型来源
+  assert.deepEqual(slots('doi:k2').outcome.map((v) => [v.label, v.source]), [['Executive function', 'model']]) // 主题词「ADHD symptoms」不当结局
+  // 动物研究：不从关键词取结局
+  assert.deepEqual(slots('doi:k3').outcome, [])
 })

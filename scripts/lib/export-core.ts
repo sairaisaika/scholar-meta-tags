@@ -9,7 +9,7 @@
  */
 import {
   EVIDENCE_CONTRACT_VERSION, alignStudyFrames, buildSynthesisTable, communityStateToWorkTagState, createCommunityPorts, reconcileRows, resolveAnnotations, resolveConcepts,
-  studyFrameFromCommunity, summarizeFrames,
+  normalizeTag, studyFrameFromCommunity, summarizeFrames,
 } from 'scholar-meta'
 import type {
   EvidenceAnnotation, EvidenceAnnotationPayload, EvidenceCommunityDecision, EvidenceCommunityExport, EvidenceCommunityExportManifest, EvidenceCommunityPolicy,
@@ -55,7 +55,7 @@ export interface ExportFiles {
 
 /**
  * 一篇作品的研究框架与同议题邻居（引擎 `alignStudyFrames` 算的）。只圈研究、不合并数字。
- * 参与分组的标签：社区裁决成立的 + 当前生效的模型建议（页面标明不计票）。
+ * 参与分组的标签：社区裁决成立的 + 当前生效的模型建议 + 名片上外部索引的关键词与 MeSH 词（后两种页面同样标明不计票）。
  *
  * 旁路文件用紧凑编码（不改语义，标注页用 site/src/neighbors.ts 的 `inflateNeighborRow` 还原成引擎的 `EvidenceFrameNeighborhood`）：
  *   · 每个邻居的五组对齐写成一个五字符的串 `m`（顺序同 EVIDENCE_FRAME_SLOTS；e＝一样 b＝同一个上位 n＝不一样 u＝不知道），
@@ -116,10 +116,49 @@ export function compactNeighborhood(nb: EvidenceFrameNeighborhood, conceptIds: R
   }
 }
 
+/** 暴露类概念：在干预组里，但说明这是观察性的暴露研究，不从外部关键词取结局 */
+const EXPOSURE_CONCEPTS = new Set(['c:intervention/prenatal-exposure', 'c:intervention/childhood-adversity', 'c:intervention/digital-media'])
+/** 单独出现时只说明论文的主题、不说明量了什么的关键词（归一后）：不从外部关键词当结局 */
+const TOPIC_ONLY_KEYWORDS = new Set(['attention', 'hyperactivity', 'inattention', 'adhd symptoms', 'cognition'].map((x) => normalizeTag(x) ?? x))
+
+/** 动物研究的 MeSH 词（归一后）：这类论文不从外部关键词取结局 */
+const ANIMAL_MESH = new Set(['animals', 'rats', 'mice', 'disease models, animal', 'rats, sprague dawley', 'rats, wistar', 'rats, inbred shr', 'mice, inbred c57bl'].map((x) => normalizeTag(x) ?? x))
+
+/** 写法（归一后）→ 概念的分面；与引擎解析标签时同一规则：active 的概念，名字与别名，先到先得 */
+function conceptFacetIndex(concepts: readonly EvidenceConcept[]): Map<string, EvidenceConcept['facet']> {
+  const out = new Map<string, EvidenceConcept['facet']>()
+  for (const c of concepts) {
+    if (c.status !== 'active') continue
+    for (const raw of [...Object.values(c.label ?? {}), ...(c.aliases ?? [])]) { const k = normalizeTag(raw); if (k && !out.has(k)) out.set(k, c.facet) }
+  }
+  return out
+}
+
 export function buildNeighbors(works: readonly EvidenceCommunityWork[], suggestions: SuggestionFiles, concepts: readonly EvidenceConcept[]): NeighborFiles {
   const suggested = new Map<string, Array<{ label: string }>>()
   for (const rows of suggestions.shards.values()) for (const r of rows) suggested.set(r.work_id, r.models.flatMap((m) => m.tags.map((t) => ({ label: t.label }))))
-  const frames = works.filter((w) => w.card).map((w) => studyFrameFromCommunity(w, concepts, { suggestions: suggested.get(w.work_id) ?? [] }))
+  // 模型层的输入：打标签器的建议，外加名片上外部索引的关键词与 MeSH 词（都已存在仓里，可复现；不读摘要，平台不存摘要）。
+  // 只用来分组，永不计票。外部索引的词说的是「论文谈什么」，分不清角色，所以按来源限定（独立评审抽查核心圈三成是错的之后定的）：
+  //   · MeSH 只用于研究对象（人群词）：「哌甲酯」这类 MeSH 词可能是干预、对照或机制研究里的工具药；
+  //   · 关键词只用于研究对象与结局，而且结局只在这篇本来就有干预（打标签器或社区给的）、又不是动物研究时才用——
+  //     遗传学、动物模型、患病率论文上的「多动」「注意缺陷」是在描述症状维度，不是量了什么。
+  const facetOf = conceptFacetIndex(concepts)
+  const frames = works.filter((w) => w.card).map((w) => {
+    const base = suggested.get(w.work_id) ?? []
+    const baseFrame = studyFrameFromCommunity(w, concepts, { suggestions: base })
+    const animal = (w.card?.mesh ?? []).some((m) => ANIMAL_MESH.has(normalizeTag(m) ?? ''))
+    // 干预得是真正的干预：打标签器把产前暴露、数字媒体这类暴露也放进干预组，观察性的暴露研究不从关键词取结局
+    const outcomeOk = baseFrame.slots.intervention.some((v) => v.concept_id && !EXPOSURE_CONCEPTS.has(v.concept_id)) && !animal
+    const extra = [
+      ...(w.card?.keywords ?? []).filter((k) => {
+        const key = normalizeTag(k) ?? ''
+        const f = facetOf.get(key)
+        return f === 'population' || (f === 'outcome' && outcomeOk && !TOPIC_ONLY_KEYWORDS.has(key))
+      }),
+      ...(w.card?.mesh ?? []).filter((m) => facetOf.get(normalizeTag(m) ?? '') === 'population'),
+    ]
+    return extra.length > 0 ? studyFrameFromCommunity(w, concepts, { suggestions: [...base, ...extra.map((label) => ({ label }))] }) : baseFrame
+  })
   const conceptIds = new Set(concepts.map((c) => c.id))
   const shards = new Map<string, NeighborRow[]>()
   let withTwo = 0
