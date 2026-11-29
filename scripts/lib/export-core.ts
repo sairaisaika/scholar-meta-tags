@@ -9,7 +9,7 @@
  */
 import {
   EVIDENCE_CONTRACT_VERSION, alignStudyFrames, buildSynthesisTable, communityStateToWorkTagState, createCommunityPorts, reconcileRows, resolveAnnotations, resolveConcepts,
-  normalizeTag, studyFrameFromCommunity, summarizeFrames,
+  FRAME_DESIGN_TAGS, FRAME_PRIMARY_HINTS, normalizeTag, studyFrameFromCommunity, summarizeFrames,
 } from 'scholar-meta'
 import type {
   EvidenceAnnotation, EvidenceAnnotationPayload, EvidenceCommunityDecision, EvidenceCommunityExport, EvidenceCommunityExportManifest, EvidenceCommunityPolicy,
@@ -81,7 +81,7 @@ export interface NeighborRow {
 export interface NeighborIndex {
   /** 旁路文件的编码版本：编码一改就加一，页面认不得的版本如实说没取到，不说成「没有」 */
   format: number
-  /** `with_two_groups`：至少分出两组标签的作品；`with_core`：至少有一篇核心邻居的作品；`queued`：出现在任何一篇的缺数字队列里的不同作品 */
+  /** `with_two_groups`：至少分出两组标签的作品；`with_core`：至少有一篇核心邻居的作品；`queued`：被别的论文的同议题点名、还没抽数字的原始研究（不数自己列自己） */
   counts: { works: number; with_two_groups: number; with_core: number; queued: number }
   limit: number
   shards: Array<{ path: string; works: number; sha256: string }>
@@ -149,13 +149,16 @@ export function buildNeighbors(works: readonly EvidenceCommunityWork[], suggesti
     const animal = (w.card?.mesh ?? []).some((m) => ANIMAL_MESH.has(normalizeTag(m) ?? ''))
     // 干预得是真正的干预：打标签器把产前暴露、数字媒体这类暴露也放进干预组，观察性的暴露研究不从关键词取结局
     const outcomeOk = baseFrame.slots.intervention.some((v) => v.concept_id && !EXPOSURE_CONCEPTS.has(v.concept_id)) && !animal
+    // 设计词（「Cohort Studies」「Double-Blind Method」）与只说明是原始研究的词（「Longitudinal Studies」「Registries」）也放行：
+    // 引擎只用它们推设计，不当内容标签（0.6.9）
+    const designWord = (key: string) => key in FRAME_DESIGN_TAGS || FRAME_PRIMARY_HINTS.has(key)
     const extra = [
       ...(w.card?.keywords ?? []).filter((k) => {
         const key = normalizeTag(k) ?? ''
         const f = facetOf.get(key)
-        return f === 'population' || (f === 'outcome' && outcomeOk && !TOPIC_ONLY_KEYWORDS.has(key))
+        return designWord(key) || f === 'population' || (f === 'outcome' && outcomeOk && !TOPIC_ONLY_KEYWORDS.has(key))
       }),
-      ...(w.card?.mesh ?? []).filter((m) => facetOf.get(normalizeTag(m) ?? '') === 'population'),
+      ...(w.card?.mesh ?? []).filter((m) => { const key = normalizeTag(m) ?? ''; return designWord(key) || facetOf.get(key) === 'population' }),
     ]
     return extra.length > 0 ? studyFrameFromCommunity(w, concepts, { suggestions: [...base, ...extra.map((label) => ({ label }))] }) : baseFrame
   })
@@ -168,7 +171,8 @@ export function buildNeighbors(works: readonly EvidenceCommunityWork[], suggesti
     const nb = alignStudyFrames(seed, frames, concepts, { limit: NEIGHBOR_LIMIT })
     if ((['subject', 'intervention', 'comparison', 'outcome'] as const).filter((s) => seed.slots[s].length > 0).length >= 2) withTwo++
     if (nb.counts.core > 0) withCore++
-    for (const q of nb.queue) queued.add(q)
+    // 只数被别的论文的同议题点名的（每篇原始研究都会把自己列进自己的队列，那一条没有信息量）
+    for (const q of nb.queue) if (q !== seed.work_id) queued.add(q)
     const path = neighborPath(seed.work_id)
     shards.set(path, [...(shards.get(path) ?? []), compactNeighborhood(nb, conceptIds)])
   }

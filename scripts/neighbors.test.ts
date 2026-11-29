@@ -52,8 +52,8 @@ test('⑦ 同议题旁路文件：写出再还原 ＝ 引擎直接算的结果�
     assert.deepEqual(back, expected, row.work_id)
   }
   const a = rows.find((r) => r.work_id === 'doi:a')!
-  // 五位依次是研究对象、干预、对照、结局、设计：b 同为试验（e），c 没写设计（u），d 是综述对试验（n）
-  assert.deepEqual([a.counts, a.neighbors.map((x) => [x.w, x.r, x.m])], [{ core: 1, near: 2, related: 0 }, [['doi:b', 'core', 'eeuee'], ['doi:c', 'near', 'ebueu'], ['doi:d', 'near', 'eeuun']]])
+  // 五位依次是研究对象、干预、对照、结局、设计：b 同为试验（e）；c 标题叫「trial」，引擎 0.6.9 起认作原始研究，与试验同档（b）；d 是综述对试验（n）
+  assert.deepEqual([a.counts, a.neighbors.map((x) => [x.w, x.r, x.m])], [{ core: 1, near: 2, related: 0 }, [['doi:b', 'core', 'eeuee'], ['doi:c', 'near', 'ebueb'], ['doi:d', 'near', 'eeuun']]])
   assert.deepEqual([files.index.format, files.index.counts], [1, { works: 4, with_two_groups: 4, with_core: 2, queued: 2 }])
   // 词表里的概念不存名字（页面从 concepts.json 取）
   assert.ok(rows.every((r) => Object.keys(r.terms).every((k) => !k.startsWith('c:'))))
