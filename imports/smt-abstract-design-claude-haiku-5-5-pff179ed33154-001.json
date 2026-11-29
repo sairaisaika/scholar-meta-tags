@@ -1,0 +1,7499 @@
+{
+ "contract": "0.6.6",
+ "tagger": {
+  "id": "smt-abstract-design",
+  "version": "claude-haiku-5-5-pff179ed33154"
+ },
+ "items": [
+  {
+   "work_id": "doi:10.1001/jamanetworkopen.2023.3502",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ac5f3194109b4160)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1001/jamanetworkopen.2023.36872",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 db447685ea8fb7ca)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1001/jamanetworkopen.2026.5775",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 43f46c0851da2a30)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1001/jamapediatrics.2018.4076",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a223114537711461)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1001/jamapediatrics.2019.3194",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3ee1e68b091f22d5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1001/jamapsychiatry.2017.0298",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5c68ab4f12959afe)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1001/jamapsychiatry.2017.2183",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 10942bcdbd8753d7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/ajmg.b.32341",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7cb9fd9884c87b00)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/ajmg.b.32421",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b13a8680b282821a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/aur.3238",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 adb395685c4212d5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/cbm.70018",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 283eb7fa7722a800)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/dev.22228",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 324ad31b3a95dee0)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/hbm.22504",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e3a07f8a412b0f34)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/hbm.22542",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5d498228ea03968f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/hbm.22850",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 73cd7027feecc604)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/hbm.24552",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c5f0dcc8dd4881a2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/hbm.26288",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b6fe825aae934c1d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/hec.4555",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 dd0d8ab00ede810a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/jclp.22317",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 039dd01f92be8540)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/jclp.22406",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7717d43cbea84e35)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/jclp.23354",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 389718ee0bbc4eeb)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/jclp.23462",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1f5295fadb57fee9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/jcv2.12196",
+   "tags": [
+    {
+     "tag": "Meta-analysis",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3060dcb305cbc7be)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/jcv2.70142",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8b6efa0bfdaee687)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/jdn.10177",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d5d192db4efd4f24)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/mpr.1555",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c65e11c6399a30cc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/mpr.1567",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fae037b94b299091)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/mpr.1751",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 554fdcf1e5bba808)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/mpr.1923",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 523095062c845256)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/pam.22055",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a5c8e72cf170c3a9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/pds.70475",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 aaab468e7031305d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1002/wps.21374",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 303e83940d9fd673)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00044-026-03612-8",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 dec4a1afe6b16d28)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00213-019-5180-0",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8b9a2173ad9956d8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00228-020-02948-3",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 65f3a40a7b9ede40)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00406-020-01181-4",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ab008c3f0ab12e58)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00406-022-01382-z",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a1639b4c0778095b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00702-015-1426-0",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 eae77df1d49b6c3c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00702-020-02293-w",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bf6d6642f7caf2d3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00702-021-02311-5",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d73396ffe81e449a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00787-016-0920-8",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 944ef2d84b3469e8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00787-018-1119-y",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1c48b91742aade87)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00787-020-01709-y",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 dbe1568c71a6f18c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00787-022-02068-6",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 01928a77ef57bfa1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00787-023-02143-6",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d0bae4904b87bc72)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00787-023-02144-5",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 db3f1a405a222041)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s00787-026-03058-8",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 35042fc4032fa66e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s10519-019-09965-8",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0263184f203f20ba)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s10519-026-10274-0",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 30743e4cb03a3bb8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s10654-016-0159-1",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5ca4ba8536759f4f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s10802-022-00958-6",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 96a70c23de762ab9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s10802-025-01346-6",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3532107dfe4645e8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s10803-022-05639-3",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b95c50ece2dbe309)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s10926-024-10259-y",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 811184f4eef34147)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s11136-017-1514-8",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b3c10a5e8f6b11ea)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s11469-019-00125-x",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 306ee6ab7f49968a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s11571-021-09746-2",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 de1da07f0d242aaa)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s12144-025-08567-4",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 be5412896c3481e3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s12207-025-09538-7",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 563fd4f7e229ae6f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s13755-020-00123-7",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 50a834d5572a0d04)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s40291-022-00609-y",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f310d671cd655741)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s41252-020-00159-6",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3882c936854a31d8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1007/s42600-019-00036-9",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 94bd3d6271eeb0f6)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.ajog.2024.02.297",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8632ca42691a531f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.artmed.2023.102630",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 442effd22a01165b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.biopha.2019.109033",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3d14ed244c977710)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.biopsych.2017.07.008",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 80560ed7b59128c5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.bpsc.2017.11.013",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b2f5616ef727cd54)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.bpsc.2018.03.009",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 46a306f42f4cf419)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.bpsc.2021.11.006",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a2cf6662b223f1dd)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.bpsgos.2025.100517",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5530c2c49f4f12ec)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.cell.2025.11.039",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 98cca4508679925d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.chbr.2022.100174",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 14722b2b66060177)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.comppsych.2021.152224",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2812ec337845a3e5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.dcn.2014.12.005",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d06aed7ecc08b461)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.dcn.2017.10.007",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 38da9bca0563b60b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.dcn.2021.100931",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ba73ec3152c03955)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.dcn.2021.100980",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6f43462caecb223d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.eclinm.2024.102876",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b518d3816f510b11)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.ejpsy.2026.100345",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7c148a184fc9b97c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.envint.2017.04.011",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 213f1bde22247fc4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.euroneuro.2023.04.008",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 84ccd999c09a75a3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.eurpsy.2018.11.001",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2d7ca3f933244165)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.eurpsy.2019.01.019",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 34a2a1dcbd8a0c3c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.heliyon.2024.e26555",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fb6ce685d85c82e4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.ijchp.2018.06.003",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 782ac1a50fb7574f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.intell.2023.101736",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 19cc1abe8d421a96)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.jaac.2014.01.009",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 11f685523a4afd02)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.jaac.2014.03.004",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8d1d6ee5e2ee81fc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.jaac.2014.10.006",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0540c307275b652e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.jaac.2016.04.004",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3a76bbf449ad549e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.jaac.2018.04.016",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0e9011ea27a3ac6d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.jaac.2022.07.821",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 84293aece1f05aed)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.jaac.2022.07.847",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 45868c958659d870)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.jshs.2014.11.002",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6af457de7aea2102)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.jshs.2014.11.004",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3d4aba0f55d10b84)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.learninstruc.2018.10.004",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6c3b8edf8d15e80c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.medengphy.2014.02.023",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 614fce033be035ce)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.mehy.2021.110717",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9484324be06649ee)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.neuroimage.2018.11.055",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0397b2d367dc3c5a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.nicl.2014.03.010",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1c04221beca28109)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.nicl.2014.11.011",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0b13b951832afdd6)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.nicl.2014.12.010",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2bf308e8eb46e3f0)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.nicl.2015.01.004",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 194b2cac00193fe2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.nicl.2015.05.007",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b5eb44047bbc881b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.nicl.2015.06.011",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f6d873b8ed4281a1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.nicl.2017.05.016",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4e5059148f265ce4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.nicl.2018.11.010",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 48d439e33cd5c9b8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.nicl.2019.102145",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 33a3092b64d13eb0)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.nicl.2020.102238",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d6b4d68d575f1151)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.nicl.2020.102245",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 411990882d2bf8c3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.pedneo.2023.11.007",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a8602c1dcaa25635)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.pnpbp.2016.01.011",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a78c7a762c0edee3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.psychres.2018.12.128",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4b911fcd498359f2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.psychres.2022.114638",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 302e357c20e748ed)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.psychres.2024.115758",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f2b73f61c7c59eda)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.psychres.2024.115794",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 be36c758800c5d87)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.ridd.2020.103789",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5cdd8e2a58258c5e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.ridd.2021.103855",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 74b6551188d79a33)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.ridd.2024.104674",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 32148d01a02c221e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.ridd.2026.105209",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2e44db4440fb4f83)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.rin.2026.100018",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bd5517e0da21103e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.rmclc.2015.02.005",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f3b5f2597e4fee86)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.rmclc.2022.08.001",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 94c37c9f810aebd7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/j.visres.2026.108862",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 04b1967e911b8ed1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1016/s2215-0366(23)00042-1",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2e520351098aa27d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1017/ipm.2026.10175",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 715ebb124f77a4a5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1017/s0033291714000919",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3b72f1f25b25f569)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1017/s0033291714001792",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 51edcc4e6a5fb875)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1017/s0033291718000107",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9bfa06a5eac5b915)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1017/s0033291723000089",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 94b0b4987dd24ac1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1017/s0033291725101232",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2e14d6a54aa2ba58)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/0033-2909.121.1.65",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a8322dc506fe5fa8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/a0036276",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 533d836aa16245ab)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/a0037864",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 78b7ef55659577b9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/abn0000013",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4a32416d3905f875)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/abn0000112",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 65f56c0158f44bf7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/abn0000375",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f73bfa33eaab762c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/cap0000030",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0cfe0730a5070820)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/ccp0000057",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5421bee7038046d9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/ccp0000106",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a101f3349810a71a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/ccp0000446",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 cd9953d5180939ff)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/ipp0000045",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1865ac3da119fbb2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000020",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4a2261d73b089111)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000108",
+   "tags": [
+    {
+     "tag": "Meta-analysis",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 201d973f89b70903)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000200",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c6f2e0858b388020)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000416",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 62f41a78ab2c9577)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000546",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f15ac4d7d95ecb1b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000571",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 55fa1d3e7390c0fa)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000598",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5a458c004cfee2e3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000641",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a877cccb53dbfd3f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000769",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 50eb242ca5eabf7e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000798",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 72e87f90af0eb2e7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000920",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c84f79ffef99135e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/neu0000960",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 19bcd749a1b571b7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/pas0000006",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 802878364baf508e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/pas0000083",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 491bc946b777d286)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/pas0000088",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4a0af116463f650a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/pas0000476",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 11c385228109f9ce)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/pas0000604",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2c90e9c085e173b6)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/pas0000671",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5380fc3cfeb4f9f8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/pas0000688",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b328b3021cc92c53)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1037/pas0000702",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 65c55cd18223bf89)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/mp.2015.163",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 af17c2b975d8cf0f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/mp.2015.55",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c7ba0855f2eac0d8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41380-018-0109-2",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 334557d71a15a46d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41380-019-0444-y",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7521875062c4d52c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41380-021-01022-3",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c33b6e91caac6c6a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41380-022-01706-4",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d4233a2c66bdef4b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41380-022-01775-5",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6ff8d7129c93671b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41380-026-03683-4",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d716bc7d759f0654)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41386-025-02062-x",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c703943b6133088f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41386-026-02373-7",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d1065838ff396130)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-018-0213-8",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 49d20d839fbf1130)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-019-0469-7",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1571687f8598199e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-020-00872-9",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 16263bc16d45e701)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-020-01192-8",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 81c668e466eafb47)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-020-0707-z",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 cbdcd999a4d5a45b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-020-0710-4",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a6e369d585330ed1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-020-0740-y",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6107fd4e4491d3ec)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-020-0781-2",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 cd3b158b899ea86f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-021-01201-4",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8d21bb9c89022203)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-021-01278-x",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bbae36fec36158b2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-021-01584-4",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3431760c5749a931)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-021-01604-3",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 647ae56febe09c37)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-022-01832-1",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 91bc2690ea28171e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-022-01919-9",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bbf67dacff5314fc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-023-02471-w",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 455efcbe6838b2c3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-023-02546-8",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ecee01f129660e72)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-023-02729-3",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 222a54172590fc02)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-024-02890-3",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 773655a056598309)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-024-03217-y",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0edf10d12296b177)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41398-026-04541-1",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2b8f9d1c63e2c86e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41467-019-12450-9",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 53c67bce173f568c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41467-021-26426-1",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 25c3bdcefe27848f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41467-025-57685-x",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e11bb90123cbd7e5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41539-025-00323-4",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b9d31413990a300c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41586-025-09702-8",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6d022b17d0440937)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41588-022-01143-7",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b57c1d6346352fc1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41588-023-01593-7",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 09a31e556a129190)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41597-026-06758-7",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 65440115d23b314d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-017-00965-4",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 db889e1168c563a3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-017-11295-w",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c1481fc852988dc2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-018-33778-0",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 937425d4b9835efe)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-019-42018-y",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 335132d93e0dd5c1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-020-64678-x",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 553420234b642548)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-021-01233-2",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9d6bc38b49d7abf0)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-021-95673-5",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 01e4889f08420195)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-022-17126-x",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 77b72116747b10fb)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-022-24552-4",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d15aa67cbccc21b3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-022-26350-4",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 673471058667523f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-023-41654-9",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1c4e68086b54e7c5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-023-44105-7",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 dbd1294bcd7c3d10)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-024-57920-3",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 95b6a9245b3df0f5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-024-73934-3",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9c11d73589a7b257)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-024-75954-5",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ae4b03a916045447)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-025-93053-x",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4aeec0ca4801710e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41598-026-42307-3",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f0ac4651e192b35d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41746-021-00429-0",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d04d822487f11e04)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s41746-025-01547-9",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9d4453f196fd7d0a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/s44184-024-00111-9",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a0084fde6d9ef2c9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/srep31178",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a4a441a1f5409e78)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/srep36566",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 36968be031f02859)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/tp.2014.11",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 45c152afdebc6550)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1038/tp.2016.273",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 080562f8e01f7038)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1056/nejmoa1806828",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 860f2973658d0292)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1073/pnas.0707741104",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 977018e61a2602cf)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1073/pnas.1407787111",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 57d4008231c65986)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1073/pnas.2423785122",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 60de06849e6abb04)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/00050067.2025.2603446",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 28fbb559fbbef693)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/02783193.2015.1077910",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bf16617f48710d49)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/03323315.2022.2032264",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 aaef6c555685d6ae)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/07448481.2017.1382499",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 dfac23fe7ee58326)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/07448481.2018.1515754",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e79295b6c943f703)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/08039488.2019.1646804",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 99051b813bb85e7b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/08039488.2020.1850859",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 aa68e18be3e71316)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/08839514.2021.1933761",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 abef00f3390bc24b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2015.1063595",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9a8e9e73d23e0799)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2016.1186617",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 10ba9caa96eb2663)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2016.1205010",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 678c7bbcf6033f55)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2017.1386781",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 29d8af6fb1bd67fe)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2018.1556625",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1c19bae7df1401a6)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2020.1866521",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3139ca898d0f01a3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2021.1967913",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d581b23950909a4c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2023.2174506",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0ab37667d60a7388)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2023.2185215",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5c785fe3ee54efe3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2024.2304375",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d05a2cacc1b536e5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2026.2626378",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c18da47cadbda2a4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09297049.2026.2638879",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 35c508f5be084359)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/09603123.2019.1612041",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 42b0222578421252)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/10888438.2019.1631827",
+   "tags": [
+    {
+     "tag": "Meta-analysis",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ed3d3e95112b8ac5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/13632752.2014.972039",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5001262a7d931a6f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/13632752.2021.1965342",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d6e8d1876e7dd70a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/13651501.2019.1628277",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9e41fc043ecfde34)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/13696998.2022.2032097",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ca93745cb981ccd9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/13803395.2015.1127896",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b47dec535255319e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/13803395.2021.1923665",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a0cbef5e06f44475)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/13854046.2022.2162440",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ee52ffc62adecb49)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/14737175.2021.1912600",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2a6ae14be4ca0621)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2015.1004678",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 256a000c578a6242)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2015.1105137",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 629a05a5336cfdf9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2017.1286595",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 944e1c547034d88e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2017.1342544",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a8b6ee6aa4e69be9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2018.1547970",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ec55351f96f7111a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2019.1585257",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bc0b43009e5ff10e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2019.1678165",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4649805114fe639c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2020.1796680",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 554685d6c2de8eef)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2020.1867990",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 94c7605e226faef6)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2021.1969653",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6339a6e62e1ff685)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2024.2301771",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 63a3b716800b30a5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15374416.2026.2687069",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0c46722128e377a2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15377903.2021.1941471",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6ab8078972caa2df)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/15622975.2019.1605198",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 75e1b5ff90bc9208)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/17518423.2018.1476602",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6dd31e925a73354c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/21622965.2024.2336019",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 28707e761d03cc21)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/23279095.2018.1429441",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ccecfeea5f8e2564)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/23279095.2018.1532429",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f28afc34cb3b90b3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/23279095.2019.1704287",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8b14977965d555d1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/23279095.2023.2247702",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a6159e96c4de4e69)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1080/23279095.2023.2256440",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e939e7ed397ad6d2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1088/1741-2552/ac7f5d",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 eca3c7aa8f1b8609)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1089/acm.2019.0374",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3a9ca0c99fa795fb)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1089/cap.2015.0126",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8abb8434d14bb302)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1093/aje/kwaa273",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 50df0d640f845556)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1093/arclin/acu003",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bdb473628ed774b0)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1093/bjsw/bcad138",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f9b0b85d14850fc8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1093/cercor/bhae236",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2bb2e036654dbb63)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1093/fampra/cmx115",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bace0b5faf387fc8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1093/ije/dyab107",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1be8e75496f24ab2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1093/ije/dyac128",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ed49a16239dbfb0d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1093/ijnp/pyv052",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e8c1168da32670c7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1093/jpepsy/jsab132",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0941c9db614882c9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1093/med/9780198739258.003.0015",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bf9c796cfef89f65)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1093/pch/20.4.200",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ba6bf71d7ff1c183)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1097/dbp.0000000000000009",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b3a566d49ee93e56)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1097/dbp.0000000000000285",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 82b1a1f51f809706)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1097/dbp.0000000000000626",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 149567d7a52230e5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1097/dbp.0000000000000682",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 25ad4b818fd95eb3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1097/dbp.0000000000000770",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9d3092cf7594c473)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1097/ms9.0000000000000631",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 87df1d986fcebb31)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1097/ms9.0000000000001861",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ff7a9ee98ec93a3e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1097/nmd.0000000000000126",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6706e484c0626bb8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1097/nmd.0000000000000191",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ff09e4bd66e57784)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1098/rspb.2022.2584",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 44a12d8b1edd75fe)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/access.2017.2762703",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0c91151f4f247f7c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/access.2023.3299960",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5f31bc15432773e2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/access.2023.3302903",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 80248fcfc01f56f5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/access.2025.3567427",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bc277c41ac0f17b6)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/ccbd.2014.42",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 47772dff3334c032)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/icacite57410.2023.10182435",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 921f7421a923c34f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/jbhi.2020.2964072",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 357c3980bd58e982)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/jtehm.2024.3369764",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 dfa79b9a7cc5c064)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/tnsre.2020.3004545",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 eca5c90253b9d42e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/tnsre.2020.3019063",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 81ddf85bcda33153)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/tnsre.2023.3241649",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1b5ce85240f1e2a9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1109/tnsre.2025.3564608",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 96f3d64048233446)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/1467-9566.13443",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 47f46066a8c8e84e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/1471-3802.12660",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ea4084bc3f610056)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/acps.13694",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 433327e5e4bd72e5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/adb.12849",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1abce8f2f234a478)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/bcp.13000",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8629e6eb30e01b78)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/bjc.70037",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a30da6ca10e795af)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/bjep.12375",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 39a1f5552d793694)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/bjep.12392",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 25bb1774bba256bc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/cch.70113",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 35bdc5484c89e8fa)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/dmcn.12561",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d367ccb077148d54)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/dmcn.15865",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 332b6b575fd59c82)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/dmcn.70423",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3ec2c765451bda0c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/ejn.14645",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0dc8aedda7b2d5b0)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/ijcp.13260",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e60bc8c2410eac70)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.12186",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 769e5c34d6eab9b9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.12337",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e531f451607f5d4d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.12426",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5b6f90982703c4f4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.12457",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 198fde873f466612)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.12576",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 371f050006b30e82)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.12712",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b237be995fad1485)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.12773",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3fd278af3df6ec51)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.12775",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 89a99f4213a4a9cc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.12814",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 78e205db91fccde9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.12868",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 78294a26d85d0ee9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.13032",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4ee4b75990204cef)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.13396",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 237293531d052e52)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.13440",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 aef2530a91cc09de)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.13987",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8a6412384207e792)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.14005",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2c6fd64c56e44f83)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jcpp.70003",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1603fb8860a52d24)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/jtsb.12198",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d91a93b7bc53dfc3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/pcn.12659",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d1c733b41af0fb76)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1111/sms.70070",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 754421e3ff688f8c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1123/jpah.2018-0215",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 be8de7dc4232af22)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1126/sciadv.aba1551",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c1f6f21c3f44ac23)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1136/archdischild-2019-316928",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9f6fc6ce22c1c4c2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1136/bmjment-2024-301384",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a2c54ac122118808)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1136/gpsych-2022-100996",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 41d7f7ca75be3cc1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1145/2858036.2858157",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4b2cecbbe9e9ab80)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1145/3772363.3798689",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d461a3acbf03e0e8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1155/2015/962857",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4200c319b48341a7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1159/000487767",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c54ae4cb615918ff)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1159/000508385",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 020213418a3fc626)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.11600/1692715x.13237190514",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9ee00558a2c82324)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.11600/rlcsnj.10.2.746",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 10dac1f598af08c2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1162/netn_a_00034",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3897d2bdcf9680f0)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1176/appi.ajp.2017.16060686",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fba68c0f5b109c36)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1176/appi.ajp.2020.19030331",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2a384cea949c21ac)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1176/appi.ajp.2021.21010032",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6690788ef1d83308)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1176/appi.ps.20230113",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 74d3bfc0b98d2011)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/00048674231166329",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 581363a7ec0af87d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/0016986219901320",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3b72c2c24541bcfe)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/0022219415576523",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8d78f34122314ab8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/0022219415576973",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8139524167d81af4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/0022219415620569",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 535d97d374a3d03a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/0022219420961338",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 87c57d16d3c2c529)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/00469580211049065",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6c51af3bf6739a78)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/0269881113519509",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 18f804ed5f6b6b90)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/070674371506000204",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4a3dc05df4aff958)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/0706743717714468",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3d1ff1d3eaa8013f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/0829573514542225",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 adb3ebdd8e78c161)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/0956797615617761",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8c122c49cb223675)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/0956797617694863",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b3aab5088e16e7bc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/0956797617708234",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fbcabe3773957fbd)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10398562261458883",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bb984bca53ae74dd)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10497315261425186",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0013d7c4c227b197)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1073191114535242",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 32a27084cd3b0f49)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1073191118792307",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 86cafa791cc10a19)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1073191119842255",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1e881872da404f75)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10731911211050895",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9cff4f511a3dba4f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10731911231225190",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bb5fe9667e40e0b4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054713510349",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 34300d410448d3f9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054713518239",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 38aeaae9a641b26a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054714522513",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 35100a8c9dadc881)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054714527793",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 69996b0cc351a4ef)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054714527794",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ec21c226461246fb)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054714533192",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 39ea97917d502d69)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054714539997",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 06d68505c2697beb)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054714543368",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b0e19e8d5404e696)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054714548035",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 df21bf342cdf0ee5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054714548037",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 273348f56272b26b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054714554933",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5ebb88d2d9d90436)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054714560821",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 784ae1d84184b003)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054714563791",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a48f1bc6b51325cc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054715569282",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 56e00718f84fd54b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054715573992",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 089c5eadcf9e677b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054715576343",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 802e7fde34e5e77d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054715594423",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5760fc04ddcbf73c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054715595697",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 14d283cb2f7b5436)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054715606216",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2e7a844ff589fc0e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054715611491",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0b13c8f200a7eb9a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054715613437",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3f16bd63070e607d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054715618788",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 aafeaee89835c486)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054715623046",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c447c4fca03b6b93)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054716629711",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 dc7a4d0a33566fe2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054716638511",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fbe7cdf1d9924896)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054716646451",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1932828000f9d0f6)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054716661421",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 581e1cc51facc940)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054716667598",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 afd25e981969b01b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054716688534",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9a9129199d251489)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054717707045",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 cba7564c6b55483d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054717710766",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bf2990bf7ce0a4e7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054717713638",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a38be46807933a6a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054717727352",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f09e2030844ff579)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054717740632",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1bb1771b9542c9ac)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054717749932",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 cff6a65a452ec203)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054717750272",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 92ef456fa0b35663)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054718756197",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b0604ceedc3e9991)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054718757647",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 db90fa5aa8f9035b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054718770009",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 39522fbf9dccf63d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054718779230",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c44e6a29a88b7882)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054718804347",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b2479dc8f498fe3b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054718816157",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9bf20269f0f79902)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054718816169",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 dc9ab4e6bde92e66)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054718822060",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5248390ac09755dc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054719843181",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9f976b14495027fb)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054719894384",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 52a7e90fcd42f787)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054719896865",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b7c0e8f94d2811b9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054720923094",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 311e5cc19b96dd53)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054720943271",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fd9a59d40d3bd6a7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054720961828",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3dea696e2792e344)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1087054720972786",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 17b240d480fc15b7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547211025629",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 161c968ec1855bd4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547211036758",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b8104b3437ecaa8d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547211044214",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 aa4f62a88cd09ae7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547211050948",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d933473844dda6d7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547211050949",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4841832d877a76f9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547221099961",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 285a6ab918031acc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547221129306",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fddef876a04282f1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547231161336",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e3a8edafdbda05b8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547231167512",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1ba14af99f45ea82)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547231167522",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1d8c429862b84033)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547231168432",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1014ac043c835c73)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547231218450",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2c3d6e510275af5e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547231223728",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 130e1785097476c2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547241251738",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c44dde4c1a4e36ab)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547241310990",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fb59d1e71ca1bf56)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547251409862",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 07263369d7045a29)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547261419885",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9e16396360c440c2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547261421983",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4966f578f2171607)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547261459222",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3804ef55ab8fe040)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/10870547261469218",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 73bc27e0da330f6b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1359104520978459",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c6d9558015ffabfc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1550059416643824",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7399a426b735db34)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1550059418813034",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 379b6a798324320b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/1550059419895142",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a360e5329f9e94a5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/2158244014566761",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 40e8a6fddd60a8ea)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/2158244017701799",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fc3d231bf184d3aa)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/2167696817722471",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f535a68e2c45f3a6)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/2167702615618664",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8c6333223ee5dc7f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/2167702616668320",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 de8d80734422125a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/2167702619838466",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7596987e5717acdf)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/2333794x241287095",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 df8d811ba230ded1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1177/27546330241274664",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6735f28c67ec7dae)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s11689-018-9254-9",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 42789791459492a4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s11689-020-09324-3",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4e8077402a9f5c70)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s11689-022-09440-2",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 be4aad76bd18e63f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12868-020-00589-x",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 34e1475484311a24)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12875-020-01112-1",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 09a43e339d20c8b0)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12887-017-0971-0",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a70e2319fe137cec)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12887-023-03873-x",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2424eb3f01de1d8d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-018-1858-9",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5e74d511b82c6f7d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-019-2031-9",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 295a3530138ac118)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-020-02542-y",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7a42c1768f3b9768)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-020-02707-9",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c6de05157ed7adcb)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-020-02828-1",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ba898efba2a98241)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-020-02887-4",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e67b4f837df0e6b2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-021-03632-1",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0e64d31b0e0c9199)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-022-03898-z",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d2470694bd007708)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-022-04290-7",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4666f54eb4cb63d9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-023-04551-z",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c783faac733f263d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-024-05505-9",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c04ffa9ad5b0bd50)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-025-06573-1",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 68dc8b21fa25461b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-025-07748-6",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 aea92d464abdfc8f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12888-026-07928-y",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1f151f6a343c5ae1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12916-020-01585-y",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f7e0cb97fcc534b3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12916-022-02314-3",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a5e25fb81347816e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12916-026-04998-3",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f1407d1a52221621)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12984-026-01918-7",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e07381189fa17d40)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12991-024-00540-y",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 225ce0893ebc159b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12993-016-0095-y",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 91459fc5de716fb3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s12993-018-0143-x",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ee1cfcceeaa13bba)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s13034-015-0083-2",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ba24f488042be2c7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s13034-017-0153-8",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 30917bb3687c8bdc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s13034-021-00356-8",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6a5ac793030415a1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s13034-022-00528-0",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5e631cd09b008e72)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s13034-023-00588-w",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 311b07dd6d6048d9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s13034-025-00898-1",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b48fe623be77356d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s13034-025-00966-6",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bd7841a02c09aabd)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s13052-018-0545-2",
+   "tags": [
+    {
+     "tag": "Meta-analysis",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f07658251b3838e4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s40359-024-01539-6",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fceca3e9c717f935)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s40479-019-0108-1",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2f8b49538d5d788d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s40814-026-01879-7",
+   "tags": [
+    {
+     "tag": "Mixed methods",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f1dc860f789d87f9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1186/s43054-026-00530-7",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2cf6e4045ed930cc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.11919/j.issn.1002-0829.215115",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6657c9a342028bac)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1192/bjp.2020.152",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a006ff42d46b2f52)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1192/bjp.2026.10556",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0ce8221958f35afe)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1192/bjp.2026.10652",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f1cd1b345807bba2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1212/wnl.0000000000003265",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b606b51ef26d4949)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1249/mss.0000000000000373",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a6e8a744ac8b61f7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1249/mss.0000000000000864",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 52777df4bb4c376f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1371/journal.pone.0122119",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c7675d155cdcb9e0)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1371/journal.pone.0146271",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 121264865af54910)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1371/journal.pone.0193681",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 29c7d57529dc109f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1371/journal.pone.0201039",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3343177e78ceec00)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1371/journal.pone.0206100",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 cd835ca26f9e5f4c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1371/journal.pone.0207905",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 52fd1e5c4091c91c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1371/journal.pone.0224343",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ebda3549bd7dc9dc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1371/journal.pone.0241352",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 547b2454de066199)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1371/journal.pone.0247724",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 dc8b1fe389dac5f2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1371/journal.pone.0290513",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c402798f003b43f1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1371/journal.pone.0298468",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 24d750480580af6a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1503/jpn.130290",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 13e83bb3858464c0)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1523/jneurosci.1202-23.2023",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4c3147c380a6758d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1523/jneurosci.1694-25.2025",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d0753d06ee639ef9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1523/jneurosci.1746-16.2016",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a8c29982b693d43a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1523/jneurosci.1765-13.2014",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3565b20e447900d5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1523/jneurosci.3156-14.2014",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b8b223c8c07ea924)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1523/jneurosci.4402-13.2014",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 79e9b4ae1e8597c9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1542/peds.2011-2654",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7803e8df85a4403e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1542/peds.2014-1738",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0d87d674c064d1d5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1542/peds.2016-2444",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 298aba1b73a878ee)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1542/peds.2019-1682",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b9a79a58726a9435)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1542/peds.2019-2528",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 881b96c27c53d5cd)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1542/peds.2024-068558",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c8bd90cb9c89e813)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1556/2006.2024.00020",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 83fa04c9b34fc08b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.15585/mmwr.mm6517e1",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6b3f177522ffc33d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.15585/mmwr.mm7213a1",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7fcc330463d1efce)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.15700/saje.v35n2a988",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b94df804c458497b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1586/14737175.2016.1146591",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 33d8584aae0233dd)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1590/1980-54702024v30e0174",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f903fd55fc92998e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1590/1982-0216201719220815",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 232192989a9da88d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1590/bjpt-rbf.2014.0043",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 02bc9f166209ccbe)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1590/s1413-65382115000100008",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 110e78b125520fb5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.1708/3142.31249",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9616aae2e6e69188)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.17161/foec.v32i4.6773",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1d2c42a45f518c78)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.17755/esosder.1283141",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 affade153bdf68c5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.18553/jmcp.2021.21290",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6905e0961e6f1645)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.18865/ed.31.1.67",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 00831ed111e1f386)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.20453/rnp.v83i3.3794",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5a91e91dea980ccf)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.20935/mhealthwellb8513",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 69cb46189f354567)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.21134/rpcna.2022.09.3.5",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e63a70eaef71d6ca)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.21315/mjms2022.29.4.14",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2c60c06621aaa16e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.2147/amep.s628310",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b9d6f5c16c18f0cf)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.2147/jep.s256586",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e99d3864c6153296)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.2147/ndt.s100238",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ebfaf2ffb8beb931)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.2147/ndt.s206742",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 418664157f80a5c2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.2147/ndt.s509094",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0a4d515243675e39)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.2147/ndt.s88625",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9185a457e0835edc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.2147/prbm.s491731",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e35cbf54f72a0843)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.21527/2179-1309.2021.113.74-84",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 50305eeb7d7651ed)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.2174/1874473708666150916112913",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 944b8d7c70a8446f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.21814/rpe.26335",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a0d908b2dc85913c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.2196/26824",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 13ebd7f2e4fd365b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.2196/67338",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3b163f723e68725b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.2196/76114",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9f1fd5390835a4f3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.23736/s2724-5276.16.04642-9",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 88ac314ae8b33aba)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.23970/ahrqepccer203",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 177169d0ef564e7c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.25248/reac.e7818.2021",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1efee5216a8a6a4a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.25248/reamed.e11084.2022",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d89063b10c146438)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.30574/gjeta.2025.24.2.0243",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bf36ab42a249113e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.30773/pi.2025.0283",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0f10f5520083fbee)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3102/0034654319857038",
+   "tags": [
+    {
+     "tag": "Meta-analysis",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 823ac446f9618872)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3238/arztebl.2017.0141",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 182267330a54d766)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3269/1970-5492.2012.7.19",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1d33fe3b61e345a8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.33210/ca.v14i1.483",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2a6148b14428db2c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3345/cep.2021.01466",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 943f995965610111)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fgene.2020.00016",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 76af68737a38fba7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fgwh.2025.1549028",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e23f955f685e68e1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fncom.2022.849323",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a194d5d0a91d20a5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fncom.2022.883065",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c9fcb10066549c86)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnhum.2014.00611",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a43154825a4222a1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnhum.2014.00976",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8b257ee697b3f612)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnhum.2014.01019",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5041eb79183662aa)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnhum.2014.01038",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fd424d0fd87184c4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnhum.2017.00425",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 518180b75f50f174)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnhum.2018.00003",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 23d75c18028a7cfc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnhum.2018.00090",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 57e978d7a8a8a048)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnhum.2019.00441",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6eb7c6dba3a36d9f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnhum.2020.560021",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 35836a77d67a7ac5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnhum.2021.594234",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c692306fc4dde524)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnins.2016.00324",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ecf93ac9dda8fd77)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnins.2017.00367",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 65d1fd9e75a7cd1c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnins.2020.00251",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 138cbe06de024e39)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnins.2021.710133",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 104052aed52758e6)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnins.2023.1145485",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0d8aaa8a22bddd06)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnins.2024.1380886",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 44a97b85feb453fc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fnins.2025.1453025",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 985ba6cac3f54bbf)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fped.2021.775589",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8daf4736e88d0625)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fphar.2017.00617",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f0f140c9237d9b12)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyg.2016.01589",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bce0e6af5f6fc7ac)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyg.2017.00540",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4dc85ae683cd6757)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyg.2017.02252",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 8ae9d4769730459b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyg.2018.00485",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 075bd8939e321395)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyg.2018.00638",
+   "tags": [
+    {
+     "tag": "Meta-analysis",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 095f855e7ffcf7dc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyg.2019.01092",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ede1b51e0f45d3e3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyg.2021.660845",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 24ed0f24c5c8ffb8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyg.2025.1591135",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 36efb3cfb40e2686)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyg.2025.1613728",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d5602cbbd4680ef5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2017.00137",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 88af14bab1a84ac3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2019.00132",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4bc1e8ce84aedc44)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2022.1055328",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b7acb80a2ec9dff9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2022.1064141",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 402509e660e0bcd3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2023.1069934",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fd8b2651d6db060c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2023.1127777",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4cbf2b3f18865105)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2023.1136994",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 09b1c9eeac8244f9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2023.1164433",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 be5aa34e4dd2dcfb)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2023.1260031",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 725dc01c4db0f0b4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2023.1305397",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0901c65153123f86)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2023.1306194",
+   "tags": [
+    {
+     "tag": "Case series",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 82ced629c6b82ae2)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2023.1336040",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2f581a308762ff5e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2024.1277583",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 677ca0b23c1051e4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2024.1329401",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 805a4abadc33b4eb)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2024.1337595",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f0259ba60a136617)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2024.1380410",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 78761e53d1649f92)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2024.1381403",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 746bad605a3d7b88)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2024.1383547",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5952fbf0903c9fba)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2024.1394096",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2b28f6145edcd390)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2024.1426155",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3fd7ee3102912e0b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2024.1441191",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4223ef60c13e9f5d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2025.1475936",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f577b72359155cb7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2025.1526089",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3929b0474e25f585)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2025.1532156",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a41ea5cab8b90a17)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2025.1591504",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 85c2618c20bff0a7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2025.1671764",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 182ac3d1b8bc162e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpsyt.2026.1769322",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7b137745e8315369)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/fpubh.2023.923133",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 733dc0d3b090ad69)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/frvir.2022.855895",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b9b7b2d1da26fc21)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3389/frvir.2023.1108060",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d9fe8bc19e96fba9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/app12052737",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4fe84959029b9de4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/brainsci11010091",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3f940d9eb23fa621)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/brainsci12020141",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 892c7083b859e424)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/brainsci12091155",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 471e8ff8ee6aa761)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/brainsci6040050",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d45593bf2076dc64)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/brainsci9100256",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e552a4d27862f089)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/bs15091279",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3f6fa9920cd51112)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/bs16020213",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 cc37002875c1762c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/cancers18030529",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d1526d2ed58cefdc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/children11030313",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4ff0c7b0226c6619)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/children11070757",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 656772a27e8ae7ae)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/children11080986",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e4eb257fa8b7af18)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/children6010010",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ed6eae6c3c5dde47)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/disabilities5010024",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f1183ceca1ff4a57)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/educsci13010037",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 972cac3e6615af8d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/educsci15020165",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c2ddda2e273edef3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/healthcare13020155",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5342d94ea3f0674c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/healthcare14060814",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 216f091544ac1bd8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/ijerph16203822",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 92a558a0145cf899)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/ijerph17114071",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 00a21f3cf150e061)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/ijerph17186916",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9184d74f71544d8b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/ijerph19127283",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 60d716073f9763e0)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/ijerph191711091",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 34a014c275f77740)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/ijerph20043414",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f37c33be81100585)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/jcm11020385",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d079c120f22b7845)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/jcm14072362",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c8a33d1c3265ee02)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/jcm15020906",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 53e2b9ee74f0ebbe)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/jcm8071055",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c66bc82f3d21cf81)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/jcm8111824",
+   "tags": [
+    {
+     "tag": "Cohort study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 49129c24063e2a59)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/jcm9040986",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7ed1f4bc7b3e686f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/psychiatryint6010031",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ef78ac9b1236cf44)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/s18113924",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 985041dc70d5d98a)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/s21093221",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 63ea285a69dddc4c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/s23010246",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c0a0a23201a6e6f1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3390/su13179948",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1329f76a89034e58)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.34117/bjdv8n6-353",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7afb5d0a85d1f56d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.34119/bjhrv4n6-033",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f6728a4aa9b99400)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.34119/bjhrv6n5-129",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5fd448fa6b60b0d7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.36097/rsan.v1i57.2329",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9b52528194b0e4e9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.36557/2674-8169.2024v6n10p3306-3330",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4881ae0ccd78fbc4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.36557/2674-8169.2024v6n6p1301-1316",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ef9203299cb51388)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.36557/2674-8169.2024v6n8p3300-3315",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 204f5b2f7b013987)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.36557/2674-9432.2026v5n4p1482-1496",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3e35ab887c00909c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.37811/cl_rcm.v8i3.11174",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 d34bc23c028fd95e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3934/publichealth.2024015",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6a9a0eac2116f271)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3949/ccjm.82.s1.01",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b5b725cc84e09d4e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3991/ijes.v7i3.11178",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 c9bd412a9a3cd99f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.3991/ijoe.v15i13.11203",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fd77ad824b3b58c4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4081/hpr.2015.2115",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b1c6901598ee7e22)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4088/jcp.19m13077",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a8d2db61e2f09a66)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4088/jcp.19m13130",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e2bcf03163403103)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4088/pcc.16r02000",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3a837657f01353cc)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4088/pcc.19m02428",
+   "tags": [
+    {
+     "tag": "Randomized controlled trial",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 cadf936caa1685ae)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4102/sajpsychiatry.v25i0.1232",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 688b2fb6422710e4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4103/0366-6999.200541",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 596783abc3a4c3d1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4103/2141-9248.141974",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e1de21ddc81f97a1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4103/jehp.jehp_1816_22",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a2e781ba18660a3e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4103/jfmpc.jfmpc_183_18",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e1e101efe2c19400)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4103/jfmpc.jfmpc_587_19",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2017c65b5ce07569)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.4236/psych.2017.83019",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 25b5fb07857f1743)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.47577/tssj.v28i1.5728",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e59a2db5a2c45e01)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.48048/tis.2025.10434",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5ef7a80b05f09ec4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.51207/2179-4057.20210023",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5e538e19b7c270b3)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.51207/2179-4057.20260017",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 39fcd1c45ad7c7b6)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.51207/2179-4057.20260036",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3d415e618802b6f4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.51219/jih/xinghong-yang/70",
+   "tags": [
+    {
+     "tag": "Case series",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e4579c587d687e77)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.51878/healthy.v5i3.11360",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0d8f4a40489eaac5)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.52058/2786-4952-2026-5(63)-4787-4799",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e2546c651856e2ff)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.52768/2766-7820/3528",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 5a2b183ea369e94d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.5281/zenodo.18702804",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fec8729222a4d69c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.5281/zenodo.18779671",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 0c37d66476bafffa)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.5350/dajpn2018310306",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2e1bc3adb17454eb)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.5455/msm.2021.33.114-118",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6e04d13215c640a8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.54899/dcs.v23i87.4287",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ebffbd3401bfbdb8)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.55905/revconv.16n.11-254",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2f391e69a4626102)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.56083/rcv4n5-110",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6c789b02d5f4a7fe)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.56083/rcv4n7-210",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 e3760491768cb059)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.56238/levv16n46-028",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 bdff31ff662766fa)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.56294/neuro2026297",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ef304399ee1445db)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.56712/latam.v7i1.5495",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 dffbef66db120245)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.5863/1551-6776-29.2.107",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 90f0be1f09d0feb9)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.5897/jphe",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 4dd93500f3e45cfe)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.60041/jap.v4i1.385",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 37438a61d6efdd2f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.61368/r.s.d.h.v5i2.114",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a56f53a48bceca28)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.65549/khbyh798",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 92c855ac1e1149e7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.69849/revistaft/ar10202411170843",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 b94643e105d2ded4)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.70159/rcfacs.v24i1.688",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 f88e2f4e7584188c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.70164/jmbr.v2i2.645",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a0c386121cc69843)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.70577/y7efrd15",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 91c99d8997e4fb06)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.70747/cr.v4i1.198",
+   "tags": [
+    {
+     "tag": "Mixed methods",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 9b0ad8cab98f03ef)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.70747/cr.v4i1.306",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 005f9331e4308336)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.70818/apjmi.2024.v01i02.010",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 a9e7fcb0c1b87f8b)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.71097/ijsat.v17.i2.11331",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 2abddde22a758b21)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.7554/elife.103235.3",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 1aa0c7da705f926d)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.7554/elife.111114.3",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 564df6e478c220d1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.7717/peerj.2883",
+   "tags": [
+    {
+     "tag": "Non-randomized controlled study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 05772cb09aeb7118)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.7717/peerj.324",
+   "tags": [
+    {
+     "tag": "Original research",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 089f7c5a4bf4c48c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.82444/warw.33481378",
+   "tags": [
+    {
+     "tag": "Qualitative study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 ace440b984857e0c)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.82444/warw.33804310",
+   "tags": [
+    {
+     "tag": "Mixed methods",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 91b6a1f73eadbf2f)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.9734/bpi/mmrnp/v2/1448",
+   "tags": [
+    {
+     "tag": "Narrative review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 03818f8cc8b89db1)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.9758/cpn.2022.20.1.126",
+   "tags": [
+    {
+     "tag": "Cross-sectional study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 fa744bdc89d76192)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.9758/cpn.25.1344",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 6feab7576a6767c7)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.9758/cpn.26.1417",
+   "tags": [
+    {
+     "tag": "Case-control study",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 3645a6073961061e)"
+    }
+   ]
+  },
+  {
+   "work_id": "doi:10.9788/tp2018.1-10pt",
+   "tags": [
+    {
+     "tag": "Systematic review",
+     "confidence": 0.8,
+     "rationale": "design read from the abstract (abstract sha256 7ec6ed0715b58844)"
+    }
+   ]
+  }
+ ]
+}
