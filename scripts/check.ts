@@ -22,6 +22,7 @@ import type { EvidenceAnnotation, EvidenceConcept } from 'scholar-meta'
 import { MODEL_ANNOTATOR, REPO_ROOT, listFiles, loadAssertions, loadBlocklist, loadVocab, loadWorks, paths, readJsonl, sha256, workShard } from './lib/store.js'
 import type { GoldRow, ReferenceRow, Vocab, WorkSnapshot } from './lib/store.js'
 import { argValue } from './export.js'
+import { buildCandidates, candidatesHash, loadCandidates } from './lib/candidates.js'
 
 export const EMAIL = /[\w.+-]+@[\w-]+\.[\w.]+/
 /** 找第一个像邮箱的片段。只在每个 `@` 两侧的有限窗口里匹配，长文件也是线性时间（整段跑正则在长串单词字符上会平方级回溯） */
@@ -237,6 +238,8 @@ export function checkRepo(root: string = REPO_ROOT): Problem[] {
   const rel = (f: string) => relative(root, f)
   const vocab = loadVocab(root)
   out.push(...checkFacets(vocab.facets), ...checkConcepts(vocab.concepts), ...checkTagVocabulary(vocab.tags))
+  // 候选数字（data/model-candidates/）：形状、范围、作品存在、同一文件里同一篇只出现一次
+  out.push(...loadCandidates(root, new Set(loadWorks(root).keys())).problems.map((x) => ({ where: `${x.file}${x.where ? ` ${x.where}` : ''}`, what: `candidate: ${x.code}` })))
 
   const tagKeys = new Set(Object.keys(vocab.tags.tags))
   const dataFiles = [...listFiles(join(root, 'data')), ...listFiles(join(root, 'vocab')), ...listFiles(join(root, 'config')), ...listFiles(join(root, 'imports'))]
@@ -397,6 +400,13 @@ export function checkExport(dir: string, root?: string): Problem[] {
   if (!read.ok) out.push({ where: 'export', what: 'readCommunityExport refused the manifest' })
   out.push(...checkSuggestions(dir, root))
   out.push(...checkNeighbors(dir))
+  if (root) {
+    // 候选数字旁路文件：与仓里的候选重算出来的逐字节相同
+    const f = join(dir, 'candidates.json')
+    const expected = buildCandidates(loadCandidates(root, new Set(loadWorks(root).keys())).files, read.ok ? read.value.concepts : [])
+    if (!existsSync(f)) out.push({ where: 'candidates.json', what: 'missing' })
+    else if (sha256(readFileSync(f)) !== candidatesHash(expected)) out.push({ where: 'candidates.json', what: 'does not match data/model-candidates' })
+  }
   for (const f of listFiles(dir)) {
     if (findEmail(readFileSync(f, 'utf8'))) out.push({ where: relative(dir, f), what: 'looks like an email address' })
   }

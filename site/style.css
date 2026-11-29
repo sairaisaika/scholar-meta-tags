@@ -99,3 +99,16 @@ dl.kv dd { margin: 0; }
 .frame-group .chips { flex-direction: column; align-items: flex-start; }
 .frame-chip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .frame-chip .votes .vote { font-size: 0.8rem; padding: 0 6px; }
+
+/* 候选数字（模型从摘要读出、未经核对）与候选森林图：不画汇总菱形 */
+.card.candidates { border-style: dashed; }
+.cands .cand-nums[data-shown="false"] { font-style: italic; opacity: .7; }
+.cand-forest-fig { margin: .5rem 0; overflow-x: auto; }
+.cand-forest { width: 100%; max-width: 640px; height: auto; font-size: 11px; }
+.cand-forest .lbl { fill: currentColor; }
+.cand-forest .lbl.here { font-weight: 600; }
+.cand-forest .num, .cand-forest .tick { fill: currentColor; opacity: .75; }
+.cand-forest .ci, .cand-forest .axis { stroke: currentColor; stroke-width: 1.2; }
+.cand-forest .null-line { stroke: currentColor; stroke-dasharray: 3 3; opacity: .5; }
+.cand-forest .pt { fill: currentColor; opacity: .55; }
+.cand-forest .pt.here { opacity: 1; }

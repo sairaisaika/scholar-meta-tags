@@ -13,16 +13,22 @@ import {
 } from 'scholar-meta'
 import { type App, openalex, routeWork } from '../app.js'
 import { inflateNeighborRow, loadNeighbors } from '../neighbors.js'
+import { type Candidate, type ForestRow, candidateEffect, candidateForest, loadCandidates } from '../candidates.js'
 import { config, findWork, loadSuggestions, scopeByTags, tagKeysOf, tagKeysOfRecord, vocab, vocabConcepts } from '../data.js'
 import { button, field, h, input, radios, select, set, textarea } from '../dom.js'
 import {
   ROW_KINDS, buildItems, effectOf, emptyDraft, emptyReExtract, formIssues, issueLink, kindForMetric, nextRowId, previewRow, summaryOf,
-  type Draft, type Item, type Vote,
+  type Draft, type Item, type ReExtractDraft, type Vote,
 } from '../draft.js'
 import { fmt } from '../i18n.js'
 import { rememberCard } from './home.js'
 
 const drafts = new Map<string, Draft>()
+type CandDraft = ReExtractDraft & { open: boolean; filled: boolean; compares: number }
+const emptyCand = (): CandDraft => ({ ...emptyReExtract(), open: false, filled: false, compares: 0 })
+/** 比对超过这么多次就等于在猜模型的数：记为看过 */
+const COMPARE_LIMIT = 3
+const candDrafts = new Map<string, Record<number, CandDraft>>()
 const triedOpenAlex = new Set<string>()
 
 export function workPage(app: App, key: string): HTMLElement {
@@ -325,6 +331,155 @@ export function workPage(app: App, key: string): HTMLElement {
     return h('section', { class: 'card frames' }, [h('h3', {}, [t.studyFramesTitle]), h('p', { class: 'hint' }, [t.studyFramesHint]), status, body])
   }
 
+  // ── 候选数字（模型从摘要读出、未经核对；永不进结果行、永不汇总）────────────────────
+  /** 每条候选的盲复录草稿与「看过数字」标记（按作品键 + 序号，切语言不丢；不放进 draft.reExtract——那里的每一条都会变成对结果行的提交） */
+  const cands = candDrafts.get(workId) ?? {}
+  candDrafts.set(workId, cands)
+  function candidatesSection(): HTMLElement {
+    const status = h('p', { class: 'muted', 'aria-live': 'polite' }, ['…'])
+    const body = h('div', { class: 'cand-body' }, [])
+    const metricName = (x: EvidenceEffectMetric) => m.metric[x] ?? x
+    const nums = (c: Candidate) => {
+      const f = (v: number | null) => (v === null ? t.candNoValue : String(v))
+      return [`${f(c.value)}${c.ci_low !== null ? ` [${f(c.ci_low)}, ${f(c.ci_high)}]` : ''}`, c.n !== null ? `n = ${c.n}` : null, c.p_value !== null ? `p = ${c.p_value}` : null].filter(Boolean).join(' · ')
+    }
+    void Promise.all([loadCandidates(config.exportPath), loadNeighbors(config.exportPath, workId)]).then(([cs, nb]) => {
+      if (cs.status === 'failed') { status.className = 'warn'; status.textContent = t.candFailed; return }
+      const mine = cs.works.get(workId) ?? []
+      status.textContent = mine.length === 0 ? t.candNone : ''
+      const redraws: Array<() => void> = []
+      const items = mine.map((c, i) => {
+        const li = h('li', { class: 'cand', 'data-cand': String(i) })
+        const draw = () => {
+          const re = cands[i]
+          const head = fmt(t.candLine, { outcome: c.outcome ?? '—', comparison: c.comparison ?? '—', timepoint: c.timepoint ?? '—', metric: metricName(c.metric) })
+          const shown = re?.showing ?? false
+          const peek = button(shown ? t.candHide : t.candShow, () => {
+            const r = cands[i] ??= emptyCand()
+            r.showing = !r.showing; if (r.showing) r.peeked = true
+            draw()
+          }, { class: 'vote', 'data-action': 'peek' })
+          const start = button(t.candReExtract, () => { cands[i] ??= emptyCand(); cands[i]!.open = true; draw() }, { class: 'vote', 'data-action': 'reextract' })
+          const panel = re?.open ? blindPanel(c, i, draw) : null
+          set(li, [
+            h('span', { class: 'chip frame-model' }, [head]), ' ',
+            h('small', { class: 'cand-nums', 'data-shown': shown ? 'true' : 'false' }, [shown ? nums(c) : t.candHidden]),
+            h('small', { class: 'muted block' }, [fmt(t.candModel, { id: c.model, version: c.version })]),
+            re?.peeked ? h('small', { class: 'warn block' }, [t.candPeekedNote]) : null,
+            h('span', { class: 'votes' }, [start, peek]),
+            panel,
+          ])
+        }
+        draw()
+        redraws.push(draw)
+        return li
+      })
+      // 候选森林图：本篇与它的核心邻居里，同一个结局概念、同一个度量、至少两项研究
+      const forests: HTMLElement[] = []
+      const shownWorks = new Set<string>([workId])
+      if (nb.status === 'ok' && nb.row) {
+        const concepts = app.data && app.data.concepts.length > 0 ? app.data.concepts : vocabConcepts()
+        const hood = inflateNeighborRow(nb.row, concepts)
+        const members = [{ id: workId, title: card?.title ?? workId, here: true }, ...hood.neighbors.filter((x) => x.ring === 'core').map((x) => ({ id: x.work_id, title: x.title ?? x.work_id, here: false }))]
+        const groups = new Map<string, { outcome: string; metric: EvidenceEffectMetric; rows: ForestRow[]; ids: string[] }>()
+        for (const mem of members) {
+          const seen = new Set<string>()
+          for (const c of cs.works.get(mem.id) ?? []) {
+            if (!c.outcome_id) continue
+            const k = `${c.outcome_id}\u0000${c.metric}`
+            if (seen.has(k)) continue
+            seen.add(k)
+            const label = concepts.find((x) => x.id === c.outcome_id)
+            const g = groups.get(k) ?? { outcome: label ? (label.label[locale] ?? label.label.en ?? c.outcome_id) : c.outcome_id, metric: c.metric, rows: [], ids: [] }
+            g.ids.push(mem.id)
+            g.rows.push({ label: mem.title, sub: [c.comparison, c.timepoint].filter(Boolean).join(' · '), value: c.value, lo: c.ci_low, hi: c.ci_high, n: c.n, here: mem.here, href: routeWork(mem.id) })
+            groups.set(k, g)
+          }
+        }
+        for (const g of groups.values()) if (g.rows.length >= 2) {
+          for (const id of g.ids) shownWorks.add(id)
+          const title = fmt(t.candForestTitle, { outcome: g.outcome, metric: metricName(g.metric) })
+          forests.push(h('div', { class: 'cand-forest-block', 'data-studies': String(g.rows.length) }, [
+            h('h5', {}, [title]), candidateForest(g.rows, g.metric, title),
+            g.metric === 'md' ? h('p', { class: 'hint' }, [t.candForestMd]) : null,
+          ]))
+        }
+      }
+      const forestBox = h('details', { class: 'cand-forests' }, [
+        h('summary', {}, [t.candForestToggle]),
+        h('p', { class: 'hint' }, [t.candForestHint]),
+        ...(forests.length ? forests : [h('p', { class: 'muted' }, [t.candForestNone])]),
+      ])
+      // 打开森林图就看到了数字：本篇的候选都记为看过
+      forestBox.addEventListener('toggle', () => {
+        if (!forestBox.open) return
+        // 森林图画出了本篇与同组邻居的数：这些作品的候选都记为看过（到邻居页再盲复录时同样提示）
+        for (const id of shownWorks) {
+          const store = candDrafts.get(id) ?? {}
+          candDrafts.set(id, store)
+          ;(cs.works.get(id) ?? []).forEach((_, j) => { (store[j] ??= emptyCand()).peeked = true })
+        }
+        for (const d of redraws) d()
+      })
+      body.replaceChildren(...(items.length ? [h('ul', { class: 'said cands' }, items)] : []), ...(mine.length || forests.length ? [forestBox] : []))
+    })
+    return h('section', { class: 'card candidates' }, [h('h3', {}, [t.candTitle]), h('p', { class: 'hint' }, [t.candHint]), status, body])
+  }
+
+  /**
+   * 候选的盲复录：你自己抄，比对只说哪些字段不同；比对后把你抄的（不是模型的）填进表单。
+   * 看过数字（「看数字」、打开候选森林图、或比对超过 {COMPARE_LIMIT} 次——那等于在猜）之后不再给「填进表单」：盲复录不再是盲的。
+   */
+  function blindPanel(c: Candidate, i: number, redraw: () => void): HTMLElement {
+    const re = cands[i]!
+    const metricOpts = [{ value: '', label: t.metricUnset }, ...EVIDENCE_EFFECT_METRICS.map((x) => ({ value: x, label: m.metric[x] }))]
+    // 改了任何一格：之前的比对结果作废，结果与「填进表单」一起拿掉（不重画整块，免得输入框丢焦点）
+    const resultBox = h('div', { class: 'cand-result' })
+    const edited = () => { re.result = null; re.filled = false; resultBox.replaceChildren() }
+    const numField = (k: 'value' | 'ci_low' | 'ci_high' | 'n' | 'p_value', label: string) => field(label, input(re[k], (v) => { re[k] = v; edited() }, { inputmode: 'decimal', 'data-field': k }))
+    const out = h('div', { class: 'reextract' })
+    const compare = button(t.compare, () => {
+      re.result = matchReExtraction({ effect: candidateEffect(c), direction: c.direction }, { effect: effectOf(re), direction: re.direction || null }, tolerance)
+      re.compares++
+      if (re.compares > COMPARE_LIMIT) re.peeked = true
+      redraw()
+    }, { class: 'primary', 'data-action': 'compare' })
+    const fill = button(t.candFill, () => {
+      // 结局、对照、时间点取这条候选的（模型读的文字，提交前请核对）；没有的清空，不留上一次填的
+      draft.outcome = c.outcome ?? ''
+      if (re.direction) draft.direction = re.direction
+      draft.numbers = true
+      draft.effect = { ...draft.effect, metric: re.metric, value: re.value, ci_low: re.ci_low, ci_high: re.ci_high, n: re.n, p_value: re.p_value, higher_is_better: re.higher_is_better }
+      draft.context.comparison = c.comparison ? c.comparison.replace(/^vs\.?\s+/i, '') : ''
+      draft.context.timepoint = c.timepoint ?? ''
+      // 行的数据类型跟度量走（与表单里选度量时一样）
+      const k = kindForMetric(re.metric)
+      if (k) draft.context.kind = k
+      re.filled = true
+      app.rerender()
+    }, { 'data-action': 'fill' })
+    // 取消只清掉输入；「看过数字」的标记留着
+    const cancel = button(t.cancel, () => { cands[i] = { ...emptyCand(), peeked: re.peeked }; redraw() })
+    if (re.result) set(resultBox, [
+      h('p', { class: re.result.match ? 'ok' : 'warn', 'data-result': re.result.match ? 'match' : 'diff' }, [re.result.match ? t.candMatchOk : fmt(t.candMatchDiff, { fields: re.result.diffs.join(', ') })]),
+      re.peeked ? h('p', { class: 'warn' }, [t.candNoFill]) : h('p', {}, [fill]),
+      re.filled ? h('p', { class: 'ok' }, [t.candFilled]) : null,
+    ])
+    set(out, [
+      h('h4', {}, [fmt(t.candReExtractTitle, { outcome: c.outcome ?? '—' })]),
+      h('p', { class: 'hint' }, [t.candReExtractHint]),
+      h('div', { class: 'grid3' }, [
+        field(t.metric, select(metricOpts, re.metric, (v) => { re.metric = v as EvidenceEffectMetric | ''; edited() })),
+        numField('value', t.value), numField('ci_low', t.ciLow), numField('ci_high', t.ciHigh), numField('n', t.n), numField('p_value', t.p),
+        field(t.hib, select([{ value: '', label: t.hibUnset }, { value: 'true', label: t.hibTrue }, { value: 'false', label: t.hibFalse }], re.higher_is_better, (v) => { re.higher_is_better = v as 'true' | 'false' | ''; edited() })),
+        field(t.direction, select([{ value: '', label: '—' }, ...EVIDENCE_DIRECTIONS.map((d) => ({ value: d, label: m.direction[d] }))], re.direction, (v) => { re.direction = v as EvidenceDirection | ''; edited() })),
+      ]),
+      h('p', { class: 'row' }, [compare, cancel]),
+      resultBox,
+    ])
+    return out
+  }
+
   // ── 模型建议（灰底、不预选）──────────────────────────────────────────────────
   let newTagBox: HTMLInputElement
   /** 由分组区调用：把一个标签当成你提出的放进表单，再点一次拿掉（表单建好之后才有） */
@@ -485,6 +640,7 @@ export function workPage(app: App, key: string): HTMLElement {
     h('header', { class: 'page-head' }, [h('p', { class: 'muted' }, [h('a', { href: '#/' }, [t.backHome])])]),
     h('div', { class: 'two' }, [cardSection(), statusSection()]),
     studyFramesSection(),
+    candidatesSection(),
     modelSection(),
     formSection(),
     h('div', { class: 'two' }, [issuesBox, previewBox]),
