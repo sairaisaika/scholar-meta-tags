@@ -116,3 +116,39 @@ test('⑦c 名片上外部索引的词按角色限定：MeSH 只进研究对象�
   // 动物研究：不从关键词取结局
   assert.deepEqual(slots('doi:k3').outcome, [])
 })
+
+test('⑦d 读摘要判角色的模型给了答案：干预、对照、研究对象只用它的（打标签器与外部索引的人群词不再算），结局取并集', () => {
+  const w = work('doi:r', 'Atomoxetine vs methylphenidate', [])
+  Object.assign(w.card as object, { mesh: ['Child'], keywords: [] })
+  const concepts = [...CONCEPTS, concept('c:intervention/atomoxetine', 'Atomoxetine', '托莫西汀'), concept('c:population/adults', 'Adults', '成人', [])]
+  const tags = (labels: string[]) => labels.map((label) => ({ tag_key: label.toLowerCase(), label, confidence: 0.8 }))
+  const sugg = (models: Array<{ id: string; labels: string[] }>): SuggestionFiles => ({ shards: new Map([['suggestions/xx.jsonl', [{ work_id: 'doi:r', models: models.map((m) => ({ id: m.id, version: '1', tags: tags(m.labels) })) }]]]), index: { counts: { works: 0, suggestions: 0, models: {} }, shards: [] } })
+  const keys = (files: ReturnType<typeof buildNeighbors>) => {
+    const s = [...files.shards.values()].flat().find((r) => r.work_id === 'doi:r')!.seed.slots
+    return Object.fromEntries((['subject', 'intervention', 'comparison', 'outcome'] as const).map((k) => [k, s[k].map((v) => v.concept_id ?? v.key).sort()]))
+  }
+  const tagger = { id: 'smt-vocabulary', labels: ['Methylphenidate', 'Atomoxetine', 'Children', 'ADHD symptoms'] }
+  // 没有角色模型：打标签器把两种药都放进干预
+  assert.deepEqual(keys(buildNeighbors([w], sugg([tagger]), concepts)).intervention, ['c:intervention/atomoxetine', 'c:intervention/methylphenidate'])
+  // 有角色模型：哌甲酯是对照，研究对象是成人；打标签器的结局与角色模型的结局取并集
+  const roles = { id: 'smt-abstract-roles', labels: ['Atomoxetine', 'vs Methylphenidate', 'Adults', 'Executive function'] }
+  assert.deepEqual(keys(buildNeighbors([w], sugg([tagger, roles]), concepts)), {
+    subject: ['c:population/adults'], intervention: ['c:intervention/atomoxetine'], comparison: ['c:intervention/methylphenidate'],
+    outcome: ['c:outcome/adhd-symptoms', 'c:outcome/executive-function'],
+  })
+  // 角色模型读了、干预为空（这篇没有检验干预）：打标签器的药不再算；它没给研究对象：照旧用打标签器与 MeSH 的
+  const noIv = { id: 'smt-abstract-roles', labels: ['Executive function'] }
+  assert.deepEqual(keys(buildNeighbors([w], sugg([tagger, noIv]), concepts)), {
+    subject: ['c:population/children'], intervention: [], comparison: [], outcome: ['c:outcome/adhd-symptoms', 'c:outcome/executive-function'],
+  })
+  // 角色模型没读这篇（别的作品它读了）：打标签器给了两种药 ⇒ 分不清角色，干预不算；只给一种 ⇒ 照旧
+  const other = work('doi:o', 'Other', [])
+  const two = (labels: string[]): SuggestionFiles => ({ shards: new Map([['suggestions/xx.jsonl', [
+    { work_id: 'doi:r', models: [{ id: 'smt-vocabulary', version: '1', tags: tags(labels) }] },
+    { work_id: 'doi:o', models: [{ id: 'smt-abstract-roles', version: '1', tags: tags(['Atomoxetine']) }] },
+  ]]]), index: { counts: { works: 0, suggestions: 0, models: {} }, shards: [] } })
+  assert.deepEqual(keys(buildNeighbors([w, other], two(['Methylphenidate', 'Atomoxetine', 'ADHD symptoms']), concepts)).intervention, [])
+  assert.deepEqual(keys(buildNeighbors([w, other], two(['Methylphenidate', 'ADHD symptoms']), concepts)).intervention, ['c:intervention/methylphenidate'])
+  // 语料里没有角色模型：照旧
+  assert.deepEqual(keys(buildNeighbors([w], sugg([tagger]), concepts)).intervention, ['c:intervention/atomoxetine', 'c:intervention/methylphenidate'])
+})
