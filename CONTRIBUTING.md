@@ -27,6 +27,7 @@ pnpm site:test        # 改了页面时
 - 不存摘要、原文段落、邮箱；账号只存 `gh:<数字 id>` 与登录名快照。
 - 不写任何接了引擎的站点的名字、域名或内部细节。
 - 提交用 GitHub 提供的 noreply 邮箱，避免把个人邮箱留在公开历史里。
+- 本地开发目录是仓根的 `local/`（实验、草稿、给自己看的笔记）：整个目录不进仓；代理的记忆文档（`memory/`、`MEMORY.md`、`.claude/`）与私有项目文档（仓根的 `PROJECT*.md`、`PRODUCT*.md`、`ROADMAP*.md`、`NOTES*.md`、任何 `*.local.md`）也不进仓。`pnpm check` 开头的 `scripts/check-local-files.sh` 查已跟踪与已暂存的路径。
 
 ---
 

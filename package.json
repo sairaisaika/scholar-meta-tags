@@ -14,7 +14,7 @@
     "export": "tsx scripts/export.ts",
     "sample": "tsx scripts/sample.ts",
     "replay": "tsx scripts/replay.ts",
-    "check": "tsx scripts/check.ts",
+    "check": "bash scripts/check-local-files.sh && tsx scripts/check.ts",
     "redact": "tsx scripts/redact.ts",
     "bulk": "tsx scripts/import.ts",
     "tag": "tsx scripts/tag.ts",
