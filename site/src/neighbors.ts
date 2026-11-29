@@ -8,7 +8,7 @@ import {
   type EvidenceConcept, type EvidenceFrameMatch, type EvidenceFrameNeighborhood, type EvidenceFrameTerm, type EvidenceStudyFrame,
 } from 'scholar-meta'
 
-const MATCH: Record<string, EvidenceFrameMatch> = { e: 'exact', b: 'broader', n: 'none', u: 'unknown' }
+const MATCH: Record<string, EvidenceFrameMatch> = { e: 'exact', b: 'broader', n: 'none', u: 'unknown', c: 'common' }
 
 interface Compact {
   w: string; t: string | null; y: number | null; r: 'core' | 'near' | 'related'; p: boolean | null; n: number
@@ -29,7 +29,7 @@ export interface NeighborRow {
 const isRow = (x: unknown): x is NeighborRow => {
   const r = x as Partial<NeighborRow> | null
   return !!r && typeof r.work_id === 'string' && !!r.seed && r.seed.work_id === r.work_id && !!r.counts && Array.isArray(r.neighbors) && !!r.map && Array.isArray(r.map.cells)
-    && r.neighbors.every((n) => !!n && typeof n.w === 'string' && typeof n.m === 'string' && /^[ebnu]{5}$/.test(n.m))
+    && r.neighbors.every((n) => !!n && typeof n.w === 'string' && typeof n.m === 'string' && /^[ebnuc]{5}$/.test(n.m))
 }
 
 /** 旁路文件的一行 → 引擎的形状。概念名字从词表取（各语言），词表外的键用这一行存的名字 */

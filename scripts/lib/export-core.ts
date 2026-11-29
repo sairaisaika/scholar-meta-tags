@@ -58,7 +58,7 @@ export interface ExportFiles {
  * 参与分组的标签：社区裁决成立的 + 当前生效的模型建议 + 名片上外部索引的关键词与 MeSH 词（后两种页面同样标明不计票）。
  *
  * 旁路文件用紧凑编码（不改语义，标注页用 site/src/neighbors.ts 的 `inflateNeighborRow` 还原成引擎的 `EvidenceFrameNeighborhood`）：
- *   · 每个邻居的五组对齐写成一个五字符的串 `m`（顺序同 EVIDENCE_FRAME_SLOTS；e＝一样 b＝同一个上位 n＝不一样 u＝不知道），
+ *   · 每个邻居的五组对齐写成一个五字符的串 `m`（顺序同 EVIDENCE_FRAME_SLOTS；e＝一样 b＝同一个上位 n＝不一样 u＝不知道 c＝只共享人人都有的），
  *     经由的概念只存键（`v`：组 → 键）；两边的原文标签、共享的主题与标签页面用不到，不存；
  *   · 地图只存非零格子 `[行, 列, 篇数]`；概念的名字从导出的 `concepts.json` 取（页面加载一次），只有不在词表里的键把名字存进这一行的 `terms`。
  */
@@ -92,7 +92,7 @@ export const NEIGHBOR_LIMIT = 12
 export const NEIGHBOR_FORMAT = 1
 export const neighborPath = (workId: string) => `neighbors/${workShard(workId)}.jsonl`
 export const serializeNeighbors = (rows: readonly NeighborRow[]) => rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length > 0 ? '\n' : '')
-const MATCH_CODE: Record<EvidenceFrameMatch, string> = { exact: 'e', broader: 'b', none: 'n', unknown: 'u' }
+const MATCH_CODE: Record<EvidenceFrameMatch, string> = { exact: 'e', broader: 'b', none: 'n', unknown: 'u', common: 'c' }
 
 /** 引擎的结果 → 旁路文件的一行（紧凑编码，见上） */
 export function compactNeighborhood(nb: EvidenceFrameNeighborhood, conceptIds: ReadonlySet<string>): NeighborRow {
