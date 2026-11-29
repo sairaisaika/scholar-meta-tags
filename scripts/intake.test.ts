@@ -309,3 +309,19 @@ test('整条流程：OpenAlex 没问成 ⇒ deferred 保持 open、不写；not_
   assert.equal(git.calls.filter((c) => c[0] === 'push').length, 4) // 1 + 3 次重试
   assert.ok(retry.log.some((l) => l.op === 'addLabels' && (l.args as string[]).includes('retry')))
 })
+
+test('按组投票：对模型建议的认可 / 不认可 / 不确定照常收下（账本里有模型的提出）；只来自名片关键词的标签要由人提出', () => {
+  // 账本里只有一条模型层的提出（打标签器的建议）
+  const proposed = validateSubmission(payload([{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'Methylphenidate' } }]), actor(1), ctx()).accepted[0]!
+  const model = { ...proposed, by: { kind: 'model', id: 'smt-vocabulary', model_version: 'r1' } } as unknown as EvidenceAnnotation
+  const r = validateSubmission(payload([
+    { kind: 'review', op: 'endorse', subject: 'tag:methylphenidate', payload: { kind: 'review', reason: null } },
+    { kind: 'review', op: 'unsure', subject: 'tag:methylphenidate', payload: { kind: 'review', reason: null } },
+    { kind: 'review', op: 'dispute', subject: 'tag:methylphenidate', payload: { kind: 'review', reason: 'only the comparator arm, not the intervention' } },
+    // 名片关键词带来的建议账本里没有：直接评议会被拒；页面让人用「认可并提出」走提出这条路
+    { kind: 'review', op: 'endorse', subject: 'tag:working memory', payload: { kind: 'review', reason: null } },
+    { kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'Working memory' } },
+  ]), actor(5), ctx([model], 7))
+  assert.deepEqual(r.rejected.map((x) => x.code), ['subject_unknown'])
+  assert.deepEqual(r.accepted.map((a) => [a.op, a.subject]), [['endorse', 'tag:methylphenidate'], ['unsure', 'tag:methylphenidate'], ['dispute', 'tag:methylphenidate'], ['add', 'tag:working memory']])
+})

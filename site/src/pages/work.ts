@@ -126,20 +126,34 @@ export function workPage(app: App, key: string): HTMLElement {
   }
 
   // ── 投票（✓ / ✗ / ？）────────────────────────────────────────────────────────
-  function voteGroup(subject: string): HTMLElement {
-    const box = h('span', { class: 'votes', role: 'group' })
+  // 同一个对象（如 `tag:methylphenidate`）可能在两处各有一组投票按钮（右侧「这篇现在被说成什么」与分组区）：点一处，两处一起重画
+  const voteDraws = new Map<string, Set<() => void>>()
+  const reasonBoxes = new Map<string, Set<HTMLInputElement>>()
+  function voteGroup(subject: string, label: string = subject): HTMLElement {
+    const box = h('span', { class: 'votes', role: 'group', 'aria-label': label })
+    const redrawAll = () => { reasonBoxes.delete(subject); for (const d of voteDraws.get(subject) ?? []) d() }
     const draw = () => {
       const cur: Vote | undefined = draft.votes[subject]
-      const mk = (op: Vote['op'], label: string) => button(label, () => {
+      const mk = (op: Vote['op'], text: string) => button(text, () => {
         if (cur?.op === op) delete draft.votes[subject]
         else draft.votes[subject] = { op, reason: cur?.reason ?? '' }
-        draw(); update()
-      }, { class: 'vote', 'aria-pressed': cur?.op === op ? 'true' : 'false' })
+        redrawAll(); update()
+        // 重画换掉了按钮：把键盘焦点放回这一组里同一个选项
+        ;(box.querySelector(`button[data-op="${op}"]`) as HTMLButtonElement | null)?.focus()
+      }, { class: 'vote', 'data-op': op, 'aria-pressed': cur?.op === op ? 'true' : 'false' })
       box.replaceChildren(mk('endorse', t.voteEndorse), mk('dispute', t.voteDispute), mk('unsure', t.voteUnsure))
       if (cur?.op === 'dispute') {
-        box.append(input(cur.reason, (v) => { cur.reason = v; update() }, { placeholder: t.disputeReason, 'aria-label': t.disputeReason, class: 'reason' }))
+        // 同一个对象在两处各有一个理由框：一处输入，另一处同步显示，草稿里只有一份
+        const reason = input(cur.reason, (v) => {
+          cur.reason = v
+          for (const other of reasonBoxes.get(subject) ?? []) if (other !== reason && other.value !== v) other.value = v
+          update()
+        }, { placeholder: t.disputeReason, 'aria-label': `${t.disputeReason}: ${label}`, class: 'reason' }) as HTMLInputElement
+        reasonBoxes.set(subject, new Set([...(reasonBoxes.get(subject) ?? []), reason]))
+        box.append(reason)
       }
     }
+    voteDraws.set(subject, new Set([...(voteDraws.get(subject) ?? []), draw]))
     draw()
     return box
   }
@@ -253,15 +267,33 @@ export function workPage(app: App, key: string): HTMLElement {
     // 读屏只播报状态行，不把整节读一遍
     const status = h('p', { class: 'muted', 'aria-live': 'polite' }, ['…'])
     const body = h('div', { class: 'frames-body' }, [])
-    void loadNeighbors(config.exportPath, workId).then((state) => {
+    void Promise.all([loadNeighbors(config.exportPath, workId), loadSuggestions(config.exportPath, workId)]).then(([state, sugg]) => {
+      // 打标签器的建议在账本里有对应条目，可以直接投票；名片关键词带来的建议账本里没有，只能由你提成标签
+      const inLedger = new Set([
+        ...(sugg.status === 'ok' ? sugg.models.flatMap((mo) => mo.tags.map((x) => normalizeTag(x.tag_key) ?? x.tag_key)) : []),
+        // 这篇上任何状态的标签（成立、不成立、争议、待定）都已有人或模型提出过，可以直接评议
+        ...(work?.tags ?? []).map((x) => normalizeTag(x.tag_key) ?? x.tag_key),
+        ...(work?.pending ?? []).map((d) => d.subject).filter((s) => s.startsWith('tag:')).map((s) => s.slice(4)),
+      ])
+      const suggestionsFailed = sugg.status === 'failed'
       if (state.status === 'failed') { status.className = 'warn'; status.textContent = t.studyFramesFailed; return }
       if (!state.row) { status.textContent = t.studyFramesNone; return }
       status.textContent = ''
       const concepts = app.data && app.data.concepts.length > 0 ? app.data.concepts : vocabConcepts()
       const v = presentFrameNeighborhood(inflateNeighborRow(state.row, concepts), { locale })
-      const chip = (c: { label: string; source: 'community' | 'model'; source_text: string }) => c.source === 'model'
-        ? h('span', { class: 'chip frame-model', title: c.source_text }, [c.label, ' ', button('+', () => { newTagBox.value = c.label; newTagBox.dispatchEvent(new Event('input')); newTagBox.focus() }, { class: 'chip-add', title: t.studyFramesAddTitle, 'aria-label': `${t.studyFramesAddTitle}: ${c.label}` })])
-        : h('span', { class: 'chip present', title: c.source_text }, [c.label])
+      const chip = (c: { label: string; source: 'community' | 'model'; source_text: string }) => {
+        const key = normalizeTag(c.label) ?? ''
+        const face = h('span', { class: c.source === 'model' ? 'chip frame-model' : 'chip present', title: c.source_text }, [c.label])
+        // 社区确认的、账本里已有的：认可 / 不认可 / 不确定（与右侧同一份草稿，两处联动）
+        if (c.source === 'community' || inLedger.has(key)) return h('span', { class: 'frame-chip', 'data-key': key, 'data-action': 'vote' }, [face, voteGroup(`tag:${key}`, c.label)])
+        // 建议没取到：分不清哪些在账本里，先不给操作，免得把对已有建议的认可误做成新的提出
+        if (suggestionsFailed) return h('span', { class: 'frame-chip', 'data-key': key, 'data-action': 'none' }, [face])
+        // 只来自名片关键词的：只能由你提成标签（再点一次拿掉）
+        const btn = button(t.studyFramesPropose, () => proposeTag(c.label), { class: 'vote', title: t.studyFramesAddTitle, 'aria-label': `${t.studyFramesAddTitle}: ${c.label}` })
+        const sync = () => btn.setAttribute('aria-pressed', draft.newTags.some((x) => normalizeTag(x) === key) ? 'true' : 'false')
+        proposeDraws.add(sync); sync()
+        return h('span', { class: 'frame-chip', 'data-key': key, 'data-action': 'propose' }, [face, btn])
+      }
       const groups = v.groups.map((g) => h('div', { class: 'frame-group', 'data-slot': g.slot }, [h('h4', {}, [g.title]), g.chips.length ? h('p', { class: 'chips' }, g.chips.map(chip)) : h('p', { class: 'muted' }, ['—'])]))
       const rings = v.rings.filter((r) => r.items.length > 0).map((r) => h('div', { class: 'frame-ring', 'data-ring': r.ring }, [
         h('h4', {}, [r.label]), h('p', { class: 'hint' }, [r.help]),
@@ -279,6 +311,7 @@ export function workPage(app: App, key: string): HTMLElement {
         ...rowsKept.map((i) => h('tr', {}, [h('th', {}, [v.map.interventions[i]!]), ...colsKept.map((j) => h('td', {}, [v.map.cells[i]![j] ? String(v.map.cells[i]![j]) : '']))])),
       ])
       body.replaceChildren(
+        ...(suggestionsFailed ? [h('p', { class: 'warn' }, [t.studyFramesSuggestionsFailed])] : []),
         h('div', { class: 'frame-groups' }, groups),
         ...(v.other.length ? [h('p', { class: 'hint' }, [t.studyFramesOther]), h('p', { class: 'chips' }, v.other.map(chip))] : []),
         h('p', {}, [v.design_text]),
@@ -294,6 +327,10 @@ export function workPage(app: App, key: string): HTMLElement {
 
   // ── 模型建议（灰底、不预选）──────────────────────────────────────────────────
   let newTagBox: HTMLInputElement
+  /** 由分组区调用：把一个标签当成你提出的放进表单，再点一次拿掉（表单建好之后才有） */
+  let proposeTag: (raw: string) => void = () => {}
+  /** 分组区「认可并提出」按钮的重画：表单里的新标签变了就跟着变 */
+  const proposeDraws = new Set<() => void>()
   function modelSection(): HTMLElement {
     const items = card ? [...card.topics.map((x) => x.display_name), ...card.keywords, ...card.mesh] : []
     const seen = new Set<string>()
@@ -328,10 +365,13 @@ export function workPage(app: App, key: string): HTMLElement {
     const tagList = h('ul', { class: 'newtags' })
     const tagLive = h('small', { class: 'hint block', 'aria-live': 'polite' })
     const facetWords = new Set(Object.values(vocab.facets).flatMap((f) => f.values).map((v) => normalizeTag(v)).filter(Boolean))
-    const drawTags = () => tagList.replaceChildren(...draft.newTags.map((raw, i) => h('li', {}, [
-      h('span', { class: 'chip new' }, [raw, ' ', h('small', { class: 'state' }, [`· ${normalizeTag(raw) ?? '?'}`])]),
-      button(t.remove, () => { draft.newTags.splice(i, 1); drawTags(); update() }, { class: 'vote' }),
-    ])))
+    const drawTags = () => {
+      tagList.replaceChildren(...draft.newTags.map((raw, i) => h('li', {}, [
+        h('span', { class: 'chip new' }, [raw, ' ', h('small', { class: 'state' }, [`· ${normalizeTag(raw) ?? '?'}`])]),
+        button(t.remove, () => { draft.newTags.splice(i, 1); drawTags(); update() }, { class: 'vote' }),
+      ])))
+      for (const d of proposeDraws) d()
+    }
     const live = (raw: string) => {
       const key = normalizeTag(raw)
       if (!raw.trim()) { tagLive.replaceChildren(); return }
@@ -350,6 +390,14 @@ export function workPage(app: App, key: string): HTMLElement {
       if (!key) return
       if (!draft.newTags.some((x) => normalizeTag(x) === key)) draft.newTags.push(raw)
       newTagBox.value = ''; live(''); drawTags(); update()
+    }
+    proposeTag = (raw: string) => {
+      const key = normalizeTag(raw)
+      if (!key) return
+      const at = draft.newTags.findIndex((x) => normalizeTag(x) === key)
+      if (at >= 0) draft.newTags.splice(at, 1)
+      else draft.newTags.push(raw.trim())
+      drawTags(); update()
     }
     newTagBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add() } })
     drawTags()

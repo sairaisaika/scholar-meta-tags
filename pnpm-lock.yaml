@@ -12,8 +12,8 @@ importers:
         specifier: ^4.10.38
         version: 4.10.38
       scholar-meta:
-        specifier: https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.7/scholar-meta-0.6.7.tgz
-        version: https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.7/scholar-meta-0.6.7.tgz
+        specifier: https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.8/scholar-meta-0.6.8.tgz
+        version: https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.8/scholar-meta-0.6.8.tgz
     devDependencies:
       '@types/node':
         specifier: ^20
@@ -452,9 +452,9 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  scholar-meta@https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.7/scholar-meta-0.6.7.tgz:
-    resolution: {integrity: sha512-9Bw1BhRzFQ8w0OKEBJUBlYrpvVdWbXYpuP5/vlum16uUdUfEyu7laXSvj/5PABytZGNsgIHK9w8doCExBBVwVQ==, tarball: https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.7/scholar-meta-0.6.7.tgz}
-    version: 0.6.7
+  scholar-meta@https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.8/scholar-meta-0.6.8.tgz:
+    resolution: {integrity: sha512-Gpqpn4hCpCmm6nybuDpUuPTepTizO525fMttF8RCEGyVpcV57CUNBGmyMxAxrx4dbJmUtJrkoTuxxEfoXlIivw==, tarball: https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.8/scholar-meta-0.6.8.tgz}
+    version: 0.6.8
     engines: {node: '>=20'}
 
   tsx@4.23.15:
@@ -751,7 +751,7 @@ snapshots:
     dependencies:
       playwright-core: 1.63.0
 
-  scholar-meta@https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.7/scholar-meta-0.6.7.tgz: {}
+  scholar-meta@https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.8/scholar-meta-0.6.8.tgz: {}
 
   tsx@4.23.15:
     dependencies:

@@ -287,13 +287,55 @@ await shot('08-tag.png')
       const core = withCore.neighbors.find((x) => x.r === 'core')
       check('frames: core neighbours are listed with per-group explanation and link to their pages', ft.includes('核心') && (!core.t || ft.includes(core.t.slice(0, 30))) && (await page.locator(`.frames a[href="#/w/${encodeURIComponent(core.w)}"]`).count()) > 0, core.w)
       check('frames: page says grouping never pools numbers', ft.includes('不合并任何数字'))
-      // 「+」只把模型建议填进表单的新标签框，不替人表态
-      const firstModel = page.locator('.frames .chip.frame-model').first()
-      const label = (await firstModel.innerText()).replace(/\s*\+\s*$/, '').trim()
-      await firstModel.locator('button.chip-add').click()
+      // 按组投票：按导出里已知的标签挑芯片——打标签器建议的（账本里有）给认可 / 不认可 / 不确定；只来自名片关键词的给「认可并提出」
+      const countOf = async () => Number(((await page.locator('h3 small').allInnerTexts()).join(' ').match(/(\d+)\s*(条断言|assertions)/) ?? [])[1] ?? 0)
+      const sugRows = readFileSync(join(real, 'suggestions', createHash('sha256').update(withCore.work_id).digest('hex').slice(0, 2) + '.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+      const ledgerKeys = new Set((sugRows.find((r) => r.work_id === withCore.work_id)?.models ?? []).flatMap((m) => m.tags.map((x) => x.tag_key)))
+      const modelVals = Object.values(withCore.seed.slots).flat().filter((v) => v.source === 'model')
+      const taggerKey = modelVals.find((v) => ledgerKeys.has(v.key))?.key
+      const keywordKey = modelVals.find((v) => !ledgerKeys.has(v.key))?.key
+      check('frames: the chosen work has both a tagger suggestion and a keyword-only suggestion', !!taggerKey && !!keywordKey, `${taggerKey} / ${keywordKey}`)
+      const tChip = page.locator(`.frames .frame-chip[data-key="${taggerKey}"]`)
+      const kChip = page.locator(`.frames .frame-chip[data-key="${keywordKey}"]`)
+      check('frames: a tagger suggestion gets agree / disagree / unsure; a keyword-only one gets only "agree and propose"',
+        (await tChip.getAttribute('data-action')) === 'vote' && (await tChip.locator('button.vote').count()) === 3 && (await kChip.getAttribute('data-action')) === 'propose' && (await kChip.locator('button.vote').count()) === 1)
+      const before0 = await countOf()
+      await tChip.locator('button[data-op="endorse"]').click()
       await sleep(150)
-      const typed = await page.evaluate(() => [...document.querySelectorAll('input')].map((i) => i.value).filter(Boolean))
-      check('frames: "+" fills the new-tag box with the suggestion and nothing else', typed.includes(label), `${label} → ${typed.join(' | ')}`)
+      check('frames: ✓ on a tagger suggestion adds exactly one endorsement to the draft', (await tChip.locator('button[data-op="endorse"]').getAttribute('aria-pressed')) === 'true' && (await countOf()) === before0 + 1, `${before0} → ${await countOf()}`)
+      await tChip.locator('button[data-op="dispute"]').click()
+      await sleep(150)
+      check('frames: ✗ replaces the endorsement (still one vote) and asks for a reason that blocks submit until written',
+        (await countOf()) === before0 + 1 && (await tChip.locator('input.reason').count()) === 1 && (await text()).includes('不认可的理由'))
+      await tChip.locator('button[data-op="dispute"]').click()
+      await sleep(150)
+      check('frames: pressing the same button again withdraws the vote', (await countOf()) === before0)
+      await kChip.locator('button.vote').click()
+      await sleep(150)
+      const newTags1 = await page.locator('ul.newtags').innerText()
+      check('frames: "agree and propose" puts the keyword-only suggestion into the new tags', (await kChip.locator('button.vote').getAttribute('aria-pressed')) === 'true' && newTags1.length > 0)
+      await kChip.locator('button.vote').click()
+      await sleep(150)
+      check('frames: pressing "agree and propose" again takes it back out', (await kChip.locator('button.vote').getAttribute('aria-pressed')) === 'false' && !(await page.locator('ul.newtags').innerText()).includes(newTags1.split('·')[0].trim()))
+    }
+    // 社区已确认的标签在分组区与右侧各有一组按钮：点一处，两处一起变；理由同步；只算一票
+    const communityRow = rows.find((r) => Object.values(r.seed.slots).flat().some((v) => v.source === 'community'))
+    check('real export: some work has a community-confirmed tag in its groups', !!communityRow)
+    if (communityRow) {
+      const key = Object.values(communityRow.seed.slots).flat().find((v) => v.source === 'community').key
+      await page.goto(`${servers.real.url}/#/w/${encodeURIComponent(communityRow.work_id)}`)
+      await page.waitForSelector(`.frames .frame-chip[data-key="${key}"] .votes`)
+      await sleep(200)
+      const left = page.locator(`.frames .frame-chip[data-key="${key}"]`)
+      const right = page.locator(`.status-card [role="group"][aria-label="tag:${key}"]`)
+      const countOf = async () => Number(((await page.locator('h3 small').allInnerTexts()).join(' ').match(/(\d+)\s*(条断言|assertions)/) ?? [])[1] ?? 0)
+      const beforeVotes = await countOf()
+      await left.locator('button[data-op="dispute"]').click()
+      await sleep(150)
+      await left.locator('input.reason').fill('the paper studies adults only')
+      await sleep(150)
+      check('frames: the same tag\'s buttons on the right redraw together, the reason is mirrored, and it is one vote',
+        (await right.locator('button[data-op="dispute"]').getAttribute('aria-pressed')) === 'true' && (await right.locator('input.reason').inputValue()) === 'the paper studies adults only' && (await countOf()) === beforeVotes + 1)
       // 旁路文件这次没取成：如实说没取到，不说成「没有」
       const before = consoleErrors.length
       await page.route('**/neighbors/*.jsonl', (route) => route.fulfill({ status: 500, body: 'boom' }))

@@ -164,6 +164,9 @@ export function formIssues(d: Draft, t: Record<string, string>): FormIssue[] {
   }
   for (const [subject, v] of Object.entries(d.votes)) {
     if (v.op === 'dispute' && v.reason.trim().length < 10) out.push({ field: `vote:${subject}`, text: t.disputeReason! })
+    // 自己提出又自己认可：入库会以 self_endorse 拒掉认可
+    const proposed = subject.startsWith('tag:') ? d.newTags.find((x) => `tag:${normalizeTag(x)}` === subject) : undefined
+    if (v.op === 'endorse' && proposed) out.push({ field: `vote:${subject}`, text: (t.selfEndorse ?? '').replace('{tag}', proposed) })
   }
   return out
 }
