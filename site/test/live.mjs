@@ -76,6 +76,8 @@ try {
     await page.waitForSelector('.frames .frame-group, .frames .warn', { timeout: 30000 }).catch(() => {})
     const frames = await page.locator('.frames').innerText().catch(() => '')
     check('live: work page shows the four tag groups and says numbers are never pooled', (await page.locator('.frames .frame-group').count()) === 4 && frames.includes('不合并任何数字'), frames.slice(0, 80))
+    check('live: every chip in the groups offers an action (agree / disagree / unsure, or agree and propose)',
+      (await page.locator('.frames .frame-chip').count()) > 0 && (await page.locator('.frames .frame-chip').count()) === (await page.locator('.frames .frame-chip:has(button.vote)').count()) + (await page.locator('.frames .frame-chip[data-action="none"]').count()))
     check('live: tags suggested only by models are not statements', exported !== null && modelOnly.length > 0 && modelOnly.every((t) => !said.includes(t.label)), exported ? `${modelOnly.length} 个只有模型建议的标签，都不在「这篇现在被说成什么」里` : '线上作品分片里没找到这一篇')
   } else {
     check('live: a work with model suggestions exists', false, 'suggestions.json 里没有任何一篇')
