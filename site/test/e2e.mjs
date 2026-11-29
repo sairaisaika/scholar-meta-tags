@@ -269,6 +269,46 @@ await shot('08-tag.png')
     }
     check('real export: work page shows ledger model suggestions', first.models.every((mo) => lt.includes(mo.id)) && lt.includes(first.models[0].tags[0].label) && lt.includes('不计票'), `${first.work_id} · ${first.models.map((mo) => mo.id).join(', ')}`)
   }
+  // 研究框架与同议题（neighbors 旁路文件）：挑一篇有核心邻居的
+  const nIndex = existsSync(join(real, 'neighbors.json')) ? JSON.parse(readFileSync(join(real, 'neighbors.json'), 'utf8')) : null
+  check('real export: neighbors.json present', !!nIndex && Array.isArray(nIndex.shards) && nIndex.counts.works > 0)
+  check('real export: the export has works with core neighbours (otherwise the checks below would be skipped)', !!nIndex && nIndex.counts.with_core > 0)
+  if (nIndex && nIndex.counts.with_core > 0) {
+    const rows = nIndex.shards.flatMap((sh) => readFileSync(join(real, sh.path), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)))
+    const withCore = rows.find((r) => r.counts.core > 0 && r.neighbors.some((x) => x.r === 'core') && Object.values(r.seed.slots).flat().some((v) => v.source === 'model'))
+    check('real export: some work has core neighbours and model-suggested groups', !!withCore)
+    if (withCore) {
+      await page.goto(`${servers.real.url}/#/w/${encodeURIComponent(withCore.work_id)}`)
+      await page.waitForSelector('.frames .frame-group')
+      await sleep(300)
+      const ft = await page.locator('.frames').innerText()
+      check('frames: four groups are shown', (await page.locator('.frames .frame-group').count()) === 4 && ['研究对象', '干预 / 暴露', '对照', '结局'].every((g) => ft.includes(g)), ft.slice(0, 120))
+      check('frames: model suggestions are dashed and marked as not votes', (await page.locator('.frames .chip.frame-model').count()) > 0 && (await page.locator('.frames .chip.frame-model').first().getAttribute('title')).includes('不计票'))
+      const core = withCore.neighbors.find((x) => x.r === 'core')
+      check('frames: core neighbours are listed with per-group explanation and link to their pages', ft.includes('核心') && (!core.t || ft.includes(core.t.slice(0, 30))) && (await page.locator(`.frames a[href="#/w/${encodeURIComponent(core.w)}"]`).count()) > 0, core.w)
+      check('frames: page says grouping never pools numbers', ft.includes('不合并任何数字'))
+      // 「+」只把模型建议填进表单的新标签框，不替人表态
+      const firstModel = page.locator('.frames .chip.frame-model').first()
+      const label = (await firstModel.innerText()).replace(/\s*\+\s*$/, '').trim()
+      await firstModel.locator('button.chip-add').click()
+      await sleep(150)
+      const typed = await page.evaluate(() => [...document.querySelectorAll('input')].map((i) => i.value).filter(Boolean))
+      check('frames: "+" fills the new-tag box with the suggestion and nothing else', typed.includes(label), `${label} → ${typed.join(' | ')}`)
+      // 旁路文件这次没取成：如实说没取到，不说成「没有」
+      const before = consoleErrors.length
+      await page.route('**/neighbors/*.jsonl', (route) => route.fulfill({ status: 500, body: 'boom' }))
+      // 挑一篇前面没打开过的（打开过的那片已经缓存，注入的 500 碰不到）
+      const firstSuggested = index && index.shards.length > 0 ? JSON.parse(readFileSync(join(real, index.shards[0].path), 'utf8').split('\n')[0]).work_id : null
+      const other = [...rows].reverse().find((r) => r.work_id !== withCore.work_id && r.work_id !== firstSuggested)
+      await page.goto(`${servers.real.url}/#/w/${encodeURIComponent(other.work_id)}`)
+      await sleep(400)
+      const ftx = await page.locator('.frames').innerText()
+      check('frames: a failed shard fetch is not shown as none', ftx.includes('没取到') && !ftx.includes('还没有这一篇'), ftx.slice(0, 120))
+      await page.unroute('**/neighbors/*.jsonl')
+      const injected = consoleErrors.splice(before)
+      consoleErrors.push(...injected.filter((e) => !/Failed to load resource.*500/.test(e)))
+    }
+  }
 }
 // 旁路文件这次没取成（服务器错误）：如实说没取到，不说成「没有」
 const beforeInjected = consoleErrors.length

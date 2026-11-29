@@ -10,7 +10,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { readCommunityExport } from 'scholar-meta'
-import { buildExport, serializeShard, serializeSuggestions } from './lib/export-core.js'
+import { buildExport, serializeNeighbors, serializeShard, serializeSuggestions } from './lib/export-core.js'
 import type { ExportFiles } from './lib/export-core.js'
 import { REPO_ROOT, ledgerOf, loadActors, loadAssertions, loadBlocklist, loadConfig, loadGold, loadReference, loadRoles, loadVocab, loadWorks, policyOf } from './lib/store.js'
 import type { Ledger } from './lib/store.js'
@@ -87,6 +87,10 @@ export function writeExport(outDir: string, files: ExportFiles, extra: { ledger?
   mkdirSync(join(outDir, 'suggestions'), { recursive: true })
   for (const [path, rows] of files.suggestions.shards) writeFileSync(join(outDir, path), serializeSuggestions(rows), 'utf8')
   writeFileSync(join(outDir, 'suggestions.json'), `${JSON.stringify(files.suggestions.index, null, 2)}\n`, 'utf8')
+  // 同议题旁路文件：每篇的研究框架与三圈邻居（引擎算的，只圈研究、不合并数字）；不在引擎契约里
+  mkdirSync(join(outDir, 'neighbors'), { recursive: true })
+  for (const [path, rows] of files.neighbors.shards) writeFileSync(join(outDir, path), serializeNeighbors(rows), 'utf8')
+  writeFileSync(join(outDir, 'neighbors.json'), `${JSON.stringify(files.neighbors.index, null, 2)}\n`, 'utf8')
   if (extra.ledger) writeFileSync(join(outDir, 'ledger.json'), `${JSON.stringify(extra.ledger, null, 2)}\n`, 'utf8')
   if (extra.quality) writeFileSync(join(outDir, 'quality.json'), `${JSON.stringify(extra.quality, null, 2)}\n`, 'utf8')
 }

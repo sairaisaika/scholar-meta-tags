@@ -17,9 +17,9 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { EVIDENCE_STUDY_DESIGNS, EVIDENCE_TRUST_TIERS, normalizeTag, readCommunityExport } from 'scholar-meta'
+import { EVIDENCE_STUDY_DESIGNS, EVIDENCE_TRUST_TIERS, checkConceptHierarchy, normalizeTag, readCommunityExport } from 'scholar-meta'
 import type { EvidenceAnnotation, EvidenceConcept } from 'scholar-meta'
-import { MODEL_ANNOTATOR, REPO_ROOT, listFiles, loadAssertions, loadBlocklist, loadVocab, loadWorks, paths, readJsonl, sha256 } from './lib/store.js'
+import { MODEL_ANNOTATOR, REPO_ROOT, listFiles, loadAssertions, loadBlocklist, loadVocab, loadWorks, paths, readJsonl, sha256, workShard } from './lib/store.js'
 import type { GoldRow, ReferenceRow, Vocab, WorkSnapshot } from './lib/store.js'
 import { argValue } from './export.js'
 
@@ -65,6 +65,11 @@ export function checkConcepts(concepts: readonly EvidenceConcept[]): Problem[] {
     }
     const d = depth(c.id, [])
     if (Number.isFinite(d) && d > 3) out.push({ where: c.id, what: `broader chain deeper than 3 (${d})` })
+  }
+  // 研究框架要的另外两条（引擎的词表校验）：上位不许跨分面；一个写法只能指向一个概念（标签不带分面，同一个词在两个分面里分不清该进哪一组）
+  for (const i of checkConceptHierarchy(concepts)) {
+    if (i.code === 'cross_facet_broader') out.push({ where: i.concept_id, what: `broader is in another facet: ${i.detail}` })
+    if (i.code === 'ambiguous_alias') out.push({ where: i.concept_id, what: `label or alias already used by another concept: ${i.detail}` })
   }
   return out
 }
@@ -264,6 +269,49 @@ export function checkRepo(root: string = REPO_ROOT): Problem[] {
  * 模型建议旁路文件：`suggestions.json` 列的每一片都在、哈希与条数对得上、目录里没有多余的片；
  * 给了仓根就再与账本对账——旁路文件里的建议条数必须等于账本里（模型, 作品, 标签键）的个数（这里另数一遍，不复用导出的代码）。
  */
+/**
+ * 同议题旁路文件：`neighbors.json` 列的每一片都在、哈希与篇数对得上、目录里没有多余的片；每一行都有种子与三圈计数；
+ * 每篇只出现一次。内容由引擎算，这里只核对文件是不是导出写出来的那一份。
+ */
+export function checkNeighbors(dir: string): Problem[] {
+  const out: Problem[] = []
+  const indexFile = join(dir, 'neighbors.json')
+  if (!existsSync(indexFile)) return [{ where: 'neighbors.json', what: 'missing (the export always writes it, even when empty)' }]
+  let index: { counts?: { works?: number }; shards?: Array<{ path: string; works: number; sha256: string }> }
+  try { index = JSON.parse(readFileSync(indexFile, 'utf8')) } catch { return [{ where: 'neighbors.json', what: 'not JSON' }] }
+  const listed = new Set<string>()
+  const seen = new Set<string>()
+  for (const s of index.shards ?? []) {
+    listed.add(s.path)
+    const file = join(dir, s.path)
+    if (!/^neighbors\/[0-9a-f]+\.jsonl$/.test(s.path) || !existsSync(file)) { out.push({ where: s.path, what: 'neighbor shard listed in neighbors.json is missing' }); continue }
+    if (sha256(readFileSync(file)) !== s.sha256) out.push({ where: s.path, what: 'sha256 does not match neighbors.json' })
+    const r = readJsonl<{ work_id?: unknown; seed?: { work_id?: unknown }; counts?: Record<string, number>; truncated?: unknown; neighbors?: unknown; map?: { i?: unknown[]; o?: unknown[]; cells?: unknown[] }; terms?: unknown }>(file)
+    for (const b of r.bad) out.push({ where: `${s.path}:${b.line}`, what: `unparsable JSONL line (${b.error})` })
+    for (const row of r.rows) {
+      const nb = row.value
+      const okNeighbors = Array.isArray(nb?.neighbors) && (nb.neighbors as Array<{ w?: unknown; m?: unknown; r?: unknown }>).every((x) => typeof x?.w === 'string' && typeof x.m === 'string' && /^[ebnu]{5}$/.test(x.m) && (x.r === 'core' || x.r === 'near' || x.r === 'related'))
+      const iN = Array.isArray(nb?.map?.i) ? nb.map.i.length : -1
+      const oN = Array.isArray(nb?.map?.o) ? nb.map.o.length : -1
+      const okMap = Array.isArray(nb?.map?.cells) && (nb.map.cells as unknown[]).every((c) => Array.isArray(c) && c.length === 3 && Number.isInteger(c[0]) && Number.isInteger(c[1]) && (c[0] as number) >= 0 && (c[0] as number) < iN && (c[1] as number) >= 0 && (c[1] as number) < oN && Number.isInteger(c[2]) && (c[2] as number) > 0)
+      if (typeof nb?.work_id !== 'string' || nb.seed?.work_id !== nb.work_id || typeof nb.counts !== 'object' || !okNeighbors || !okMap || typeof nb.terms !== 'object') { out.push({ where: `${s.path}:${row.line}`, what: 'bad neighbor row' }); continue }
+      // 页面按作品键的哈希找片：行放错片，页面会说成「没有」
+      if (`neighbors/${workShard(nb.work_id)}.jsonl` !== s.path) out.push({ where: `${s.path}:${row.line}`, what: `work ${nb.work_id} belongs in neighbors/${workShard(nb.work_id)}.jsonl` })
+      const total = ['core', 'near', 'related'].reduce((n, k) => n + (Number(nb.counts?.[k]) || 0), 0)
+      if (nb.truncated !== total - (nb.neighbors as unknown[]).length) out.push({ where: `${s.path}:${row.line}`, what: 'truncated does not match the ring counts' })
+      if (seen.has(nb.work_id)) out.push({ where: `${s.path}:${row.line}`, what: `work ${nb.work_id} appears twice` })
+      seen.add(nb.work_id)
+    }
+    if (r.rows.length !== s.works) out.push({ where: s.path, what: `works ${r.rows.length} ≠ neighbors.json ${s.works}` })
+  }
+  for (const f of listFiles(join(dir, 'neighbors'))) {
+    const rel = `neighbors/${relative(join(dir, 'neighbors'), f).split('\\').join('/')}`
+    if (!listed.has(rel)) out.push({ where: rel, what: 'file is not listed in neighbors.json' })
+  }
+  if (seen.size !== index.counts?.works) out.push({ where: 'neighbors.json', what: `counts.works ${index.counts?.works} ≠ ${seen.size} rows in shards` })
+  return out
+}
+
 export function checkSuggestions(dir: string, root?: string): Problem[] {
   const out: Problem[] = []
   const indexFile = join(dir, 'suggestions.json')
@@ -348,6 +396,7 @@ export function checkExport(dir: string, root?: string): Problem[] {
   for (const i of read.issues) out.push({ where: `export:${i.path}`, what: i.code })
   if (!read.ok) out.push({ where: 'export', what: 'readCommunityExport refused the manifest' })
   out.push(...checkSuggestions(dir, root))
+  out.push(...checkNeighbors(dir))
   for (const f of listFiles(dir)) {
     if (findEmail(readFileSync(f, 'utf8'))) out.push({ where: relative(dir, f), what: 'looks like an email address' })
   }

@@ -8,11 +8,13 @@
  * 除 `generated_at` 与 `source_commit` 外全部由数据决定：同一批断言重放出同一批字节（replay 据此比对）。
  */
 import {
-  EVIDENCE_CONTRACT_VERSION, buildSynthesisTable, communityStateToWorkTagState, createCommunityPorts, reconcileRows, resolveAnnotations, resolveConcepts, summarizeFrames,
+  EVIDENCE_CONTRACT_VERSION, alignStudyFrames, buildSynthesisTable, communityStateToWorkTagState, createCommunityPorts, reconcileRows, resolveAnnotations, resolveConcepts,
+  studyFrameFromCommunity, summarizeFrames,
 } from 'scholar-meta'
 import type {
   EvidenceAnnotation, EvidenceAnnotationPayload, EvidenceCommunityDecision, EvidenceCommunityExport, EvidenceCommunityExportManifest, EvidenceCommunityPolicy,
-  EvidenceCommunityWork, EvidenceConcept, EvidenceFrame, EvidenceTagBinding, EvidenceWorkTag,
+  EvidenceCommunityWork, EvidenceConcept, EvidenceFrame, EvidenceFrameMatch, EvidenceFrameNeighborhood, EvidenceFrameRing, EvidenceFrameSlot, EvidenceFrameTerm,
+  EvidenceStudyFrame, EvidenceTagBinding, EvidenceWorkTag,
 } from 'scholar-meta'
 import { canonical, sha256, workShard } from './store.js'
 import type { FacetVocab, WorkSnapshot } from './store.js'
@@ -47,6 +49,92 @@ export interface ExportFiles {
   export: EvidenceCommunityExport
   /** 模型建议旁路文件（不在引擎契约里；宿主的读取函数不读） */
   suggestions: SuggestionFiles
+  /** 同议题旁路文件（不在引擎契约里；标注页打开一篇时只取那一片） */
+  neighbors: NeighborFiles
+}
+
+/**
+ * 一篇作品的研究框架与同议题邻居（引擎 `alignStudyFrames` 算的）。只圈研究、不合并数字。
+ * 参与分组的标签：社区裁决成立的 + 当前生效的模型建议（页面标明不计票）。
+ *
+ * 旁路文件用紧凑编码（不改语义，标注页用 site/src/neighbors.ts 的 `inflateNeighborRow` 还原成引擎的 `EvidenceFrameNeighborhood`）：
+ *   · 每个邻居的五组对齐写成一个五字符的串 `m`（顺序同 EVIDENCE_FRAME_SLOTS；e＝一样 b＝同一个上位 n＝不一样 u＝不知道），
+ *     经由的概念只存键（`v`：组 → 键）；两边的原文标签、共享的主题与标签页面用不到，不存；
+ *   · 地图只存非零格子 `[行, 列, 篇数]`；概念的名字从导出的 `concepts.json` 取（页面加载一次），只有不在词表里的键把名字存进这一行的 `terms`。
+ */
+export interface NeighborCompact {
+  w: string; t: string | null; y: number | null; r: EvidenceFrameRing; p: boolean | null; n: number
+  m: string; v?: Partial<Record<EvidenceFrameSlot, string[]>>
+}
+export interface NeighborRow {
+  work_id: string
+  seed: EvidenceStudyFrame
+  counts: EvidenceFrameNeighborhood['counts']
+  truncated: number
+  neighbors: NeighborCompact[]
+  map: { i: string[]; o: string[]; cells: Array<[number, number, number]>; studies: number }
+  queue: string[]
+  caveats: EvidenceFrameNeighborhood['caveats']
+  /** 不在词表里的键 → 名字（词表里的概念从 `concepts.json` 取名字） */
+  terms: Record<string, { label: string }>
+}
+export interface NeighborIndex {
+  /** 旁路文件的编码版本：编码一改就加一，页面认不得的版本如实说没取到，不说成「没有」 */
+  format: number
+  /** `with_two_groups`：至少分出两组标签的作品；`with_core`：至少有一篇核心邻居的作品；`queued`：出现在任何一篇的缺数字队列里的不同作品 */
+  counts: { works: number; with_two_groups: number; with_core: number; queued: number }
+  limit: number
+  shards: Array<{ path: string; works: number; sha256: string }>
+}
+export interface NeighborFiles { shards: Map<string, NeighborRow[]>; index: NeighborIndex }
+/** 每篇列出的邻居上限（各圈篇数照样给全） */
+export const NEIGHBOR_LIMIT = 12
+export const NEIGHBOR_FORMAT = 1
+export const neighborPath = (workId: string) => `neighbors/${workShard(workId)}.jsonl`
+export const serializeNeighbors = (rows: readonly NeighborRow[]) => rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length > 0 ? '\n' : '')
+const MATCH_CODE: Record<EvidenceFrameMatch, string> = { exact: 'e', broader: 'b', none: 'n', unknown: 'u' }
+
+/** 引擎的结果 → 旁路文件的一行（紧凑编码，见上） */
+export function compactNeighborhood(nb: EvidenceFrameNeighborhood, conceptIds: ReadonlySet<string>): NeighborRow {
+  const terms: NeighborRow['terms'] = {}
+  const keep = (t: EvidenceFrameTerm) => { if (!conceptIds.has(t.key)) terms[t.key] = { label: t.label }; return t.key }
+  const cells: Array<[number, number, number]> = []
+  nb.map.cells.forEach((row, i) => row.forEach((n, j) => { if (n > 0) cells.push([i, j, n]) }))
+  return {
+    work_id: nb.seed.work_id, seed: nb.seed, counts: nb.counts, truncated: nb.truncated,
+    neighbors: nb.neighbors.map((x) => {
+      const v: Partial<Record<EvidenceFrameSlot, string[]>> = {}
+      for (const s of x.slots) if (s.via.length > 0) v[s.slot] = s.via.map(keep)
+      return {
+        w: x.work_id, t: x.title, y: x.year, r: x.ring, p: x.primary, n: x.rows, m: x.slots.map((s) => MATCH_CODE[s.match]).join(''),
+        ...(Object.keys(v).length > 0 ? { v } : {}),
+      }
+    }),
+    map: { i: nb.map.interventions.map(keep), o: nb.map.outcomes.map(keep), cells, studies: nb.map.studies },
+    queue: nb.queue, caveats: nb.caveats,
+    terms: Object.fromEntries(Object.entries(terms).sort(([a], [b]) => (a < b ? -1 : 1))),
+  }
+}
+
+export function buildNeighbors(works: readonly EvidenceCommunityWork[], suggestions: SuggestionFiles, concepts: readonly EvidenceConcept[]): NeighborFiles {
+  const suggested = new Map<string, Array<{ label: string }>>()
+  for (const rows of suggestions.shards.values()) for (const r of rows) suggested.set(r.work_id, r.models.flatMap((m) => m.tags.map((t) => ({ label: t.label }))))
+  const frames = works.filter((w) => w.card).map((w) => studyFrameFromCommunity(w, concepts, { suggestions: suggested.get(w.work_id) ?? [] }))
+  const conceptIds = new Set(concepts.map((c) => c.id))
+  const shards = new Map<string, NeighborRow[]>()
+  let withTwo = 0
+  let withCore = 0
+  const queued = new Set<string>()
+  for (const seed of [...frames].sort((a, b) => (a.work_id < b.work_id ? -1 : 1))) {
+    const nb = alignStudyFrames(seed, frames, concepts, { limit: NEIGHBOR_LIMIT })
+    if ((['subject', 'intervention', 'comparison', 'outcome'] as const).filter((s) => seed.slots[s].length > 0).length >= 2) withTwo++
+    if (nb.counts.core > 0) withCore++
+    for (const q of nb.queue) queued.add(q)
+    const path = neighborPath(seed.work_id)
+    shards.set(path, [...(shards.get(path) ?? []), compactNeighborhood(nb, conceptIds)])
+  }
+  const meta = [...shards.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, rows]) => ({ path, works: rows.length, sha256: sha256(Buffer.from(serializeNeighbors(rows), 'utf8')) }))
+  return { shards, index: { format: NEIGHBOR_FORMAT, counts: { works: frames.length, with_two_groups: withTwo, with_core: withCore, queued: queued.size }, limit: NEIGHBOR_LIMIT, shards: meta } }
 }
 
 /** 一篇作品的模型建议：只收模型层当前生效的标签建议。模型层永不计票，这里只是把它们按作品摆出来给标注页看 */
@@ -327,5 +415,6 @@ export function buildExport(input: ExportInput): ExportFiles {
       .map((d) => ({ work_id: d.work_id, subject: d.subject, since: d.last_changed })),
   }
 
-  return { manifest, shards, frames, bindings, concepts, queues, export: { manifest, works, bindings, concepts, frames }, suggestions: buildSuggestions(input.assertions, { blocklist: input.blocklist, canon: workCanon(input.works) }) }
+  const suggestions = buildSuggestions(input.assertions, { blocklist: input.blocklist, canon: workCanon(input.works) })
+  return { manifest, shards, frames, bindings, concepts, queues, export: { manifest, works, bindings, concepts, frames }, suggestions, neighbors: buildNeighbors(works, suggestions, concepts) }
 }

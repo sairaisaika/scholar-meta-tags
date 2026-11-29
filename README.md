@@ -36,7 +36,7 @@ site/                               静态标注页（浏览器直接用 scholar
 .github/workflows/                  intake（含 export 作业）· import · tag · export · sample · replay · check
 ```
 
-派生导出（`export/v1/manifest.json` + `works/<hh>.jsonl` + `frames.json` + `bindings.json` + `concepts.json` + `queues.json`，另有旁路文件 `ledger.json`、`quality.json`、`suggestions.json` 与 `suggestions/<hh>.jsonl`——不在引擎契约里，宿主的读取函数不读）**不进 main**：随 Pages 工件发布，每天另存一份 Release 存档（`data-<日期>`）。
+派生导出（`export/v1/manifest.json` + `works/<hh>.jsonl` + `frames.json` + `bindings.json` + `concepts.json` + `queues.json`，另有旁路文件 `ledger.json`、`quality.json`、`suggestions.json` 与 `suggestions/<hh>.jsonl`、`neighbors.json` 与 `neighbors/<hh>.jsonl`（每篇的研究框架与同议题，引擎 `alignStudyFrames` 算的，只圈研究、不合并数字）——不在引擎契约里，宿主的读取函数不读）**不进 main**：随 Pages 工件发布，每天另存一份 Release 存档（`data-<日期>`）。
 
 多久更新一次：有人提交 issue 时入库立即触发，随后重新导出。兜底的定时任务写的是每 15 分钟入库、每小时导出，但 GitHub 对定时触发并不保证准点——实测每天各运行约 4 次。接导出的站点按「几小时内更新」来设计，不要假设整点。
 

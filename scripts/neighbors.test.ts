@@ -1,0 +1,100 @@
+/**
+ * 同议题旁路文件（neighbors/）：紧凑编码写出 → 标注页还原，必须与引擎直接算出的结果一致；旁路文件被改动要查得出来。
+ */
+import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { alignStudyFrames, studyFrameFromCommunity } from 'scholar-meta'
+import type { EvidenceCommunityWork, EvidenceConcept } from 'scholar-meta'
+import { checkNeighbors } from './check.js'
+import { NEIGHBOR_LIMIT, buildNeighbors, serializeNeighbors } from './lib/export-core.js'
+import type { SuggestionFiles } from './lib/export-core.js'
+import { inflateNeighborRow } from '../site/src/neighbors.js'
+
+const AT = '2026-11-28T00:00:00.000Z'
+const concept = (id: string, en: string, zh: string, broader: string[] = []): EvidenceConcept => ({ id, facet: id.split(':')[1]!.split('/')[0] as EvidenceConcept['facet'], label: { en, zh }, aliases: [], broader, status: 'active' })
+const CONCEPTS: EvidenceConcept[] = [
+  concept('c:intervention/stimulants', 'Stimulants', '兴奋剂'),
+  concept('c:intervention/methylphenidate', 'Methylphenidate', '哌甲酯', ['c:intervention/stimulants']),
+  concept('c:intervention/amphetamine', 'Amphetamine', '安非他明', ['c:intervention/stimulants']),
+  concept('c:population/children', 'Children', '儿童'),
+  concept('c:outcome/adhd-symptoms', 'ADHD symptoms', 'ADHD 症状'),
+]
+const work = (id: string, title: string, tags: string[], publication_type = 'article', design: string | null = null): EvidenceCommunityWork => ({
+  work_id: id, aliases: [], tags: tags.map((label) => ({ tag_key: label.toLowerCase(), label, state: 'present', decided_by: 'contributor', support: {}, last_changed: AT })),
+  card: { id: null, doi: null, pmid: null, title, year: 2024, authors: [], venue: null, publication_type, topics: [], keywords: [], mesh: [], abstract: null, language: 'en', cited_by_count: 0, is_open_access: null, oa_url: null, is_retracted: false },
+  pending: [], rows: [], unsure: 0, updated_at: AT,
+  // 研究设计走设计裁决（要原文出处），不是普通标签
+  facets: design ? { design: { value: design, decision: { state: 'accepted' }, locators: [] } } : {},
+}) as unknown as EvidenceCommunityWork
+const WORKS = [
+  work('doi:a', 'MPH trial', ['Children', 'Methylphenidate', 'ADHD symptoms'], 'article', 'rct'),
+  work('doi:b', 'Another MPH trial', ['Children', 'Methylphenidate', 'ADHD symptoms'], 'article', 'rct'),
+  work('doi:c', 'Amphetamine trial', ['Children', 'Amphetamine', 'ADHD symptoms']),
+  work('doi:d', 'Review', ['Children', 'Methylphenidate'], 'review'),
+]
+// 模型建议给 d 加一个词表外的标签：还原时它的名字从这一行的 terms 取
+const SUGGESTIONS: SuggestionFiles = { shards: new Map([['suggestions/xx.jsonl', [{ work_id: 'doi:d', models: [{ id: 'm', version: '1', tags: [{ tag_key: 'rating scales', label: 'Rating scales', confidence: 0.9 }] }] }]]]), index: { counts: { works: 1, suggestions: 1, models: { m: 1 } }, shards: [] } }
+
+test('⑦ 同议题旁路文件：写出再还原 ＝ 引擎直接算的结果（只少了两边的原文标签）；与作品顺序无关', () => {
+  const files = buildNeighbors(WORKS, SUGGESTIONS, CONCEPTS)
+  const rows = [...files.shards.values()].flat()
+  assert.equal(rows.length, 4)
+  const frames = WORKS.map((w) => studyFrameFromCommunity(w, CONCEPTS, { suggestions: w.work_id === 'doi:d' ? [{ label: 'Rating scales' }] : [] }))
+  for (const row of rows) {
+    const back = inflateNeighborRow(JSON.parse(JSON.stringify(row)), CONCEPTS)
+    const direct = alignStudyFrames(frames.find((f) => f.work_id === row.work_id)!, frames, CONCEPTS, { limit: NEIGHBOR_LIMIT })
+    // 旁路文件不存两边的原文标签与共享列表（页面不用），其余逐项一致
+    const expected = { ...direct, neighbors: direct.neighbors.map((x) => ({ ...x, shared_topics: [], shared_tags: [], slots: x.slots.map((s) => ({ ...s, seed: [], other: [] })) })) }
+    assert.deepEqual(back, expected, row.work_id)
+  }
+  const a = rows.find((r) => r.work_id === 'doi:a')!
+  // 五位依次是研究对象、干预、对照、结局、设计：b 同为试验（e），c 没写设计（u），d 是综述对试验（n）
+  assert.deepEqual([a.counts, a.neighbors.map((x) => [x.w, x.r, x.m])], [{ core: 1, near: 2, related: 0 }, [['doi:b', 'core', 'eeuee'], ['doi:c', 'near', 'ebueu'], ['doi:d', 'near', 'eeuun']]])
+  assert.deepEqual([files.index.format, files.index.counts], [1, { works: 4, with_two_groups: 4, with_core: 2, queued: 2 }])
+  // 词表里的概念不存名字（页面从 concepts.json 取）
+  assert.ok(rows.every((r) => Object.keys(r.terms).every((k) => !k.startsWith('c:'))))
+  const again = buildNeighbors([...WORKS].reverse(), SUGGESTIONS, CONCEPTS)
+  assert.deepEqual([...again.shards.entries()].map(([p, r]) => [p, serializeNeighbors(r)]), [...files.shards.entries()].map(([p, r]) => [p, serializeNeighbors(r)]))
+})
+
+test('⑦b 同议题旁路文件的检查：改了一片、多一片、缺索引、坏行、同一篇出现两次，都报', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'smt-neighbors-'))
+  const files = buildNeighbors(WORKS, SUGGESTIONS, CONCEPTS)
+  const write = () => {
+    rmSync(join(dir, 'neighbors'), { recursive: true, force: true })
+    mkdirSync(join(dir, 'neighbors'), { recursive: true })
+    for (const [path, rows] of files.shards) writeFileSync(join(dir, path), serializeNeighbors(rows), 'utf8')
+    writeFileSync(join(dir, 'neighbors.json'), JSON.stringify(files.index), 'utf8')
+  }
+  write()
+  assert.deepEqual(checkNeighbors(dir), [])
+  const [path, rows] = [...files.shards.entries()][0]!
+  writeFileSync(join(dir, path), serializeNeighbors(rows).replace('"core"', '"near"'), 'utf8')
+  assert.ok(checkNeighbors(dir).some((p) => p.what.includes('sha256')))
+  write()
+  writeFileSync(join(dir, 'neighbors', 'zz.jsonl'), '', 'utf8')
+  assert.ok(checkNeighbors(dir).some((p) => p.what.includes('not listed')))
+  write()
+  writeFileSync(join(dir, path), serializeNeighbors(rows).replace(/"m":"[ebnu]{5}"/, '"m":"x"'), 'utf8')
+  assert.ok(checkNeighbors(dir).some((p) => p.what === 'bad neighbor row'))
+  write()
+  writeFileSync(join(dir, path), serializeNeighbors([...rows, rows[0]!]), 'utf8')
+  assert.ok(checkNeighbors(dir).some((p) => p.what.includes('appears twice')))
+  write()
+  // 行放错片：页面按哈希找片，会说成「没有」
+  const [other] = [...files.shards.keys()].filter((p) => p !== path)
+  if (other) {
+    writeFileSync(join(dir, other), serializeNeighbors([...files.shards.get(other)!, ...rows]), 'utf8')
+    writeFileSync(join(dir, path), '', 'utf8')
+    assert.ok(checkNeighbors(dir).some((p) => p.what.includes('belongs in')))
+  }
+  write()
+  writeFileSync(join(dir, path), serializeNeighbors(rows).replace(/"cells":\[\[\d+,/, '"cells":[[99,'), 'utf8')
+  assert.ok(checkNeighbors(dir).some((p) => p.what === 'bad neighbor row'))
+  rmSync(join(dir, 'neighbors.json'))
+  assert.ok(checkNeighbors(dir).some((p) => p.what.includes('missing')))
+  rmSync(dir, { recursive: true, force: true })
+})

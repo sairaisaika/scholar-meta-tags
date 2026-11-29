@@ -28,7 +28,7 @@
   },
   "dependencies": {
     "pdfjs-dist": "^4.10.38",
-    "scholar-meta": "https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.3/scholar-meta-0.6.3.tgz"
+    "scholar-meta": "https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.5/scholar-meta-0.6.5.tgz"
   },
   "devDependencies": {
     "@types/node": "^20",

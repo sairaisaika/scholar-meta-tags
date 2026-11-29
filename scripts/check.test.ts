@@ -70,3 +70,10 @@ test('数据文件：坏 JSONL 行、邮箱、名片带摘要都被抓到；导�
   assert.ok(bad.some((p) => /missing/.test(p.what)))
   assert.ok(bad.some((p) => p.what === 'contract_mismatch'))
 })
+
+test('词表：研究框架要的两条——上位不跨分面、一个写法只指向一个概念（不分分面）', () => {
+  const c = (id: string, en: string, broader: string[] = [], aliases: string[] = []): EvidenceConcept => ({ id, facet: id.split(':')[1]!.split('/')[0] as EvidenceConcept['facet'], label: { en }, aliases, broader, status: 'active' })
+  const problems = checkConcepts([c('c:outcome/x', 'X'), c('c:intervention/y', 'Y', ['c:outcome/x']), c('c:population/anxiety', 'Anxiety'), c('c:outcome/anxiety', 'Anxiety')])
+  assert.ok(problems.some((p) => p.where === 'c:intervention/y' && p.what.includes('another facet')))
+  assert.ok(problems.some((p) => p.what.includes('already used by another concept')))
+})

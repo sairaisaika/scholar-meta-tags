@@ -6,12 +6,13 @@
  */
 import {
   DEFAULT_COMMUNITY_POLICY, EVIDENCE_DIRECTIONS, EVIDENCE_EFFECT_METRICS, buildSynthesisTable, describeLadderGap, matchReExtraction, normalizeTag,
-  pickEvidenceView, presentCommunityWork, presentFrameChange, presentIntakeIssues, presentLadderGap, presentWorkCard, previewFrameChange, resolveConcepts,
+  pickEvidenceView, presentCommunityWork, presentFrameChange, presentFrameNeighborhood, presentIntakeIssues, presentLadderGap, presentWorkCard, previewFrameChange, resolveConcepts,
   summarizeFrames, workRefOfKey,
   type CommunityDecisionView, type EvidenceCommunityWork, type EvidenceDirection, type EvidenceEffectMetric, type EvidenceIntakeIssueCode,
   type EvidenceRecord, type EvidenceWorkCard, type EvidenceWorkRef, type SynthesisContext,
 } from 'scholar-meta'
-import { type App, openalex } from '../app.js'
+import { type App, openalex, routeWork } from '../app.js'
+import { inflateNeighborRow, loadNeighbors } from '../neighbors.js'
 import { config, findWork, loadSuggestions, scopeByTags, tagKeysOf, tagKeysOfRecord, vocab, vocabConcepts } from '../data.js'
 import { button, field, h, input, radios, select, set, textarea } from '../dom.js'
 import {
@@ -247,6 +248,50 @@ export function workPage(app: App, key: string): HTMLElement {
     return h('li', {}, [stateChip(r.decision.state, `${r.row_id} · ${r.text}`), decisionLine(r.decision), votes, panel])
   }
 
+  // ── 研究框架与同议题（引擎算的；只圈研究、不合并数字）────────────────────────
+  function studyFramesSection(): HTMLElement {
+    // 读屏只播报状态行，不把整节读一遍
+    const status = h('p', { class: 'muted', 'aria-live': 'polite' }, ['…'])
+    const body = h('div', { class: 'frames-body' }, [])
+    void loadNeighbors(config.exportPath, workId).then((state) => {
+      if (state.status === 'failed') { status.className = 'warn'; status.textContent = t.studyFramesFailed; return }
+      if (!state.row) { status.textContent = t.studyFramesNone; return }
+      status.textContent = ''
+      const concepts = app.data && app.data.concepts.length > 0 ? app.data.concepts : vocabConcepts()
+      const v = presentFrameNeighborhood(inflateNeighborRow(state.row, concepts), { locale })
+      const chip = (c: { label: string; source: 'community' | 'model'; source_text: string }) => c.source === 'model'
+        ? h('span', { class: 'chip frame-model', title: c.source_text }, [c.label, ' ', button('+', () => { newTagBox.value = c.label; newTagBox.dispatchEvent(new Event('input')); newTagBox.focus() }, { class: 'chip-add', title: t.studyFramesAddTitle, 'aria-label': `${t.studyFramesAddTitle}: ${c.label}` })])
+        : h('span', { class: 'chip present', title: c.source_text }, [c.label])
+      const groups = v.groups.map((g) => h('div', { class: 'frame-group', 'data-slot': g.slot }, [h('h4', {}, [g.title]), g.chips.length ? h('p', { class: 'chips' }, g.chips.map(chip)) : h('p', { class: 'muted' }, ['—'])]))
+      const rings = v.rings.filter((r) => r.items.length > 0).map((r) => h('div', { class: 'frame-ring', 'data-ring': r.ring }, [
+        h('h4', {}, [r.label]), h('p', { class: 'hint' }, [r.help]),
+        h('ul', {}, r.items.map((i) => h('li', {}, [
+          h('a', { href: routeWork(i.work_id) }, [i.title ?? i.work_id]), ' ', h('small', { class: 'muted' }, [`${i.year ?? '—'} · ${i.primary_text}`]),
+          h('br', {}), h('small', { class: 'hint' }, [[...i.slot_texts, ...(i.unknown_text ? [i.unknown_text] : [])].join(' · ')]),
+        ]))),
+      ]))
+      // 全零的行列不画：相近圈里只标了干预、没标结局的研究会带进空行
+      const rowsKept = v.map.interventions.map((_, i) => i).filter((i) => v.map.cells[i]!.some((n) => n > 0))
+      const colsKept = v.map.outcomes.map((_, j) => j).filter((j) => v.map.cells.some((row) => (row[j] ?? 0) > 0))
+      const map = v.map.empty_text || rowsKept.length === 0 ? h('p', { class: 'muted' }, [v.map.empty_text ?? t.studyFramesMapEmpty]) : h('table', { class: 'frame-map' }, [
+        h('caption', {}, [v.map.title]),
+        h('tr', {}, [h('th', {}, ['']), ...colsKept.map((j) => h('th', {}, [v.map.outcomes[j]!]))]),
+        ...rowsKept.map((i) => h('tr', {}, [h('th', {}, [v.map.interventions[i]!]), ...colsKept.map((j) => h('td', {}, [v.map.cells[i]![j] ? String(v.map.cells[i]![j]) : '']))])),
+      ])
+      body.replaceChildren(
+        h('div', { class: 'frame-groups' }, groups),
+        ...(v.other.length ? [h('p', { class: 'hint' }, [t.studyFramesOther]), h('p', { class: 'chips' }, v.other.map(chip))] : []),
+        h('p', {}, [v.design_text]),
+        ...v.caveat_texts.map((c) => h('p', { class: 'warn small' }, [c])),
+        h('h4', {}, [t.studyFramesSame]), h('p', {}, [v.counts_text]),
+        ...(rings.length ? rings : [h('p', { class: 'muted' }, [t.studyFramesNoNeighbors])]),
+        ...(v.truncated_text ? [h('p', { class: 'muted' }, [v.truncated_text])] : []),
+        map, h('p', {}, [v.queue_text]), h('p', { class: 'hint' }, [v.note_text]),
+      )
+    })
+    return h('section', { class: 'card frames' }, [h('h3', {}, [t.studyFramesTitle]), h('p', { class: 'hint' }, [t.studyFramesHint]), status, body])
+  }
+
   // ── 模型建议（灰底、不预选）──────────────────────────────────────────────────
   let newTagBox: HTMLInputElement
   function modelSection(): HTMLElement {
@@ -391,6 +436,7 @@ export function workPage(app: App, key: string): HTMLElement {
   const page = h('div', { class: 'page work' }, [
     h('header', { class: 'page-head' }, [h('p', { class: 'muted' }, [h('a', { href: '#/' }, [t.backHome])])]),
     h('div', { class: 'two' }, [cardSection(), statusSection()]),
+    studyFramesSection(),
     modelSection(),
     formSection(),
     h('div', { class: 'two' }, [issuesBox, previewBox]),

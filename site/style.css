@@ -85,3 +85,12 @@ table.knobs th, table.knobs td { text-align: left; padding: 6px 8px; border-bott
 dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
 dl.kv dt { font-weight: 600; }
 dl.kv dd { margin: 0; }
+
+/* 研究框架：模型建议用虚线（不计票），社区确认用实色；「+」把它当成自己提出的标签 */
+.chip.frame-model { border-style: dashed; border-color: var(--line); background: var(--model); }
+.chip-add { margin-left: 4px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+.frame-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; }
+.frame-ring ul { padding-left: 1.1em; }
+.frame-map { border-collapse: collapse; font-size: 0.85rem; margin: 8px 0; }
+.frame-map th, .frame-map td { border: 1px solid var(--line); padding: 2px 6px; text-align: center; }
+.frame-map caption { text-align: left; color: var(--muted, inherit); padding-bottom: 4px; }
