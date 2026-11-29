@@ -290,7 +290,7 @@ export function checkNeighbors(dir: string): Problem[] {
     for (const b of r.bad) out.push({ where: `${s.path}:${b.line}`, what: `unparsable JSONL line (${b.error})` })
     for (const row of r.rows) {
       const nb = row.value
-      const okNeighbors = Array.isArray(nb?.neighbors) && (nb.neighbors as Array<{ w?: unknown; m?: unknown; r?: unknown }>).every((x) => typeof x?.w === 'string' && typeof x.m === 'string' && /^[ebnu]{5}$/.test(x.m) && (x.r === 'core' || x.r === 'near' || x.r === 'related'))
+      const okNeighbors = Array.isArray(nb?.neighbors) && (nb.neighbors as Array<{ w?: unknown; m?: unknown; r?: unknown }>).every((x) => typeof x?.w === 'string' && typeof x.m === 'string' && /^[ebnuc]{5}$/.test(x.m) && (x.r === 'core' || x.r === 'near' || x.r === 'related'))
       const iN = Array.isArray(nb?.map?.i) ? nb.map.i.length : -1
       const oN = Array.isArray(nb?.map?.o) ? nb.map.o.length : -1
       const okMap = Array.isArray(nb?.map?.cells) && (nb.map.cells as unknown[]).every((c) => Array.isArray(c) && c.length === 3 && Number.isInteger(c[0]) && Number.isInteger(c[1]) && (c[0] as number) >= 0 && (c[0] as number) < iN && (c[1] as number) >= 0 && (c[1] as number) < oN && Number.isInteger(c[2]) && (c[2] as number) > 0)
