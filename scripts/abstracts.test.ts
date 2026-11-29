@@ -1,0 +1,114 @@
+/**
+ * 读摘要的流程：摘要还原、抽查样本可复现、三种回答 → 包（只收词表里的名字、只收摘要里原样出现的数）、
+ * 以及完整的一轮（假 OpenAlex）：prepare 写出分批与 READ-ME → 放进回答 → audit → build 出包、删掉摘要、留回执。不出网。
+ */
+import assert from 'node:assert/strict'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { validateTagContribution } from 'scholar-meta'
+import { audit, build, discard, prepare } from './abstracts.js'
+import { abstractFromInverted, auditSample, effectsFile, literalNumbers, mergeByWork, promptVersion, rolesPackage, scoreRoles, vocabNames, vocabText } from './lib/abstract-runs.js'
+import { loadCandidates } from './lib/candidates.js'
+import { makeTempRepo } from './lib/test-fixtures.js'
+import { REPO_ROOT, loadVocab } from './lib/store.js'
+
+test('摘要倒排索引按位置还原；抽查样本对同一批输入可复现、只抽有摘要的', () => {
+  assert.equal(abstractFromInverted({ trial: [1], A: [0], randomised: [2], trial2: [] }), 'A trial randomised')
+  assert.equal(abstractFromInverted(null), '')
+  const items = Array.from({ length: 60 }, (_, i) => ({ work_id: `w${String(i).padStart(2, '0')}`, abstract: i % 3 === 0 ? '' : 'x'.repeat(120) }))
+  const a = auditSample(items), b = auditSample([...items].reverse())
+  assert.deepEqual(a.map((x) => x.work_id), b.map((x) => x.work_id))
+  assert.equal(a.length, 40)
+  assert.ok(a.every((x) => x.abstract.length >= 100))
+})
+
+test('角色回答 → 包：只收词表清单里的名字，对照写成「vs X」，研究对象不接受干预名；空回答与 null 不出条目', () => {
+  const vocab = vocabText(loadVocab(REPO_ROOT).concepts)
+  assert.equal(vocabNames(vocab).get('Methylphenidate'), 'intervention')
+  const sha = { 'doi:10.1000/a': 'a'.repeat(64), 'doi:10.1000/b': 'b'.repeat(64), 'doi:10.1000/c': 'c'.repeat(64) }
+  const { pkg, report } = rolesPackage({
+    'doi:10.1000/a': { interventions: ['Atomoxetine', 'Atomoxetin'], comparators: ['Methylphenidate', 'Placebo'], population: ['Children', 'Methylphenidate'], outcomes: ['ADHD symptoms'] },
+    'doi:10.1000/b': null,
+    'doi:10.1000/c': { interventions: [], comparators: [], population: [], outcomes: [] },
+  }, vocab, sha, 'claude-haiku-5-5-ptest', '0.6.11')
+  assert.deepEqual(pkg.items.map((i) => [i.work_id, i.tags.map((t) => t.tag)]), [['doi:10.1000/a', ['Atomoxetine', 'vs Methylphenidate', 'vs Placebo', 'Children', 'ADHD symptoms']]])
+  assert.deepEqual(report.skipped, { 'off_vocabulary:interventions': 1, 'off_vocabulary:population': 1, no_abstract: 1, empty: 1 })
+  assert.deepEqual(validateTagContribution(pkg).issues, [])
+  // 打分：一边是干预、另一边是对照 ⇒ 角色冲突
+  const s = scoreRoles({ x: { interventions: ['A'], comparators: [], population: [], outcomes: [] } }, { x: { interventions: [], comparators: ['A'], population: [], outcomes: [] } })
+  assert.equal(s.role_conflicts, '1/1')
+})
+
+test('效应量回答 → 候选：数字必须在摘要里原样出现（算出来的不收），形状不对的不收', () => {
+  const abs = 'The mean difference was −3.2 (95% CI -5.1 to -1.3; p = .001) among 60 and 60 children; OR 1.8 in 1,204 adults; scores 1.2,3.4.'
+  const lit = literalNumbers(abs)
+  assert.ok(lit.has(0.001) && lit.has(-3.2) && lit.has(1204) && lit.has(1.8) && !lit.has(1.23) && lit.has(3.4) && !lit.has(-1.8))
+  const vocab = vocabText(loadVocab(REPO_ROOT).concepts)
+  const e = { outcome: 'ADHD symptoms', comparison: 'vs Placebo', timepoint: null, metric: 'md', value: -3.2, ci_low: -5.1, ci_high: -1.3, n: null, p_value: 0.001, higher_is_better: false, direction: 'favours' }
+  const { file, report } = effectsFile({
+    'doi:a': [e, { ...e, n: 120 }, { ...e, metric: 'F' }, { ...e, ci_low: -1, ci_high: -5.1 }],
+    'doi:d': [{ ...e, metric: 'or', value: -1.8, ci_low: null, ci_high: null }, { ...e, metric: 'or', value: 1.8, ci_low: null, ci_high: null, outcome: 'inattention in boys', comparison: 'Methylphenidate' }],
+    'doi:b': [], 'doi:c': null,
+  }, { 'doi:a': abs, 'doi:d': abs }, { 'doi:a': 'a'.repeat(64), 'doi:b': 'b'.repeat(64), 'doi:c': 'c'.repeat(64), 'doi:d': 'd'.repeat(64) }, 'claude-haiku-5-5-ptest', vocab)
+  assert.deepEqual([file.items.length, report.estimates, report.skipped], [2, 2, { not_literal: 3, metric: 1, outcome_off_vocabulary: 1, no_numbers: 1, no_abstract: 1 }])
+  // 结局对不上词表就置空；对照没写 vs 也认，统一写成「vs 名字」
+  assert.deepEqual(file.items.find((i) => i.work_id === 'doi:d')!.estimates.map((x) => [x.outcome, x.comparison]), [[null, 'vs Methylphenidate']])
+  assert.deepEqual(mergeByWork([{ work_id: 'b', v: 1 }, { work_id: 'a', v: 1 }], [{ work_id: 'b', v: 2 }]), [{ work_id: 'a', v: 1 }, { work_id: 'b', v: 2 }])
+})
+
+test('完整一轮（假 OpenAlex）：prepare → 回答 → audit → build；包进 imports/、摘要删掉、回执留下、版本号带提示词哈希', async () => {
+  const root = makeTempRepo()
+  try {
+    cpSync(join(REPO_ROOT, 'prompts'), join(root, 'prompts'), { recursive: true })
+    mkdirSync(join(root, 'imports'), { recursive: true })
+    const work = (n: number) => ({ work_id: `doi:10.1/x${n}`, aliases: [], card: { id: `openalex:W${n}`, doi: `10.1/x${n}`, title: `Trial ${n}`, year: 2020, publication_type: 'article', abstract: null }, snapshot_at: '2026-01-01T00:00:00Z' })
+    writeFileSync(join(root, 'data', 'works', '00.jsonl'), [1, 2, 3].map((n) => JSON.stringify(work(n))).join('\n') + '\n')
+    const text = 'Participants were randomly assigned to two groups and followed for twelve weeks in this trial of a new treatment for symptoms.'
+    const fakeFetch = (async (url: string) => {
+      assert.ok(String(url).startsWith('https://api.openalex.org/works?') && !String(url).includes('@'))
+      const ids = String(url).split('openalex:')[1]!.split('|')
+      return new Response(JSON.stringify({ results: ids.filter((id) => id !== 'W3').map((id) => ({ id: `https://openalex.org/${id}`, abstract_inverted_index: Object.fromEntries(text.split(' ').map((w, i) => [`${w}${i}`, [i]])) })) }))
+    }) as typeof fetch
+    const out = join(root, 'local', 'abstract-runs', 'run1')
+    const { dir, run } = await prepare(root, 'design', { model: 'claude-haiku-5-5', batch: 2, limit: null, works: null, all: false, out }, fakeFetch)
+    assert.deepEqual([run.works, run.with_abstract, run.batches], [3, 2, 2])
+    assert.equal(run.version, promptVersion('claude-haiku-5-5', readFileSync(join(root, 'prompts', 'abstract-design.txt'), 'utf8')))
+    assert.ok(readFileSync(join(dir, 'READ-ME.md'), 'utf8').includes('batch-audit.json'))
+    assert.throws(() => build(root, dir), /还没有回答/)
+    writeFileSync(join(dir, 'batch-0-out.json'), JSON.stringify({ 'doi:10.1/x1': 'rct', 'doi:10.1/x2': 'cohort' }))
+    writeFileSync(join(dir, 'batch-1-out.json'), JSON.stringify({ 'doi:10.1/x3': 'cant_tell' }))
+    writeFileSync(join(dir, 'batch-audit-out.json'), JSON.stringify({ 'doi:10.1/x1': 'rct', 'doi:10.1/x2': 'cross_sectional' }))
+    assert.deepEqual(audit(dir, root).score, { judged: 2, tier: '2/2', specific_design: '1/2' })
+    const receipt = build(root, dir)
+    assert.equal(receipt.written, `imports/smt-abstract-design-${run.version}-001.json`)
+    const pkg = JSON.parse(readFileSync(join(root, receipt.written), 'utf8'))
+    assert.deepEqual(pkg.items.map((i: { work_id: string; tags: Array<{ tag: string }> }) => [i.work_id, i.tags[0]!.tag]), [['doi:10.1/x1', 'Randomized controlled trial'], ['doi:10.1/x2', 'Cohort study']])
+    assert.ok(!JSON.stringify(pkg).includes('randomly assigned'))
+    // 摘要删干净了，回答与回执还在
+    assert.ok(!readdirSync(dir).some((n) => /^batch-(\d+|audit)\.json$/.test(n)) && existsSync(join(dir, 'receipt.json')) && existsSync(join(dir, 'batch-0-out.json')))
+    assert.ok(!readdirSync(dir).some((n) => readFileSync(join(dir, n), 'utf8').includes('randomly')))
+    // 同一次运行不能出两次包
+    assert.throws(() => build(root, dir), /已经出过包/)
+    // 回执只记「有摘要、模型也回答了」的：x3 没取到摘要，下一轮照样会选它
+    assert.deepEqual(receipt.read, ['doi:10.1/x1', 'doi:10.1/x2'])
+    const opts = { model: 'claude-haiku-5-5', batch: 2, limit: null, works: null, all: false }
+    const again = await prepare(root, 'design', { ...opts, out: join(root, 'local', 'abstract-runs', 'run2') }, fakeFetch)
+    assert.equal(again.run.works, 1)
+    // 回答漏了一篇：停下、摘要留着；放弃这次运行：摘要删掉
+    writeFileSync(join(again.dir, 'batch-0-out.json'), JSON.stringify({}))
+    assert.throws(() => build(root, again.dir), /漏了 1 篇/)
+    assert.ok(existsSync(join(again.dir, 'batch-0.json')))
+    // 同一版本再出一次、没有新条目：已有的包一个字节都不动
+    const before = readFileSync(join(root, receipt.written!), 'utf8')
+    writeFileSync(join(again.dir, 'batch-0-out.json'), JSON.stringify({ 'doi:10.1/x3': 'cant_tell' }))
+    assert.deepEqual([build(root, again.dir).written, readFileSync(join(root, receipt.written!), 'utf8') === before], [null, true])
+    const third = await prepare(root, 'design', { ...opts, out: join(root, 'local', 'abstract-runs', 'run3') }, fakeFetch)
+    assert.deepEqual(discard(root, third.dir).removed.sort(), ['batch-0.json', 'batch-audit.json'])
+    // 运行目录必须在 local/ 下；批大小、模型名要合法
+    await assert.rejects(prepare(root, 'design', { ...opts, out: join(root, 'imports', 'run') }, fakeFetch), /local/)
+    await assert.rejects(prepare(root, 'design', { ...opts, batch: 0, out: join(root, 'local', 'abstract-runs', 'run4') }, fakeFetch), /--batch/)
+    await assert.rejects(prepare(root, 'design', { ...opts, model: 'a b', out: join(root, 'local', 'abstract-runs', 'run5') }, fakeFetch), /--model/)
+    assert.equal(loadCandidates(root, new Set()).problems.length, 0)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

@@ -18,6 +18,7 @@
     "redact": "tsx scripts/redact.ts",
     "bulk": "tsx scripts/import.ts",
     "tag": "tsx scripts/tag.ts",
+    "abstracts": "tsx scripts/abstracts.ts",
     "evaluate": "tsx scripts/evaluate.ts",
     "test": "node --import tsx --test scripts/*.test.ts",
     "typecheck": "tsc -p tsconfig.json",

@@ -1,0 +1,15 @@
+Extract effect-size numbers that research abstracts state explicitly. Read <dir>/vocab.txt (outcome and comparator names you may use) and <dir>/batch-<k>.json (a list of {work_id, title, publication_type, abstract, abstract_sha256}). Use only these two files; do not look anything up and do not read any other file in that folder.
+
+For each paper whose abstract is at least 100 characters long, list up to 4 effect estimates that the abstract reports with numbers, preferring the main outcomes. Each estimate is:
+- outcome: one name from the "outcome" list in vocab.txt that the estimate measures (most specific supported), or null if none fits.
+- comparison: "vs <name>" with a name from the "intervention" or "comparison" lists for what the intervention was compared with, or null if not stated.
+- timepoint: a short phrase such as "8 weeks" or "post-treatment" if stated, else null.
+- metric: one of smd, md, hedges_g, cohens_d, or, rr, hr, r, prevalence. Use md for a raw mean difference between groups, smd/hedges_g/cohens_d only when the abstract names that statistic, or/rr/hr only when named. If the reported statistic is none of these (e.g. F, t, chi-square, beta, eta squared, a mean per group without a difference), do not list it.
+- value, ci_low, ci_high: numbers exactly as written in the abstract (95% interval). null when not given. Never compute, convert or round anything.
+- n: the total number of participants analysed for this estimate if the abstract states it, else null. Integer.
+- p_value: the exact p value if written as "p = 0.03"; null if only "p < 0.05" or not given.
+- higher_is_better: true if a higher value of the outcome is better for participants (e.g. quality of life, working memory), false if lower is better (e.g. symptom severity, adverse effects), null if unclear.
+- direction: "favours" if the estimate favours the studied intervention, "against" if it favours the comparator, "unclear" if neither is clear (e.g. confidence interval includes no effect), null if the paper has no comparison.
+Give an empty list for papers that report no such numbers (many abstracts give only p values or words). For papers with an abstract shorter than 100 characters, give null.
+
+Write a JSON object {work_id: [estimates] or null} covering every paper in the file to <dir>/batch-<k>-out.json using the Write tool. Then reply with only the number of estimates written. Do not quote abstract text in your reply and do not write any other file.
