@@ -10,6 +10,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { readCommunityExport } from 'scholar-meta'
+import { buildCandidates, loadCandidates, serializeCandidates, type CandidatesExport } from './lib/candidates.js'
 import { buildExport, serializeNeighbors, serializeShard, serializeSuggestions } from './lib/export-core.js'
 import type { ExportFiles } from './lib/export-core.js'
 import { REPO_ROOT, ledgerOf, loadActors, loadAssertions, loadBlocklist, loadConfig, loadGold, loadReference, loadRoles, loadVocab, loadWorks, policyOf } from './lib/store.js'
@@ -69,12 +70,17 @@ export function runExport(opts: ExportOptions = {}): { files: ExportFiles; outDi
     stale_days: config.queue.stale_days,
   })
   // 旁路文件（不在引擎契约里，宿主的读取函数不看）：账本摘要、质量表、模型建议。都由仓库内容确定，所以重放比对也核到它们
-  writeExport(outDir, files, { ledger: ledgerOf(root), quality: evaluateQuality(assertions, loadGold(root).rows, files.export.works, loadReference(root).rows, loadBlocklist(root)) })
+  const cand = loadCandidates(root, new Set(files.export.works.map((w) => w.work_id)))
+  if (cand.problems.length > 0) throw new Error(`候选数字文件有问题：${cand.problems.slice(0, 5).map((p) => `${p.file} ${p.where} ${p.code}`).join(', ')}`)
+  writeExport(outDir, files, {
+    ledger: ledgerOf(root), quality: evaluateQuality(assertions, loadGold(root).rows, files.export.works, loadReference(root).rows, loadBlocklist(root)),
+    candidates: buildCandidates(cand.files, files.concepts),
+  })
   const issues = selfCheck(files)
   return { files, outDir, issues }
 }
 
-export function writeExport(outDir: string, files: ExportFiles, extra: { ledger?: Ledger; quality?: QualityReport } = {}): void {
+export function writeExport(outDir: string, files: ExportFiles, extra: { ledger?: Ledger; quality?: QualityReport; candidates?: CandidatesExport } = {}): void {
   rmSync(outDir, { recursive: true, force: true })
   mkdirSync(join(outDir, 'works'), { recursive: true })
   for (const [path, works] of files.shards) writeFileSync(join(outDir, path), serializeShard(works), 'utf8')
@@ -93,6 +99,8 @@ export function writeExport(outDir: string, files: ExportFiles, extra: { ledger?
   writeFileSync(join(outDir, 'neighbors.json'), `${JSON.stringify(files.neighbors.index, null, 2)}\n`, 'utf8')
   if (extra.ledger) writeFileSync(join(outDir, 'ledger.json'), `${JSON.stringify(extra.ledger, null, 2)}\n`, 'utf8')
   if (extra.quality) writeFileSync(join(outDir, 'quality.json'), `${JSON.stringify(extra.quality, null, 2)}\n`, 'utf8')
+  // 候选数字旁路文件：模型从摘要读出、未经核对；永不进结果行、永不汇总（scripts/lib/candidates.ts）
+  if (extra.candidates) writeFileSync(join(outDir, 'candidates.json'), serializeCandidates(extra.candidates), 'utf8')
 }
 
 /** 用写出的内容（重新解析字节）走引擎读回：契约、形状、摘要都由引擎说了算 */

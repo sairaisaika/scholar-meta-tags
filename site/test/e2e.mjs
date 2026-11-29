@@ -275,7 +275,18 @@ await shot('08-tag.png')
   check('real export: the export has works with core neighbours (otherwise the checks below would be skipped)', !!nIndex && nIndex.counts.with_core > 0)
   if (nIndex && nIndex.counts.with_core > 0) {
     const rows = nIndex.shards.flatMap((sh) => readFileSync(join(real, sh.path), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)))
-    const withCore = rows.find((r) => r.counts.core > 0 && r.neighbors.some((x) => x.r === 'core') && Object.values(r.seed.slots).flat().some((v) => v.source === 'model'))
+    // 打标签器建议的（账本里有）与只来自名片关键词的（账本里没有）都要有：两种按钮都测得到
+    const ledgerKeysOf = (workId) => {
+      const f = join(real, 'suggestions', createHash('sha256').update(workId).digest('hex').slice(0, 2) + '.jsonl')
+      const sugRows = existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+      return new Set((sugRows.find((r) => r.work_id === workId)?.models ?? []).flatMap((m) => m.tags.map((x) => x.tag_key)))
+    }
+    const withCore = rows.find((r) => {
+      if (!(r.counts.core > 0 && r.neighbors.some((x) => x.r === 'core'))) return false
+      const vals = Object.values(r.seed.slots).flat().filter((v) => v.source === 'model')
+      const keys = ledgerKeysOf(r.work_id)
+      return vals.some((v) => keys.has(v.key)) && vals.some((v) => !keys.has(v.key))
+    })
     check('real export: some work has core neighbours and model-suggested groups', !!withCore)
     if (withCore) {
       await page.goto(`${servers.real.url}/#/w/${encodeURIComponent(withCore.work_id)}`)
@@ -289,8 +300,7 @@ await shot('08-tag.png')
       check('frames: page says grouping never pools numbers', ft.includes('不合并任何数字'))
       // 按组投票：按导出里已知的标签挑芯片——打标签器建议的（账本里有）给认可 / 不认可 / 不确定；只来自名片关键词的给「认可并提出」
       const countOf = async () => Number(((await page.locator('h3 small').allInnerTexts()).join(' ').match(/(\d+)\s*(条断言|assertions)/) ?? [])[1] ?? 0)
-      const sugRows = readFileSync(join(real, 'suggestions', createHash('sha256').update(withCore.work_id).digest('hex').slice(0, 2) + '.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
-      const ledgerKeys = new Set((sugRows.find((r) => r.work_id === withCore.work_id)?.models ?? []).flatMap((m) => m.tags.map((x) => x.tag_key)))
+      const ledgerKeys = ledgerKeysOf(withCore.work_id)
       const modelVals = Object.values(withCore.seed.slots).flat().filter((v) => v.source === 'model')
       const taggerKey = modelVals.find((v) => ledgerKeys.has(v.key))?.key
       const keywordKey = modelVals.find((v) => !ledgerKeys.has(v.key))?.key
@@ -350,8 +360,61 @@ await shot('08-tag.png')
       const injected = consoleErrors.splice(before)
       consoleErrors.push(...injected.filter((e) => !/Failed to load resource.*500/.test(e)))
     }
+    // 候选数字（模型从摘要读出、未经核对）与候选森林图：挑一篇核心组里有 ≥ 2 项研究、同结局同度量的
+    const cand = existsSync(join(real, 'candidates.json')) ? JSON.parse(readFileSync(join(real, 'candidates.json'), 'utf8')) : null
+    check('real export: candidates.json present', !!cand && cand.format === 1 && cand.counts.estimates > 0)
+    const forestSeed = cand && rows.find((r) => {
+      const mine = cand.works[r.work_id] ?? []
+      const members = [r.work_id, ...r.neighbors.filter((x) => x.r === 'core').map((x) => x.w)]
+      return mine.some((c) => c.outcome_id && members.filter((w) => (cand.works[w] ?? []).some((d) => d.outcome_id === c.outcome_id && d.metric === c.metric)).length >= 2)
+    })
+    check('real export: some work has a candidate forest plot with at least two studies', !!forestSeed)
+    if (forestSeed) {
+      const c0 = cand.works[forestSeed.work_id][0]
+      await page.goto(`${servers.real.url}/#/w/${encodeURIComponent(forestSeed.work_id)}`)
+      await page.waitForSelector('.candidates li.cand')
+      await sleep(200)
+      const ct = await page.locator('.candidates').innerText()
+      check('candidates: marked as read by a model from the abstract and not checked; numbers hidden by default',
+        ct.includes('模型从摘要读出、未经核对') && (await page.locator('.candidates .cand-nums').allInnerTexts()).every((x) => x === '数字已藏起'), ct.slice(0, 160))
+      check('candidates: forest plot is collapsed until opened', (await page.locator('.cand-forests').getAttribute('open')) === null)
+      // 盲复录：照候选抄一遍 → 一致；把我抄的填进表单
+      const li = page.locator('.candidates li.cand').first()
+      await li.locator('button[data-action="reextract"]').click()
+      await sleep(100)
+      await li.locator('select').first().selectOption(c0.metric)
+      for (const k of ['value', 'ci_low', 'ci_high', 'n', 'p_value']) if (c0[k] !== null) await li.locator(`input[data-field="${k}"]`).fill(String(c0[k]))
+      const sels = li.locator('select')
+      if (c0.higher_is_better !== null) await sels.nth(1).selectOption(String(c0.higher_is_better))
+      if (c0.direction) await sels.nth(2).selectOption(c0.direction)
+      await li.locator('button[data-action="compare"]').click()
+      await sleep(150)
+      check('candidates: a blind copy that agrees is reported as matching, without showing the model\'s numbers', (await li.locator('[data-result]').getAttribute('data-result')) === 'match' && (await li.locator('.cand-nums').innerText()) === '数字已藏起')
+      await li.locator('button[data-action="fill"]').click()
+      await sleep(300)
+      check('candidates: "put my numbers into the form" fills the outcome and the numbers card', (await page.locator('input[data-focus="outcome"]').inputValue()) === (c0.outcome ?? '') && (await page.locator('details.numbers').getAttribute('open')) !== null)
+      // 抄得不一样：只说哪些字段不同
+      const li2 = page.locator('.candidates li.cand').first()
+      await li2.locator('input[data-field="value"]').fill(String(c0.value + 1))
+      check('candidates: editing a field withdraws the earlier comparison and "fill"', (await li2.locator('[data-result]').count()) === 0 && (await li2.locator('button[data-action="fill"]').count()) === 0)
+      await li2.locator('button[data-action="compare"]').click()
+      await sleep(150)
+      check('candidates: a differing copy names the differing fields only', (await li2.locator('[data-result]').getAttribute('data-result')) === 'diff' && (await li2.innerText()).includes('value'))
+      await page.locator('.cand-forests summary').click()
+      await sleep(200)
+      const blocks = page.locator('.cand-forest-block')
+      await page.locator('.candidates').screenshot({ path: SHOTS ? join(SHOTS, '10-candidates.png') : join(tmp, 'x.png') }).catch(() => {})
+      const studies = Number(await blocks.first().getAttribute('data-studies'))
+      check('candidates: the forest plot has one row per study (≥ 2) and no pooled diamond', (await blocks.count()) > 0 && studies >= 2 && (await page.locator('.cand-forest polygon').count()) === 0 && (await blocks.first().locator('rect').count()) === studies, String(studies))
+      check('candidates: opening the forest plot marks the candidates as seen and withdraws "fill"', (await page.locator('.candidates').innerText()).includes('不再是盲的') && (await page.locator('.candidates button[data-action="fill"]').count()) === 0)
+    }
   }
 }
+// 没有候选文件的根：如实说没有
+await page.goto(`${url.fixture}/#/w/doi%3A10.1234%2Ffixture-a`)
+await page.waitForSelector('.candidates')
+await sleep(300)
+check('candidates: a root without candidates.json says there are none', (await page.locator('.candidates').innerText()).includes('这一篇没有候选数字'))
 // 旁路文件这次没取成（服务器错误）：如实说没取到，不说成「没有」
 const beforeInjected = consoleErrors.length
 await page.route('**/suggestions/*.jsonl', (route) => route.fulfill({ status: 500, body: 'boom' }))
