@@ -16,14 +16,14 @@ importers:
         version: https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.13/scholar-meta-0.6.13.tgz
     devDependencies:
       '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
+        specifier: ^26.6.12
+        version: 26.6.12
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
       playwright:
-        specifier: 1.65.1
-        version: 1.65.1
+        specifier: 1.66.0
+        version: 1.66.0
       tsx:
         specifier: ^4.19.0
         version: 4.23.15
@@ -264,8 +264,8 @@ packages:
     resolution: {integrity: sha512-dTFJYKi4eE9Yr9FlLi7hN/Q+15VVmpnA1HrKkTzGQuWiVw5MWBL2reLXAaXUMENmzKxtlqYCtCp1NIeQqx+uEA==}
     engines: {node: '>= 10'}
 
-  '@types/node@26.6.11':
-    resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
@@ -401,18 +401,18 @@ packages:
     resolution: {integrity: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==}
     engines: {node: '>=22.13.0 || >=24'}
 
-  playwright-core@1.65.1:
-    resolution: {integrity: sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==}
+  playwright-core@1.66.0:
+    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.1:
-    resolution: {integrity: sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==}
+  playwright@1.66.0:
+    resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
     engines: {node: '>=20'}
     hasBin: true
 
   scholar-meta@https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.13/scholar-meta-0.6.13.tgz:
-    resolution: {integrity: sha512-8R//LpUHl6XCXohXPmLmyKIsWovj67LupOR5gN8Jbn7zj/ZQoOtA14uCiX9ze7fMN5KAbRAAEESjnECqCkjjIQ==, tarball: https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.13/scholar-meta-0.6.13.tgz}
+    resolution: {tarball: https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.13/scholar-meta-0.6.13.tgz}
     version: 0.6.13
     engines: {node: '>=20'}
 
@@ -557,7 +557,7 @@ snapshots:
       '@napi-rs/canvas-win32-x64-msvc': 1.2.1
     optional: true
 
-  '@types/node@26.6.11':
+  '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
 
@@ -657,11 +657,11 @@ snapshots:
     optionalDependencies:
       '@napi-rs/canvas': 1.2.1
 
-  playwright-core@1.65.1: {}
+  playwright-core@1.66.0: {}
 
-  playwright@1.65.1:
+  playwright@1.66.0:
     dependencies:
-      playwright-core: 1.65.1
+      playwright-core: 1.66.0
 
   scholar-meta@https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.13/scholar-meta-0.6.13.tgz: {}
 
