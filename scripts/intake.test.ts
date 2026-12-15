@@ -192,7 +192,7 @@ test('防滥用：账号太新 ⇒ held；日上限；单 issue 上限；单篇�
   assert.equal(annotationId(first.accepted[0]!), first.accepted[0]!.id)
 })
 
-// @spec SMT-INTAKE-012
+// @spec SMT-INTAKE-012, SMT-INTAKE-006
 test('回执：表 + 拒收 + 剥掉的字段 + 待定提示（中英）', () => {
   const r = validateSubmission(payload([{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }, rowItem('o1', -0.42, { reviewed: true }), { kind: 'tag', op: 'add', payload: { kind: 'tag', tag: '' } }]), actor(1), ctx())
   const text = renderReceipt({ result: r, decisions: [], actorLogin: 'u1' })
@@ -237,7 +237,7 @@ test('GitHub 封装：分页跟 Link；权限 404 ⇒ none；评论 / 标签 / �
   assert.throws(() => createGitHub({ token: 't', repo: 'bad' }))
 })
 
-// @spec SMT-INTAKE-010
+// @spec SMT-INTAKE-010, SMT-INTAKE-012
 test('整条流程：扫 issue → 校验 → 名片 → 追加 JSONL → 提交推送 → 回评 → 关闭；held / deferred / retry；评论命令', async () => {
   const repo = makeTempRepo()
   const users = [user(1, 'alice'), user(2, 'bob'), user(3, 'carol', 'none', 1), user(9, 'ed', 'write'), user(11, 'root', 'admin')]

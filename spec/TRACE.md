@@ -13,7 +13,7 @@
 | SMT-ABSTRACT-003 | 角色回答只收词表里有的名字 | 已实现 | `scripts/abstracts.test.ts` |
 | SMT-ABSTRACT-004 | 数字必须在摘要里原样出现，算出来的不收 | 已实现 | `scripts/abstracts.test.ts` |
 | SMT-ABSTRACT-005 | 候选数字自相矛盾的都报出来 | 已实现 | `scripts/candidates.test.ts` |
-| SMT-ABSTRACT-006 | 候选文件的导出是确定的 | 已实现 | `scripts/candidates.test.ts` |
+| SMT-ABSTRACT-006 | 候选文件里的坏条目报出来，合法的照收 | 已实现 | `scripts/candidates.test.ts` |
 
 ## 导出：宿主读的那一份（`spec/export.feature`）
 
@@ -21,8 +21,8 @@
 |---|---|---|---|
 | SMT-EXPORT-001 | 一条数据都没有时，导出照样合法 | 已实现 | `scripts/export.test.ts` |
 | SMT-EXPORT-002 | 从一条标注到宿主读回，结论一致 | 已实现 | `scripts/export.test.ts` |
-| SMT-EXPORT-003 | 被拉黑的账号留档不计；待定的条目只放标签 | 已实现 | `scripts/export.test.ts` |
-| SMT-EXPORT-004 | 导出的分片与清单里的哈希对不上，闸失败 | 已实现 | `scripts/check.test.ts` |
+| SMT-EXPORT-003 | 被拉黑的账号留档不计；待定的标签单独列出 | 已实现 | `scripts/export.test.ts` |
+| SMT-EXPORT-004 | 导出的清单与分片对不上，闸失败 | 已实现 | `scripts/check.test.ts` |
 | SMT-EXPORT-005 | 三千篇、四万五千条断言，导出读回零问题 | 已实现 | `scripts/baseline.test.ts` |
 | SMT-EXPORT-006 | 任何人拿账本重算一遍，都能得到与已发布导出相同的内容 | 已实现 | `scripts/replay.test.ts` |
 
@@ -30,9 +30,9 @@
 
 | 编号 | 场景 | 状态 | 测试 |
 |---|---|---|---|
-| SMT-IMPORT-001 | 有问题的包整包拒绝并逐条报告；同一个包重复入库不重复写 | 已实现 | `scripts/baseline.test.ts` |
+| SMT-IMPORT-001 | 包本身不成形就整包拒绝；个别条目不合规逐条报、其余照收 | 已实现 | `scripts/baseline.test.ts` |
 | SMT-IMPORT-002 | 同一个模型的两个包回答同一篇，后一个整包拒绝 | 已实现 | `scripts/tag.test.ts` |
-| SMT-IMPORT-003 | 同一个模型只算它最新版本的那一组回答 | 已实现 | `scripts/tag.test.ts` |
+| SMT-IMPORT-003 | 每篇论文只算这个模型最后写进来的那一组回答 | 已实现 | `scripts/tag.test.ts` |
 
 ## 收标注：从一条 issue 到账本里的断言（`spec/intake.feature`）
 
@@ -43,13 +43,13 @@
 | SMT-INTAKE-003 | 层级来自仓库权限，名单只能往上升 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-004 | 只有编辑及以上能做绑定、独立性判断与偏倚评估 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-005 | 标签被归一；认不出的作品键、机器人账号、坏形状被拒 | 已实现 | `scripts/intake.test.ts` |
-| SMT-INTAKE-006 | 贡献者不能自己给结果行盖「已审」「已核独立」的章 | 已实现 | `scripts/intake.test.ts` |
+| SMT-INTAKE-006 | 贡献者不能自己给结果行盖「已审」「已核独立」的章 | 已实现 | `scripts/intake.test.ts` ×2 |
 | SMT-INTAKE-007 | 不能认可自己；不认可要写理由；贡献者认可结果行要带自己抄的数字 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-008 | 对模型建议可以直接表态；只来自名片关键词的标签要由人提出 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-009 | 账号太新先放着；超过每日、每条 issue、每篇的上限不收；同一条不重收 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-010 | 整条流程：校验、取名片、追加、推送、回执、关闭 | 已实现 | `scripts/intake.test.ts` |
-| SMT-INTAKE-011 | 外部索引没问成就保持打开、什么都不写；查无此文照收 | 已实现 | `scripts/intake.test.ts` |
-| SMT-INTAKE-012 | 回执写明收了什么、拒了什么、剥掉了什么，中英文都有 | 已实现 | `scripts/intake.test.ts` |
+| SMT-INTAKE-011 | 外部索引没问成就先推迟、什么都不写；查无此文照收 | 已实现 | `scripts/intake.test.ts` |
+| SMT-INTAKE-012 | 回执写明收了什么、拒了什么、剥掉了什么，中英文都有 | 已实现 | `scripts/intake.test.ts` ×2 |
 
 ## 账本：只追加、可分片、可核对（`spec/ledger.feature`）
 
@@ -61,7 +61,7 @@
 | SMT-LEDGER-004 | 断言目录里名字不合规的文件被指出 | 已实现 | `scripts/baseline.test.ts` |
 | SMT-LEDGER-005 | 模型的断言必须写明模型版本 | 已实现 | `scripts/check.test.ts` |
 | SMT-LEDGER-006 | 仓库里现有的全部数据通过结构闸 | 已实现 | `scripts/check.test.ts` |
-| SMT-LEDGER-007 | 抹名把账号换成不可逆的代号，留下记录，裁决结果不变 | 已实现 | `scripts/redact.test.ts` |
+| SMT-LEDGER-007 | 抹名把账号换成不可逆的代号，留下记录，裁决结果不变 | 已实现 | `scripts/baseline.test.ts`、`scripts/redact.test.ts` |
 
 ## 同议题邻居与模型建议的旁路文件（`spec/neighbor.feature`）
 
@@ -80,14 +80,14 @@
 | SMT-PRIVACY-001 | 数据里出现邮箱或带摘要的名片，结构闸失败 | 已实现 | `scripts/check.test.ts` |
 | SMT-PRIVACY-002 | 向外部索引取名片时就不取摘要 | 已实现 | `scripts/sample.test.ts` |
 | SMT-PRIVACY-003 | 打样时名片的摘要被置空，模型断言带版本、落在永不计票的层 | 已实现 | `scripts/sample.test.ts` |
-| SMT-PRIVACY-004 | 外部索引不通时，打样不改任何文件 | 已实现 | `scripts/sample.test.ts` |
+| SMT-PRIVACY-004 | 外部索引不通时，打样如实说离线；重跑不重复写 | 已实现 | `scripts/sample.test.ts` |
 
 ## 质量度量：如实说现在知道多少（`spec/quality.feature`）
 
 | 编号 | 场景 | 状态 | 测试 |
 |---|---|---|---|
 | SMT-QUALITY-001 | 没有标准答案时结果是「没有」，不是零分 | 已实现 | `scripts/baseline.test.ts` |
-| SMT-QUALITY-002 | 还没有裁决的作品，不算「社区说没有」 | 已实现 | `scripts/tag.test.ts` |
+| SMT-QUALITY-002 | 还没有裁决的作品，不算进「社区已有裁决的作品」 | 已实现 | `scripts/tag.test.ts` |
 | SMT-QUALITY-003 | 模型对社区：只比裁决过的，未决与争议只计数 | 已实现 | `scripts/tag.test.ts` |
 | SMT-QUALITY-004 | 模型参考标注分开存、分开评，输出写明不是人标的 | 已实现 | `scripts/tag.test.ts` |
 | SMT-QUALITY-005 | 两个账号总是互相认可，会被标出来 | 已实现 | `scripts/replay.test.ts` |
@@ -98,14 +98,14 @@
 |---|---|---|---|
 | SMT-SITE-001 | 研究设计不预选，选了就要写原文位置 | 已实现 | `site/test/e2e.mjs` ×2 |
 | SMT-SITE-002 | 提交前告诉标注者：你这一条先是「待定」 | 已实现 | `site/test/e2e.mjs` |
-| SMT-SITE-003 | 切换语言不丢草稿 | 已实现 | `site/test/e2e.mjs` |
-| SMT-SITE-004 | 模型建议单独展示，并标明不计票 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-003 | 切换语言不丢已填的标签 | 已实现 | `site/test/e2e.mjs` |
+| SMT-SITE-004 | 模型建议单独展示，并标明不计票 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-005 | 对同一个标签的表态始终只算一票 | 已实现 | `site/test/e2e.mjs` ×2 |
-| SMT-SITE-006 | 复录时原值缺省不显示；看过原值会被如实记下 | 已实现 | `site/test/e2e.mjs` ×2 |
-| SMT-SITE-007 | 候选数字缺省不显示，比对一致时也不亮出模型的数 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-006 | 复录时原值缺省不显示；看没看过原值都如实记下 | 已实现 | `site/test/e2e.mjs` ×3 |
+| SMT-SITE-007 | 候选数字缺省不显示；比对时只说一致，或只指出哪几项不同 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-008 | 候选森林图每项研究一行，没有汇总菱形 | 已实现 | `site/test/e2e.mjs` ×2 |
 | SMT-SITE-009 | 旁路文件没取到时，页面说「没取到」，不说「没有」 | 已实现 | `site/test/e2e.mjs` ×2 |
-| SMT-SITE-010 | 研究框架页写明：圈研究，不合并任何数字 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-010 | 研究框架页写明：圈研究，不合并任何数字 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-011 | 还没有发布导出时，页面是空书架，不报错 | 已实现 | `site/test/e2e.mjs` ×2 |
 
 ## 规格追溯闸（`spec/spec.feature`）
@@ -114,14 +114,14 @@
 |---|---|---|---|
 | SMT-SPEC-001 | 本仓自己的规格通过追溯闸 | 已实现 | `scripts/spec.test.ts` |
 | SMT-SPEC-002 | 标着已实现却没有测试引用，失败 | 已实现 | `scripts/spec.test.ts` |
-| SMT-SPEC-003 | 追溯表过期，失败；重新生成后通过 | 已实现 | `scripts/spec.test.ts` |
+| SMT-SPEC-003 | 追溯表缺失或过期，失败；重新生成后通过 | 已实现 | `scripts/spec.test.ts` |
 
 ## 受控词表与词表打标签（`spec/tag.feature`）
 
 | 编号 | 场景 | 状态 | 测试 |
 |---|---|---|---|
 | SMT-TAG-001 | 仓里的词表没有问题；没归一的键、对不上的显示名、一个写法指向两个标签都报 | 已实现 | `scripts/tag.test.ts` |
-| SMT-TAG-002 | 概念的上下位关系不成环、不超过三级、不跨分面 | 已实现 | `scripts/check.test.ts` ×2 |
+| SMT-TAG-002 | 概念的上下位关系不成环、往上不超过三层、不跨分面 | 已实现 | `scripts/check.test.ts` ×2 |
 | SMT-TAG-003 | 按年份往回取，取不全就如实说没取完 | 已实现 | `scripts/tag.test.ts` |
 | SMT-TAG-004 | 取名片、出包、入库、导出，重跑一遍结果不变 | 已实现 | `scripts/tag.test.ts` |
 

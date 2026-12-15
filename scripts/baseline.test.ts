@@ -67,7 +67,7 @@ test('② 账本摘要：稳定；改一个字节就变', () => {
   assert.deepEqual(JSON.parse(readFileSync(join(out.outDir, 'ledger.json'), 'utf8')), ledgerOf(root))
 })
 
-// @spec SMT-LEDGER-001
+// @spec SMT-LEDGER-001, SMT-LEDGER-007
 test('③ 只追加闸', () => {
   const root = makeTempRepo()
   git(root, 'init', '-q', '-b', 'main')

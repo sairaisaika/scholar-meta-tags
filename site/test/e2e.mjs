@@ -200,6 +200,7 @@ const ledgerText = await ledger.innerText()
 // @spec SMT-SITE-004
 check('fixture work: ledger model suggestions shown as not counted', t.includes('模型建议 · 不计票') && ledgerText.includes('fixture-tagger') && ledgerText.includes('r1-abc') && ledgerText.includes('不计票') && ledgerText.includes('Neurofeedback') && ledgerText.includes('90%') && ledgerText.includes('Twin study'), ledgerText.replace(/\n/g, ' | '))
 const saidBefore = await page.locator('ul.said').first().innerText()
+// @spec SMT-SITE-004
 check('fixture work: model suggestions are not statements', !saidBefore.includes('Neurofeedback') && !saidBefore.includes('Twin study') && (await page.locator('ul.newtags li').count()) === 0)
 await ledger.locator('button.chip.model:has-text("Neurofeedback")').click()
 await sleep(100)
@@ -225,6 +226,7 @@ t = await text()
 check('re-extract: match → endorse', t.includes('一致：将作为「认可」提交'))
 let p3 = JSON.parse(await page.locator('textarea.json').inputValue())
 let rev = p3.items.find((i) => i.kind === 'review')
+// @spec SMT-SITE-006
 check('re-extract payload', rev?.op === 'endorse' && rev.payload.re_extraction?.effect?.value === -0.42 && rev.payload.peeked === false, JSON.stringify(rev))
 await rin.nth(0).fill('-0.5')
 await re.locator('button:has-text("显示原值")').click()
@@ -305,6 +307,7 @@ await shot('08-tag.png')
       check('frames: four groups are shown', (await page.locator('.frames .frame-group').count()) === 4 && ['研究对象', '干预 / 暴露', '对照', '结局'].every((g) => ft.includes(g)), ft.slice(0, 120))
       check('frames: model suggestions are dashed and marked as not votes', (await page.locator('.frames .chip.frame-model').count()) > 0 && (await page.locator('.frames .chip.frame-model').first().getAttribute('title')).includes('不计票'))
       const core = withCore.neighbors.find((x) => x.r === 'core')
+      // @spec SMT-SITE-010
       check('frames: core neighbours are listed with per-group explanation and link to their pages', ft.includes('核心') && (!core.t || ft.includes(core.t.slice(0, 30))) && (await page.locator(`.frames a[href="#/w/${encodeURIComponent(core.w)}"]`).count()) > 0, core.w)
       // @spec SMT-SITE-010
       check('frames: page says grouping never pools numbers', ft.includes('不合并任何数字'))
@@ -414,6 +417,7 @@ await shot('08-tag.png')
       check('candidates: editing a field withdraws the earlier comparison and "fill"', (await li2.locator('[data-result]').count()) === 0 && (await li2.locator('button[data-action="fill"]').count()) === 0)
       await li2.locator('button[data-action="compare"]').click()
       await sleep(150)
+      // @spec SMT-SITE-007
       check('candidates: a differing copy names the differing fields only', (await li2.locator('[data-result]').getAttribute('data-result')) === 'diff' && (await li2.innerText()).includes('value'))
       await page.locator('.cand-forests summary').click()
       await sleep(200)

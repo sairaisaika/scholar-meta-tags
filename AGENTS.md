@@ -10,7 +10,7 @@ Project status for both repositories, including this one, is kept in the same wi
 Picking up from an earlier session? Read [Handoff](../scholar-meta-visulization/docs/wiki/Handoff.md) first
 (online: https://github.com/sairaisaika/scholar-meta-visulization/blob/main/docs/wiki/Handoff.md): where things stand, what is left and why it needs a person, local setup.
 
-Behaviour is specified before it is built: read [spec/README.md](spec/README.md). Promised behaviour lives in `spec/*.feature`; a change of behaviour starts with a scenario, then a failing test carrying `// @spec <ID>`, then the code. `pnpm check` runs the traceability gate.
+Behaviour is specified before it is built: read [spec/README.md](spec/README.md). Promised behaviour lives in `spec/*.feature`; a change of behaviour starts with a scenario, then a failing test carrying `// @spec <ID>`, then the code. `pnpm test` runs the traceability gate (`pnpm check:spec` on its own); it is deliberately not part of `pnpm check`, which the data pipeline runs on every export.
 
 Boundaries:
 
