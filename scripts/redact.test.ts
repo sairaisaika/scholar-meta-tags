@@ -13,6 +13,7 @@ import { W, makeTempRepo, rowItem } from './lib/test-fixtures.js'
 import { redact, redactedId } from './redact.js'
 import { checkRepo } from './check.js'
 
+// @spec SMT-LEDGER-007
 test('redact：替换、删行、记录、裁决不变', () => {
   const root = makeTempRepo()
   const config = loadConfig(root)

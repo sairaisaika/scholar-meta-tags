@@ -1,0 +1,7 @@
+{
+  "prefix": "SMT",
+  "tests": [
+    { "dir": "scripts", "match": "\\.test\\.ts$" },
+    { "dir": "site/test", "match": "^e2e\\.mjs$" }
+  ]
+}

@@ -29,6 +29,7 @@ const person = (n: number, work: string, tag: string, at = AT): EvidenceAnnotati
 }
 const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@users.noreply.github.com', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 
+// @spec SMT-LEDGER-003
 test('① 分片：超过上限开下一片；合并读取与分片无关；近两月读到全部分片', () => {
   const root = makeTempRepo()
   // 每行等长（编号都是三位），这样「一片 10 行」是确定的
@@ -52,6 +53,7 @@ test('① 分片：超过上限开下一片；合并读取与分片无关；近�
   assert.equal(monthParts(AT, big).length, 2)
 })
 
+// @spec SMT-LEDGER-002
 test('② 账本摘要：稳定；改一个字节就变', () => {
   const root = makeTempRepo()
   appendAssertions([person(1, 'doi:10.1000/l.1', 'ADHD'), person(2, 'doi:10.1000/l.1', 'ADHD')], AT, root)
@@ -65,6 +67,7 @@ test('② 账本摘要：稳定；改一个字节就变', () => {
   assert.deepEqual(JSON.parse(readFileSync(join(out.outDir, 'ledger.json'), 'utf8')), ledgerOf(root))
 })
 
+// @spec SMT-LEDGER-001
 test('③ 只追加闸', () => {
   const root = makeTempRepo()
   git(root, 'init', '-q', '-b', 'main')
@@ -141,6 +144,7 @@ test('③ 只追加闸', () => {
   assert.ok(gone.problems.some((p) => /not in this history/.test(p.what)))
 })
 
+// @spec SMT-LEDGER-004
 test('③c 断言目录里名字不合规的文件被结构闸指出；邮箱扫描在长文件上也快', () => {
   const root = makeTempRepo()
   mkdirSync(join(root, 'data', 'assertions', '2026'), { recursive: true })
@@ -156,6 +160,7 @@ test('③c 断言目录里名字不合规的文件被结构闸指出；邮箱扫
   assert.ok(Date.now() - t0 < 2000)
 })
 
+// @spec SMT-LEDGER-001
 test('③b 结构闸命令：--append-only 的退出码', async () => {
   const root = makeTempRepo()
   git(root, 'init', '-q', '-b', 'main')
@@ -168,6 +173,7 @@ test('③b 结构闸命令：--append-only 的退出码', async () => {
   assert.equal(await checkMain(['--root', root, '--append-only', base]), 1)
 })
 
+// @spec SMT-IMPORT-001
 test('④ 贡献包入库：验形、幂等、整包拒绝、逐条问题、dry-run、名片', async () => {
   const root = makeTempRepo()
   mkdirSync(join(root, 'imports'), { recursive: true })
@@ -274,6 +280,7 @@ test('④ 贡献包入库：验形、幂等、整包拒绝、逐条问题、dry-
   assert.deepEqual(checkExport(out.outDir, root), [])
 })
 
+// @spec SMT-QUALITY-001
 test('⑤ 质量评估：模型建议对标准答案；没有标准答案为 null；标准答案行验形', async () => {
   const root = makeTempRepo()
   mkdirSync(join(root, 'imports'), { recursive: true })
@@ -333,6 +340,7 @@ test('⑤ 质量评估：模型建议对标准答案；没有标准答案为 nul
   assert.match(bad, /valid tags/); assert.match(bad, /engine vocabulary/); assert.match(bad, /gh:<digits>/); assert.match(bad, /ISO time/)
 })
 
+// @spec SMT-EXPORT-005
 test('⑥ 规模冒烟：三千篇、四万五千条断言，导出读回零问题', () => {
   const root = makeTempRepo()
   const rows: EvidenceAnnotation[] = []

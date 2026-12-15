@@ -39,6 +39,7 @@ const WORKS = [
 // 模型建议给 d 加一个词表外的标签：还原时它的名字从这一行的 terms 取
 const SUGGESTIONS: SuggestionFiles = { shards: new Map([['suggestions/xx.jsonl', [{ work_id: 'doi:d', models: [{ id: 'm', version: '1', tags: [{ tag_key: 'rating scales', label: 'Rating scales', confidence: 0.9 }] }] }]]]), index: { counts: { works: 1, suggestions: 1, models: { m: 1 } }, shards: [] } }
 
+// @spec SMT-NEIGHBOR-001
 test('⑦ 同议题旁路文件：写出再还原 ＝ 引擎直接算的结果（只少了两边的原文标签）；与作品顺序无关', () => {
   const files = buildNeighbors(WORKS, SUGGESTIONS, CONCEPTS)
   const rows = [...files.shards.values()].flat()
@@ -61,6 +62,7 @@ test('⑦ 同议题旁路文件：写出再还原 ＝ 引擎直接算的结果�
   assert.deepEqual([...again.shards.entries()].map(([p, r]) => [p, serializeNeighbors(r)]), [...files.shards.entries()].map(([p, r]) => [p, serializeNeighbors(r)]))
 })
 
+// @spec SMT-NEIGHBOR-002
 test('⑦b 同议题旁路文件的检查：改了一片、多一片、缺索引、坏行、同一篇出现两次，都报', () => {
   const dir = mkdtempSync(join(tmpdir(), 'smt-neighbors-'))
   const files = buildNeighbors(WORKS, SUGGESTIONS, CONCEPTS)
@@ -100,6 +102,7 @@ test('⑦b 同议题旁路文件的检查：改了一片、多一片、缺索引
   rmSync(dir, { recursive: true, force: true })
 })
 
+// @spec SMT-NEIGHBOR-003
 test('⑦c 名片上外部索引的词按角色限定：MeSH 只进研究对象；关键词的结局只在这篇本来就有干预、又不是动物研究时才用；都标为模型来源', () => {
   const withCard = (id: string, keywords: string[], mesh: string[]) => { const w = work(id, id, []); Object.assign(w.card as object, { keywords, mesh }); return w }
   // 「ADHD symptoms」单独出现只算主题词，测试用一个具体的结局词
@@ -117,6 +120,7 @@ test('⑦c 名片上外部索引的词按角色限定：MeSH 只进研究对象�
   assert.deepEqual(slots('doi:k3').outcome, [])
 })
 
+// @spec SMT-NEIGHBOR-004
 test('⑦d 读摘要判角色的模型给了答案：干预、对照、研究对象只用它的（打标签器与外部索引的人群词不再算），结局取并集', () => {
   const w = work('doi:r', 'Atomoxetine vs methylphenidate', [])
   Object.assign(w.card as object, { mesh: ['Child'], keywords: [] })

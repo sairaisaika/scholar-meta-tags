@@ -21,6 +21,18 @@ pnpm export && pnpm check --export export/v1
 pnpm site:test        # 改了页面时
 ```
 
+## 先写行为，再写测试，再写实现
+
+平台承诺的行为写成场景，放在 [`spec/`](spec/README.md)（中文 Gherkin，一个场景一个编号）。改行为时：
+
+1. 在对应的 `.feature` 里加场景，标 `@计划`；
+2. 写一个带 `// @spec <编号>` 标记、会失败的测试（写不出测试体就先用 `test.todo`）；
+3. 实现到测试通过；
+4. 把场景改成 `@已实现`，跑 `pnpm spec` 更新追溯表。
+
+`pnpm check` 里的追溯闸（`scripts/check-spec.mjs`，与引擎仓是同一份）查每个已实现的场景都有测试指着、测试指着的场景都存在。
+它不查测试是否真的验了场景——评审时对照着读。只重构、不改行为的改动不动场景。
+
 ## 边界
 
 - 不重写引擎已有的归一、裁决、校验与导出形状；引擎缺东西就先改引擎。
@@ -34,3 +46,4 @@ pnpm site:test        # 改了页面时
 Three ways in: annotate through the page (counts, by GitHub account); submit a model's tags as a contribution package under `imports/`
 by pull request (never counts); or change vocabularies, policy, scripts or the page by pull request. Never hand-edit `data/assertions/`:
 the ledger is append-only and the `check` workflow rejects rewritten or removed lines.
+Behaviour is specified first: scenarios live in `spec/*.feature`, each referenced by a test through a `// @spec <ID>` marker; `pnpm check` verifies the two stay in step.

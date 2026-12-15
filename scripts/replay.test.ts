@@ -13,6 +13,7 @@ import { W, fakeGitHub, makeTempRepo } from './lib/test-fixtures.js'
 import { runExport } from './export.js'
 import { REMOTE_ATTEMPTS, comparableManifest, mutualEndorsements, runReplay } from './replay.js'
 
+// @spec SMT-EXPORT-006
 test('重放：与已发布导出一致 ⇒ 无差异；分片改了 ⇒ 报；manifest 只比内容', async () => {
   const root = makeTempRepo()
   const config = loadConfig(root)
@@ -53,6 +54,7 @@ test('重放：与已发布导出一致 ⇒ 无差异；分片改了 ⇒ 报；m
   assert.deepEqual(healed.diffs.map((d) => d.path), [shard]) // 之前被改坏的那个分片仍然不一致；别的都一致
 })
 
+// @spec SMT-QUALITY-005
 test('互相认可：两账号互相认可对方 ≥ 5 次且占各自认可 ≥ 80% 才算；每人每对象只算最新一次', () => {
   let n = 0
   const ann = (by: string, work: string, subject: string, kind: 'tag' | 'review', op: 'add' | 'endorse' | 'dispute', at = `2026-10-${String(10 + ++n).padStart(2, '0')}T00:00:00Z`): EvidenceAnnotation =>

@@ -20,6 +20,7 @@ import { checkExport } from './check.js'
 const W2 = 'doi:10.1000/second'
 const now = new Date('2026-10-31T09:00:00Z')
 
+// @spec SMT-EXPORT-001
 test('空数据导出合法：0 作品、清单齐全、读回零问题、check --export 通过', () => {
   const root = makeTempRepo()
   const { files, outDir, issues } = runExport({ root, out: 'export/v1', now, sourceCommit: 'test', repository: 'https://example.org/r', maintainers: ['someone'] })
@@ -35,6 +36,7 @@ test('空数据导出合法：0 作品、清单齐全、读回零问题、check 
   assert.deepEqual(checkExport(outDir), [])
 })
 
+// @spec SMT-EXPORT-002
 test('端到端：正文 → 断言 → 导出 → 读回', () => {
   const root = makeTempRepo()
   const config = loadConfig(root)
@@ -187,6 +189,7 @@ test('端到端：正文 → 断言 → 导出 → 读回', () => {
   assert.equal(readFileSync(join(third.outDir, 'frames.json'), 'utf8'), readFileSync(join(second.outDir, 'frames.json'), 'utf8'))
 })
 
+// @spec SMT-EXPORT-003
 test('黑名单：留档不计；导出的 pending 只放标签', () => {
   const root = makeTempRepo()
   const config = loadConfig(root)

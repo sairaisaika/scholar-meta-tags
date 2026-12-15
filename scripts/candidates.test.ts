@@ -14,6 +14,7 @@ const ok = { outcome: 'ADHD symptoms', comparison: 'vs Placebo', timepoint: '8 w
 const CONCEPTS: EvidenceConcept[] = [{ id: 'c:outcome/adhd-symptoms', facet: 'outcome', label: { en: 'ADHD symptoms', zh: 'ADHD 症状' }, aliases: [], broader: [], status: 'active' } as EvidenceConcept]
 const SHA = 'a'.repeat(64)
 
+// @spec SMT-ABSTRACT-005
 test('候选：合法的一条没有问题；区间不包住点估计、比值为负、样本量不是正整数、p 越界、未知字段、度量是 other，都报', () => {
   assert.deepEqual(estimateIssues(ok), [])
   assert.deepEqual(estimateIssues({ ...ok, value: 0 }), ['ci_order'])
@@ -26,6 +27,7 @@ test('候选：合法的一条没有问题；区间不包住点估计、比值�
   assert.deepEqual(estimateIssues({ ...ok, direction: 'up' }), ['direction'])
 })
 
+// @spec SMT-ABSTRACT-006
 test('候选文件：坏条目报出来、合法的照收；导出确定（与文件顺序无关）、结局解析到概念、哈希稳定', () => {
   const root = mkdtempSync(join(tmpdir(), 'smt-cand-'))
   try {

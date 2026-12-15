@@ -133,6 +133,7 @@ await page.goto(`${url.empty}/#/w/doi%3A10.1000%2Fxyz123`)
 await sleep(300)
 t = await text()
 check('work (no card) renders three questions', t.includes('它讲什么') && t.includes('它是什么研究') && t.includes('主结局偏向哪边') && t.includes('没有名片'))
+// @spec SMT-SITE-001
 check('work: design not preselected', (await page.locator('input[name="design"]:checked').count()) === 0)
 check('work: submit empty', t.includes('还没有可提交的内容'))
 await page.fill('input[data-focus="newtag"]', 'Insomnia CBT')
@@ -143,6 +144,7 @@ await page.keyboard.press('Enter')
 await page.check('input#design-rct')
 await sleep(100)
 t = await text()
+// @spec SMT-SITE-001
 check('work: design needs locator issue', t.includes('选了研究设计就要写原文位置'))
 await page.fill('input[required][placeholder*="Methods"]', 'Methods para 2')
 await page.fill('input[data-focus="outcome"]', 'ISI')
@@ -150,6 +152,7 @@ await page.check('input#direction-favours')
 await page.fill('input[placeholder="比如：Methods 第 2 段 · Table 1 · p. 3"]:not([required])', 'Table 3')
 await sleep(150)
 t = await text()
+// @spec SMT-SITE-002
 check('work: preview says pending first', t.includes('你这条先是「待定」') && t.includes('现在能画到'))
 check('work: form has no issues', t.includes('没有问题'), t.match(/表单检查[\s\S]{0,200}/)?.[0]?.replace(/\n/g, ' | '))
 const payload = JSON.parse(await page.locator('textarea.json').inputValue())
@@ -174,6 +177,7 @@ await shot('04-work-form.png')
 await page.click('.lang button:has-text("English")')
 await sleep(200)
 t = await text()
+// @spec SMT-SITE-003
 check('locale switch keeps draft', t.includes('Three questions') && t.includes('Insomnia CBT') && t.includes('Your submission starts as'))
 await shot('05-work-en.png')
 await page.click('.lang button:has-text("中文")')
@@ -193,11 +197,13 @@ check('fixture work: model suggestions separate', t.includes('建议 · 模型')
 // 账本里的模型建议：来自导出的旁路文件，标明不计票；不进「这篇现在被说成什么」，点一下只填输入框
 const ledger = page.locator('.ledger-suggestions')
 const ledgerText = await ledger.innerText()
+// @spec SMT-SITE-004
 check('fixture work: ledger model suggestions shown as not counted', t.includes('模型建议 · 不计票') && ledgerText.includes('fixture-tagger') && ledgerText.includes('r1-abc') && ledgerText.includes('不计票') && ledgerText.includes('Neurofeedback') && ledgerText.includes('90%') && ledgerText.includes('Twin study'), ledgerText.replace(/\n/g, ' | '))
 const saidBefore = await page.locator('ul.said').first().innerText()
 check('fixture work: model suggestions are not statements', !saidBefore.includes('Neurofeedback') && !saidBefore.includes('Twin study') && (await page.locator('ul.newtags li').count()) === 0)
 await ledger.locator('button.chip.model:has-text("Neurofeedback")').click()
 await sleep(100)
+// @spec SMT-SITE-004
 check('fixture work: clicking a model suggestion only fills the box', (await page.locator('input[data-focus="newtag"]').inputValue()) === 'Neurofeedback' && (await page.locator('ul.newtags li').count()) === 0 && (await page.locator('ul.said').first().innerText()) === saidBefore)
 await page.fill('input[data-focus="newtag"]', '')
 await shot('07a-work-model-suggestions.png')
@@ -205,6 +211,7 @@ await shot('07a-work-model-suggestions.png')
 await page.click('ul.said button:has-text("复录")')
 await sleep(100)
 t = await text()
+// @spec SMT-SITE-006
 check('re-extract: original hidden by default', t.includes('盲复录第 o1 行') && !t.includes('你看过原值'))
 const re = page.locator('.reextract')
 await re.locator('select').nth(0).selectOption('smd')
@@ -226,6 +233,7 @@ await sleep(150)
 t = await text()
 p3 = JSON.parse(await page.locator('textarea.json').inputValue())
 rev = p3.items.find((i) => i.kind === 'review')
+// @spec SMT-SITE-006
 check('re-extract: mismatch + peeked → dispute', t.includes('不一致') && t.includes('你看过原值') && rev?.op === 'dispute' && rev.payload.peeked === true && rev.payload.reason.includes('value'), rev?.payload.reason)
 // 投票
 await page.locator('ul.said li').first().locator('button:has-text("不认可")').click()
@@ -293,10 +301,12 @@ await shot('08-tag.png')
       await page.waitForSelector('.frames .frame-group')
       await sleep(300)
       const ft = await page.locator('.frames').innerText()
+      // @spec SMT-SITE-010
       check('frames: four groups are shown', (await page.locator('.frames .frame-group').count()) === 4 && ['研究对象', '干预 / 暴露', '对照', '结局'].every((g) => ft.includes(g)), ft.slice(0, 120))
       check('frames: model suggestions are dashed and marked as not votes', (await page.locator('.frames .chip.frame-model').count()) > 0 && (await page.locator('.frames .chip.frame-model').first().getAttribute('title')).includes('不计票'))
       const core = withCore.neighbors.find((x) => x.r === 'core')
       check('frames: core neighbours are listed with per-group explanation and link to their pages', ft.includes('核心') && (!core.t || ft.includes(core.t.slice(0, 30))) && (await page.locator(`.frames a[href="#/w/${encodeURIComponent(core.w)}"]`).count()) > 0, core.w)
+      // @spec SMT-SITE-010
       check('frames: page says grouping never pools numbers', ft.includes('不合并任何数字'))
       // 按组投票：按导出里已知的标签挑芯片——打标签器建议的（账本里有）给认可 / 不认可 / 不确定；只来自名片关键词的给「认可并提出」
       const countOf = async () => Number(((await page.locator('h3 small').allInnerTexts()).join(' ').match(/(\d+)\s*(条断言|assertions)/) ?? [])[1] ?? 0)
@@ -315,10 +325,12 @@ await shot('08-tag.png')
       check('frames: ✓ on a tagger suggestion adds exactly one endorsement to the draft', (await tChip.locator('button[data-op="endorse"]').getAttribute('aria-pressed')) === 'true' && (await countOf()) === before0 + 1, `${before0} → ${await countOf()}`)
       await tChip.locator('button[data-op="dispute"]').click()
       await sleep(150)
+      // @spec SMT-SITE-005
       check('frames: ✗ replaces the endorsement (still one vote) and asks for a reason that blocks submit until written',
         (await countOf()) === before0 + 1 && (await tChip.locator('input.reason').count()) === 1 && (await text()).includes('不认可的理由'))
       await tChip.locator('button[data-op="dispute"]').click()
       await sleep(150)
+      // @spec SMT-SITE-005
       check('frames: pressing the same button again withdraws the vote', (await countOf()) === before0)
       await kChip.locator('button.vote').click()
       await sleep(150)
@@ -355,6 +367,7 @@ await shot('08-tag.png')
       await page.goto(`${servers.real.url}/#/w/${encodeURIComponent(other.work_id)}`)
       await sleep(400)
       const ftx = await page.locator('.frames').innerText()
+      // @spec SMT-SITE-009
       check('frames: a failed shard fetch is not shown as none', ftx.includes('没取到') && !ftx.includes('还没有这一篇'), ftx.slice(0, 120))
       await page.unroute('**/neighbors/*.jsonl')
       const injected = consoleErrors.splice(before)
@@ -375,6 +388,7 @@ await shot('08-tag.png')
       await page.waitForSelector('.candidates li.cand')
       await sleep(200)
       const ct = await page.locator('.candidates').innerText()
+      // @spec SMT-SITE-007
       check('candidates: marked as read by a model from the abstract and not checked; numbers hidden by default',
         ct.includes('模型从摘要读出、未经核对') && (await page.locator('.candidates .cand-nums').allInnerTexts()).every((x) => x === '数字已藏起'), ct.slice(0, 160))
       check('candidates: forest plot is collapsed until opened', (await page.locator('.cand-forests').getAttribute('open')) === null)
@@ -389,6 +403,7 @@ await shot('08-tag.png')
       if (c0.direction) await sels.nth(2).selectOption(c0.direction)
       await li.locator('button[data-action="compare"]').click()
       await sleep(150)
+      // @spec SMT-SITE-007
       check('candidates: a blind copy that agrees is reported as matching, without showing the model\'s numbers', (await li.locator('[data-result]').getAttribute('data-result')) === 'match' && (await li.locator('.cand-nums').innerText()) === '数字已藏起')
       await li.locator('button[data-action="fill"]').click()
       await sleep(300)
@@ -405,7 +420,9 @@ await shot('08-tag.png')
       const blocks = page.locator('.cand-forest-block')
       await page.locator('.candidates').screenshot({ path: SHOTS ? join(SHOTS, '10-candidates.png') : join(tmp, 'x.png') }).catch(() => {})
       const studies = Number(await blocks.first().getAttribute('data-studies'))
+      // @spec SMT-SITE-008
       check('candidates: the forest plot has one row per study (≥ 2) and no pooled diamond', (await blocks.count()) > 0 && studies >= 2 && (await page.locator('.cand-forest polygon').count()) === 0 && (await blocks.first().locator('rect').count()) === studies, String(studies))
+      // @spec SMT-SITE-008
       check('candidates: opening the forest plot marks the candidates as seen and withdraws "fill"', (await page.locator('.candidates').innerText()).includes('不再是盲的') && (await page.locator('.candidates button[data-action="fill"]').count()) === 0)
     }
   }
@@ -421,6 +438,7 @@ await page.route('**/suggestions/*.jsonl', (route) => route.fulfill({ status: 50
 await page.goto(`${url.fixture}/#/w/doi%3A10.1234%2Ffixture-b`)
 await sleep(400)
 const failedText = await page.locator('.ledger-suggestions').innerText()
+// @spec SMT-SITE-009
 check('suggestions fetch failure is not shown as none', failedText.includes('没取到') && !failedText.includes('没有给这篇'), failedText)
 await page.unroute('**/suggestions/*.jsonl')
 // 这一步的 500 是故意注入的：只把它造成的「资源加载失败」从控制台记录里拿掉，别的错误照样算
@@ -461,11 +479,13 @@ const errsBefore = consoleErrors.length
 await page.goto(`${url.nodata}/#/`)
 await sleep(400)
 t = await text()
+// @spec SMT-SITE-011
 check('no export: empty shelf, no crash', t.includes('本站还没有发布导出'))
 await shot('09-home-noexport.png')
 const noexportErrs = consoleErrors.slice(errsBefore)
 
 const realErrors = consoleErrors.filter((e) => !/Failed to load resource.*404/.test(e))
+// @spec SMT-SITE-011
 check('console: no script errors', realErrors.length === 0, realErrors.join(' || ').slice(0, 800))
 console.log(`console messages: ${consoleErrors.length}; no-export root: ${noexportErrs.length}`)
 await browser.close()

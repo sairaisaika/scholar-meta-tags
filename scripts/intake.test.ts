@@ -25,6 +25,7 @@ const ctx = (existing: EvidenceAnnotation[] = [], issueNo = 1, over: Partial<Int
   ({ config, facets: vocab.facets, existing, now, source: { issue: issueNo, form: FORM_ID }, ...over })
 const payload = (items: unknown[], work = W) => ({ form: FORM_ID, work_id: work, items })
 
+// @spec SMT-INTAKE-001
 test('正文解析：表单渲染格式下的 json 块；没有 ⇒ no_payload；坏 JSON ⇒ bad_json', () => {
   const p = payload([{ kind: 'tag', op: 'add', subject: 'tag:adhd', payload: { kind: 'tag', tag: 'ADHD' } }])
   const r = parseIssueBody(renderIssueBody(p))
@@ -37,6 +38,7 @@ test('正文解析：表单渲染格式下的 json 块；没有 ⇒ no_payload�
   assert.ok(loose.ok && (loose.raw as { form: string }).form === FORM_ID)
 })
 
+// @spec SMT-INTAKE-002
 test('评论命令：/agree /disagree /unsure /accept /reject /bind /approve；非命令忽略', () => {
   assert.deepEqual(parseCommand('/agree tag:ADHD'), { cmd: 'agree', subject: 'tag:ADHD' })
   assert.deepEqual(parseCommand('  /disagree facet:design Methods says open label, not randomised'), { cmd: 'disagree', subject: 'facet:design', reason: 'Methods says open label, not randomised' })
@@ -58,6 +60,7 @@ test('评论命令：/agree /disagree /unsure /accept /reject /bind /approve；�
   assert.deepEqual(commandToItems({ cmd: 'accept', items: [9] }, sub), { ok: false, code: 'subject_unknown' })
 })
 
+// @spec SMT-INTAKE-003
 test('层级：admin / maintain → maintainer，write → editor，其余 contributor；roles.json 只能升', () => {
   assert.equal(tierFor('admin', {}, 'gh:1'), 'maintainer')
   assert.equal(tierFor('maintain', {}, 'gh:1'), 'maintainer')
@@ -68,6 +71,7 @@ test('层级：admin / maintain → maintainer，write → editor，其余 contr
   assert.equal(tierFor('admin', { 'gh:1': 'editor' }, 'gh:1'), 'maintainer')
 })
 
+// @spec SMT-INTAKE-005
 test('校验：标签归一；分面词表；作品键认不出；机器人；坏形状', () => {
   const ok = validateSubmission(payload([
     { kind: 'tag', op: 'add', subject: 'tag:ADHD', payload: { kind: 'tag', tag: ' #ADHD ' } },
@@ -96,6 +100,7 @@ test('校验：标签归一；分面词表；作品键认不出；机器人；�
   assert.equal(validateSubmission(payload([], 'https://openalex.org/W3001234567'), actor(1), ctx()).work_id, 'openalex:W3001234567')
 })
 
+// @spec SMT-INTAKE-006
 test('校验：结果行走引擎验形；贡献者的 reviewed / independence_verified / dependence_id 剥掉并记 field_ignored；坏区间拒并回人话', () => {
   const r = validateSubmission(payload([
     rowItem('o1', -0.42, { reviewed: true, independence_verified: true, dependence_id: 'nct:1', study_id: 'nct:1' }),
@@ -117,6 +122,7 @@ test('校验：结果行走引擎验形；贡献者的 reviewed / independence_v
   assert.deepEqual((s.accepted[0]!.payload as { effect: unknown }).effect, { metric: 'smd', value: -0.42, ci_low: -0.7, ci_high: -0.1, n: 100, p_value: null, higher_is_better: false })
 })
 
+// @spec SMT-INTAKE-007
 test('校验：评议要有对象；自己不能认可自己；不认可要 ≥ 10 字理由；贡献者认可行要带复录；编辑不用', () => {
   const base = validateSubmission(payload([{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }, rowItem('o1', -0.42)]), actor(1), ctx())
   const existing = base.accepted
@@ -141,6 +147,7 @@ test('校验：评议要有对象；自己不能认可自己；不认可要 ≥ 
   assert.equal(again.accepted[0]!.supersedes, r.accepted[0]!.id)
 })
 
+// @spec SMT-INTAKE-004
 test('校验：绑定 / 独立性 / 偏倚评估只收编辑及以上；形状不对拒', () => {
   const row = validateSubmission(payload([rowItem('o1', -0.42)]), actor(1), ctx()).accepted
   const items = [
@@ -160,6 +167,7 @@ test('校验：绑定 / 独立性 / 偏倚评估只收编辑及以上；形状�
   assert.deepEqual(bad.rejected.map((x) => x.code), ['binding_invalid', 'subject_unknown', 'appraisal_invalid'])
 })
 
+// @spec SMT-INTAKE-009
 test('防滥用：账号太新 ⇒ held；日上限；单 issue 上限；单篇行上限；幂等（同 id 不重收）', () => {
   const young = validateSubmission(payload([{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }]), actor(1, 'contributor', 2), ctx())
   assert.equal(young.held, true)
@@ -184,6 +192,7 @@ test('防滥用：账号太新 ⇒ held；日上限；单 issue 上限；单篇�
   assert.equal(annotationId(first.accepted[0]!), first.accepted[0]!.id)
 })
 
+// @spec SMT-INTAKE-012
 test('回执：表 + 拒收 + 剥掉的字段 + 待定提示（中英）', () => {
   const r = validateSubmission(payload([{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }, rowItem('o1', -0.42, { reviewed: true }), { kind: 'tag', op: 'add', payload: { kind: 'tag', tag: '' } }]), actor(1), ctx())
   const text = renderReceipt({ result: r, decisions: [], actorLogin: 'u1' })
@@ -228,6 +237,7 @@ test('GitHub 封装：分页跟 Link；权限 404 ⇒ none；评论 / 标签 / �
   assert.throws(() => createGitHub({ token: 't', repo: 'bad' }))
 })
 
+// @spec SMT-INTAKE-010
 test('整条流程：扫 issue → 校验 → 名片 → 追加 JSONL → 提交推送 → 回评 → 关闭；held / deferred / retry；评论命令', async () => {
   const repo = makeTempRepo()
   const users = [user(1, 'alice'), user(2, 'bob'), user(3, 'carol', 'none', 1), user(9, 'ed', 'write'), user(11, 'root', 'admin')]
@@ -286,6 +296,7 @@ test('整条流程：扫 issue → 校验 → 名片 → 追加 JSONL → 提交
   assert.equal(readJsonl(file).rows.length, 6)
 })
 
+// @spec SMT-INTAKE-011
 test('整条流程：OpenAlex 没问成 ⇒ deferred 保持 open、不写；not_found ⇒ 照收、名片为 null；推送失败 ⇒ retry', async () => {
   const body = renderIssueBody(payload([{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }], 'doi:10.9999/unknown'), 'doi:10.9999/unknown')
   const users = [user(1, 'alice')]
@@ -310,6 +321,7 @@ test('整条流程：OpenAlex 没问成 ⇒ deferred 保持 open、不写；not_
   assert.ok(retry.log.some((l) => l.op === 'addLabels' && (l.args as string[]).includes('retry')))
 })
 
+// @spec SMT-INTAKE-008
 test('按组投票：对模型建议的认可 / 不认可 / 不确定照常收下（账本里有模型的提出）；只来自名片关键词的标签要由人提出', () => {
   // 账本里只有一条模型层的提出（打标签器的建议）
   const proposed = validateSubmission(payload([{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'Methylphenidate' } }]), actor(1), ctx()).accepted[0]!

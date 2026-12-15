@@ -14,10 +14,12 @@ import { runExport } from './export.js'
 const concept = (id: string, over: Partial<EvidenceConcept> = {}): EvidenceConcept =>
   ({ id, facet: id.slice(2).split('/')[0] as EvidenceConcept['facet'], label: { en: id }, aliases: [], broader: [], status: 'active', replaced_by: null, ...over })
 
+// @spec SMT-LEDGER-006
 test('真实仓库通过结构闸', () => {
   assert.deepEqual(checkRepo(REPO_ROOT), [])
 })
 
+// @spec SMT-TAG-002
 test('词表：id 重复、broader 指向不存在、成环、深度 > 3、deprecated 缺 replaced_by、design 与引擎常量不同', () => {
   const dup = checkConcepts([concept('c:outcome/a'), concept('c:outcome/a')])
   assert.ok(dup.some((p) => p.what === 'duplicate concept id'))
@@ -37,6 +39,7 @@ test('词表：id 重复、broader 指向不存在、成环、深度 > 3、depre
   assert.equal(checkFacets({ facets: { design: { values: ['rct'] } } }).length, 1)
 })
 
+// @spec SMT-LEDGER-005
 test('断言：by.id 形状；模型断言要 model_version', () => {
   const base = { id: 'a_0123456789abcdef0123', at: '', work_id: 'doi:10.1/x', kind: 'tag', op: 'add', subject: 'tag:x', payload: { kind: 'tag', tag: 'x' }, note: null, source: {}, supersedes: null } as const
   assert.deepEqual(checkAnnotation({ ...base, by: { kind: 'person', id: 'gh:12', tier: 'contributor' } }, 'f:1'), [])
@@ -47,6 +50,7 @@ test('断言：by.id 形状；模型断言要 model_version', () => {
   assert.equal(checkAnnotation({ ...base, id: 'nope', by: { kind: 'person', id: 'gh:12', tier: 'contributor' } }, 'f:1').length, 1)
 })
 
+// @spec SMT-EXPORT-004, SMT-PRIVACY-001
 test('数据文件：坏 JSONL 行、邮箱、名片带摘要都被抓到；导出分片哈希不对被抓到', () => {
   const root = makeTempRepo()
   mkdirSync(join(root, 'data', 'assertions', '2026'), { recursive: true })
@@ -71,6 +75,7 @@ test('数据文件：坏 JSONL 行、邮箱、名片带摘要都被抓到；导�
   assert.ok(bad.some((p) => p.what === 'contract_mismatch'))
 })
 
+// @spec SMT-TAG-002
 test('词表：研究框架要的两条——上位不跨分面、一个写法只指向一个概念（不分分面）', () => {
   const c = (id: string, en: string, broader: string[] = [], aliases: string[] = []): EvidenceConcept => ({ id, facet: id.split(':')[1]!.split('/')[0] as EvidenceConcept['facet'], label: { en }, aliases, broader, status: 'active' })
   const problems = checkConcepts([c('c:outcome/x', 'X'), c('c:intervention/y', 'Y', ['c:outcome/x']), c('c:population/anxiety', 'Anxiety'), c('c:outcome/anxiety', 'Anxiety')])

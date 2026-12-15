@@ -31,6 +31,7 @@ const raw = (c: EvidenceWorkCard) => ({
   topics: [{ id: 'https://openalex.org/T10537', display_name: 'Attention Deficit Hyperactivity Disorder' }], keywords: c.keywords.map((k) => ({ display_name: k })),
 })
 
+// @spec SMT-TAG-001
 test('① 受控词表：仓里的词表没有问题；键没归一、显示名对不上、一个写法指向两个标签都报', () => {
   assert.deepEqual(checkTagVocabulary(loadVocab().tags), [])
   assert.ok(Object.keys(loadVocab().tags.tags).length >= 50)
@@ -55,6 +56,7 @@ test('① 受控词表：仓里的词表没有问题；键没归一、显示名�
   assert.notEqual(taggerVersion([...e, { tag: 'C', aliases: [] }], base), v)
 })
 
+// @spec SMT-TAG-003
 test('② 按年份取名片：从今年往回、每年一页，凑够为止；某一年重试后成功；一直不成就交回已取到的并说没取完；不无限翻', async () => {
   const byYear: Record<string, unknown[]> = { 2026: [raw(paper(1)), raw(paper(2))], 2025: [raw(paper(3)), raw(paper(2))], 2024: [raw(paper(4)), {}], 2023: [raw(paper(5))] }
   const calls: string[] = []
@@ -96,6 +98,7 @@ test('② 按年份取名片：从今年往回、每年一页，凑够为止；�
   assert.ok(denied.every((d) => typeof d.detail === 'string' && d.detail.startsWith('denied') && d.detail.length === 200 && !JSON.stringify(d).includes('http')))
 })
 
+// @spec SMT-TAG-004
 test('③ 取名片 → 出包 → 可复现检查 → 入库 → 导出：重跑不变；篇数门槛；包被动过、被冒用、少一篇都能发现；词表一改旧包换掉', async () => {
   const root = makeTempRepo()
   const cards = [paper(1), paper(2, { title: 'A randomised controlled trial of atomoxetine', keywords: [], mesh: ['Adult'] }), paper(3, { title: 'Untaggable title', keywords: [], mesh: [], topics: [] }),
@@ -239,6 +242,7 @@ const model = (id: string, version: string, work: string, tag: string, at: strin
   by: { kind: 'model', id, tier: 'model', model_version: version }, payload: { kind: 'tag', tag }, source: { form }, note, supersedes: null,
 })
 
+// @spec SMT-IMPORT-003
 test('④ 当前生效的模型建议：贡献包取最新版本那一组；样本逐键累积；别名并到同一篇；黑名单；旁路文件的改动与对账', () => {
   const rows = [
     model('pack', '1', 'doi:10.1/a', 'ADHD', '2026-11-01T00:00:00.000Z', IMPORT_FORM, 'import:p.json;confidence=0.9;answer=aaaaaaaaaaaa'),
@@ -274,6 +278,7 @@ test('④ 当前生效的模型建议：贡献包取最新版本那一组；样�
   assert.deepEqual(buildSuggestions([...rows].reverse(), { blocklist: ['blocked'], canon }).index, files.index)
 })
 
+// @spec SMT-NEIGHBOR-005
 test('④b 旁路文件的检查：缺索引、片被改、多出文件、与账本对不上，都报', async () => {
   const root = makeTempRepo()
   await runHarvest({ root, openalex: fakeOpenAlex('found', [paper(1), paper(2)]), perTopic: 10, now: () => new Date(AT), log: () => {} })
@@ -300,6 +305,7 @@ test('④b 旁路文件的检查：缺索引、片被改、多出文件、与账
   rmSync(root, { recursive: true, force: true })
 })
 
+// @spec SMT-IMPORT-002
 test('④c 同一个模型的两个包回答同一篇（一个用 DOI、一个用别名）⇒ 后一个包整包拒绝，什么都不写', async () => {
   const root = makeTempRepo()
   await runHarvest({ root, openalex: fakeOpenAlex('found', [paper(1)]), perTopic: 10, now: () => new Date(AT), log: () => {} })
@@ -314,6 +320,7 @@ test('④c 同一个模型的两个包回答同一篇（一个用 DOI、一个�
   rmSync(root, { recursive: true, force: true })
 })
 
+// @spec SMT-QUALITY-002
 test('⑤ 社区裁决对标准答案：成立的标签当预测、研究设计取裁决值；还没有裁决的作品不算「社区说没有」', () => {
   const tag = (key: string, state: 'present' | 'absent' | 'disputed') => ({ tag_key: key, label: key, state, decided_by: 'contributor', support: {}, last_changed: AT, request_id: null }) as unknown as EvidenceCommunityWork['tags'][number]
   const work = (id: string, aliases: string[], tags: EvidenceCommunityWork['tags'], design: [string, string] | null): EvidenceCommunityWork => ({
@@ -343,6 +350,7 @@ test('⑤ 社区裁决对标准答案：成立的标签当预测、研究设计�
   assert.deepEqual([none.works, none.tags.micro.precision, none.tags.coverage, none.design.agreement], [0, null, null, null])
 })
 
+// @spec SMT-QUALITY-003
 test('⑤b 模型建议对社区投票：只比裁决过的（作品, 标签）；漏给只在模型有建议的作品上算；未决与争议只计数；没有裁决时如实为空', () => {
   const tag = (key: string, state: 'present' | 'absent' | 'disputed', label = key) => ({ tag_key: key, label, state, decided_by: 'contributor', support: {}, last_changed: AT, request_id: null }) as unknown as EvidenceCommunityWork['tags'][number]
   const work = (id: string, aliases: string[], tags: EvidenceCommunityWork['tags']): EvidenceCommunityWork => ({ work_id: id, aliases, card: null, tags, pending: [], rows: [], unsure: 0, updated_at: AT, facets: {} })
@@ -380,6 +388,7 @@ test('⑤b 模型建议对社区投票：只比裁决过的（作品, 标签）�
   assert.deepEqual([none.works, none.models.length, none.models.find((m) => m.id === 'tagger')!.agreement.precision, none.models.find((m) => m.id === 'tagger')!.agreement.pairs.undecided], [0, 3, null, 6])
 })
 
+// @spec SMT-QUALITY-004
 test('⑥ 模型参考标注：与标准答案分开存、分开评；人与模型互不混入；输出写明不是人标、不是准确率（中英文都是）', async () => {
   const root = makeTempRepo()
   await runHarvest({ root, openalex: fakeOpenAlex('found', [paper(1), paper(2, { title: 'A trial of atomoxetine in adults', keywords: [], mesh: ['Adult'] })]), perTopic: 10, now: () => new Date(AT), log: () => {} })

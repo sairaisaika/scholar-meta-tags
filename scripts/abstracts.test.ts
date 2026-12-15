@@ -13,6 +13,7 @@ import { loadCandidates } from './lib/candidates.js'
 import { makeTempRepo } from './lib/test-fixtures.js'
 import { REPO_ROOT, loadVocab } from './lib/store.js'
 
+// @spec SMT-ABSTRACT-002
 test('摘要倒排索引按位置还原；抽查样本对同一批输入可复现、只抽有摘要的', () => {
   assert.equal(abstractFromInverted({ trial: [1], A: [0], randomised: [2], trial2: [] }), 'A trial randomised')
   assert.equal(abstractFromInverted(null), '')
@@ -23,6 +24,7 @@ test('摘要倒排索引按位置还原；抽查样本对同一批输入可复�
   assert.ok(a.every((x) => x.abstract.length >= 100))
 })
 
+// @spec SMT-ABSTRACT-003
 test('角色回答 → 包：只收词表清单里的名字，对照写成「vs X」，研究对象不接受干预名；空回答与 null 不出条目', () => {
   const vocab = vocabText(loadVocab(REPO_ROOT).concepts)
   assert.equal(vocabNames(vocab).get('Methylphenidate'), 'intervention')
@@ -40,6 +42,7 @@ test('角色回答 → 包：只收词表清单里的名字，对照写成「vs 
   assert.equal(s.role_conflicts, '1/1')
 })
 
+// @spec SMT-ABSTRACT-004
 test('效应量回答 → 候选：数字必须在摘要里原样出现（算出来的不收），形状不对的不收', () => {
   const abs = 'The mean difference was −3.2 (95% CI -5.1 to -1.3; p = .001) among 60 and 60 children; OR 1.8 in 1,204 adults; scores 1.2,3.4.'
   const lit = literalNumbers(abs)
@@ -57,6 +60,7 @@ test('效应量回答 → 候选：数字必须在摘要里原样出现（算出
   assert.deepEqual(mergeByWork([{ work_id: 'b', v: 1 }, { work_id: 'a', v: 1 }], [{ work_id: 'b', v: 2 }]), [{ work_id: 'a', v: 1 }, { work_id: 'b', v: 2 }])
 })
 
+// @spec SMT-ABSTRACT-001
 test('完整一轮（假 OpenAlex）：prepare → 回答 → audit → build；包进 imports/、摘要删掉、回执留下、版本号带提示词哈希', async () => {
   const root = makeTempRepo()
   try {

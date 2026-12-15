@@ -11,6 +11,7 @@ import { card, fakeOpenAlex, makeTempRepo } from './lib/test-fixtures.js'
 import { createOpenAlex } from './lib/openalex.js'
 import { runSample, sampleOf, main } from './sample.js'
 
+// @spec SMT-PRIVACY-003
 test('sampleOf：作品键优先 DOI；摘要置空；主主题一条 + 关键词各一条（≤ 5）；模型断言带 model_version、永不计票的 tier', () => {
   const s = sampleOf({ ...card, keywords: ['a', 'b', 'c', 'd', 'e', 'f'] }, { id: 'openalex:T10537', name: 'ADHD' }, '2026-10-31T00:00:00Z', '2026-10-31')!
   assert.equal(s.snapshot.work_id, 'doi:10.1016/j.jad.2020.01.001')
@@ -25,6 +26,7 @@ test('sampleOf：作品键优先 DOI；摘要置空；主主题一条 + 关键�
   assert.equal(sampleOf({ ...card, doi: null, id: null }, { id: 'x', name: 'x' }, '', ''), null)
 })
 
+// @spec SMT-PRIVACY-004
 test('runSample：写名片与断言、更新 sample.json；重跑不重复、不改时间戳；无网不改文件', async () => {
   const root = makeTempRepo()
   const second = { ...card, id: 'openalex:W2', doi: '10.1000/second', pmid: null, title: 'Second', topics: [], keywords: ['Sleep'] }
@@ -52,6 +54,7 @@ test('runSample：写名片与断言、更新 sample.json；重跑不重复、�
   assert.equal(await main(['--root', root], { OPENALEX_API_KEY: undefined }), 0) // 真 fetch 在容器里出不去 ⇒ 也是退出码 0
 })
 
+// @spec SMT-PRIVACY-002
 test('OpenAlex 封装：列表请求带 select 不带摘要列；非 2xx / 坏正文 ⇒ null；带 key 时只进 Authorization 头', async () => {
   const seen: Array<{ url: string; auth: string | undefined }> = []
   const f: typeof fetch = async (input, init) => {
