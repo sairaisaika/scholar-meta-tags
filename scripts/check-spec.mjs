@@ -112,8 +112,10 @@ function parseFeature(file, prefix) {
       else if (startsWithAny(line, WHEN)) kind = 'when'
       else if (startsWithAny(line, THEN)) kind = 'then'
       else if (startsWithAny(line, AND)) kind = lastKind
-      if (kind === null && !line.startsWith('|') && !line.startsWith('例子') && !line.startsWith('"""')) {
-        problem(`${where}:${i + 1}`, `场景里这一行不是步骤（要以 ${STEP_WORDS} 开头，后面空一格）：${line.slice(0, 40)}`)
+      if (kind === null && !line.startsWith('|') && !line.startsWith('例子')) {
+        problem(`${where}:${i + 1}`, startsWithAny(line, AND)
+          ? `场景的第一步不能是接续词（前面要先有 假如 / 当 / 那么）：${line.slice(0, 40)}`
+          : `场景里这一行不是步骤（要以 ${STEP_WORDS} 开头，后面空一格；不支持说明文字与文档字符串）：${line.slice(0, 40)}`)
       }
       if (kind) { current.steps.push({ kind, text: line }); lastKind = kind }
     }
@@ -125,13 +127,18 @@ function parseFeature(file, prefix) {
 }
 
 /**
- * 测试文件里的标记：一行注释 `// @spec A, B`（`#`、`*` 开头的注释也行），只认本仓前缀的编号。
- * kind 是 test 时，标记下面最近的一行代码必须是测试（it / test / describe / check）；是 `.todo(`、`.skip(`、`xit(` 之类就算没在跑。
+ * 测试文件里的标记：一行注释 `// @spec A, B`（`#`、`*` 开头的注释也行）。编号要是本仓前缀的，别的前缀算写错；
+ * 注释行里出现了 @spec 字样（不分大小写）却不是这个写法，也算写错——宁可报，不悄悄忽略。
+ * kind 是 test 时，标记下面最近的一行代码必须是测试（it / test / describe / check），中间只能隔注释与空行，
+ * 而且隔着的注释里不能有被注释掉的测试；那个测试是 `.todo(`、`.skip(`、`xit(`，或同一行的选项里写了 skip / todo，就算没在跑。
  * kind 是 gate（闸脚本）时不看下面是什么：整个脚本就是那道检查。
+ * 看不出来的：外层 describe 被跳过、标记写在多行字符串或整段块注释里、测试是循环生成的——见 spec/README.md 的「不查」。
  */
 function readMarkers(file, prefix, kind) {
   const one = `${prefix}-[A-Z]+-\\d{3}`
   const marker = /^\s*(?:\/\/+|#+|\/\*+|\*)\s*@spec\b(.*)$/
+  const lookalike = /^\s*(?:\/\/+|#+|\/\*+|\*).*@spec/i
+  const deadTest = /^(?:\/\/+|\/\*+|\*)\s*(?:await\s+)?(?:it|test|describe|check|fit|fdescribe|xit|xtest|xdescribe)\s*[.(]/
   const list = new RegExp(`^\\s+(${one}(?:\\s*[,，]\\s*${one})*)\\s*(?:\\*\\/)?\\s*$`)
   const comment = (t) => t === '' || t.startsWith('//') || t.startsWith('#') || t.startsWith('*') || t.startsWith('/*')
   const where = rel(file)
@@ -139,15 +146,22 @@ function readMarkers(file, prefix, kind) {
   const out = []
   lines.forEach((raw, i) => {
     const m = marker.exec(raw)
-    if (!m) return
     const at = `${where}:${i + 1}`
+    if (!m) {
+      if (lookalike.test(raw)) problem(at, `标记写得不对（标记词是小写的 @spec，紧跟在注释符后面）：${raw.trim().slice(0, 60)}`)
+      return
+    }
     const ids = list.exec(m[1])
     if (!ids) { problem(at, `标记写得不对（要写成「@spec ${prefix}-<域>-<三位数>」，多个用逗号隔开）：${raw.trim().slice(0, 60)}`); return }
     let idle = false
     if (kind !== 'gate') {
-      const next = lines.slice(i + 1).find((l) => !comment(l.trim()))?.trim() ?? ''
+      const rest = lines.slice(i + 1)
+      const gap = rest.findIndex((l) => !comment(l.trim()))
+      const next = gap === -1 ? '' : rest[gap].trim()
+      const dead = rest.slice(0, gap === -1 ? rest.length : gap).find((l) => deadTest.test(l.trim()))
+      if (dead) { problem(at, `标记下面的测试被注释掉了：${dead.trim().slice(0, 40)}`); return }
       if (!/^(?:await\s+)?(?:it|test|describe|check|fit|fdescribe|xit|xtest|xdescribe)\b/.test(next)) { problem(at, `标记下面不是测试（it / test / describe / check）：${next.slice(0, 40) || '文件到头了'}`); return }
-      idle = /^(?:xit|xtest|xdescribe)\b/.test(next) || /^[\w.]*\.(?:todo|skip)\b/.test(next)
+      idle = /^(?:xit|xtest|xdescribe)\b/.test(next) || /^[\w.]*\.(?:todo|skip)\b/.test(next) || /[{,]\s*(?:skip|todo)\s*:\s*(?!\s|false\b)/.test(next)
     }
     for (const id of ids[1].split(/\s*[,，]\s*/)) out.push({ id, file: where, line: i + 1, todo: idle })
   })
@@ -198,6 +212,7 @@ if (cfg) {
     if (seen.has(s.id)) problem(`${s.file}:${s.line}`, `编号 ${s.id} 重复（另一处在 ${seen.get(s.id)}）`)
     else seen.set(s.id, `${s.file}:${s.line}`)
   }
+  for (const t of cfg.tests) if (!existsSync(join(root, t.dir))) problem('spec/spec.config.json', `没有这个目录：${t.dir}`)
   const groups = cfg.tests.map((t) => ({ kind: t.kind ?? 'test', files: listFiles(join(root, t.dir), new RegExp(t.match)) }))
   const testFiles = groups.flatMap((g) => g.files)
   const markers = groups.flatMap((g) => g.files.flatMap((f) => readMarkers(f, cfg.prefix, g.kind)))
@@ -206,7 +221,7 @@ if (cfg) {
     const s = known.get(m.id)
     if (!s) { problem(`${m.file}:${m.line}`, `测试引用了不存在的场景 ${m.id}`); continue }
     if (s.status === '计划' && !m.todo) problem(`${m.file}:${m.line}`, `场景 ${m.id} 还标着 @计划，却已经有测试在跑——实现了就把状态改成 @已实现（在跑的测试与状态要在同一次改动里改）`)
-    if (s.status === '已实现' && m.todo) problem(`${m.file}:${m.line}`, `场景 ${m.id} 标着 @已实现，引用它的测试却没在跑（.todo 或 .skip）——要么补上测试，要么把状态改回 @计划`)
+    if (s.status === '已实现' && m.todo) problem(`${m.file}:${m.line}`, `场景 ${m.id} 标着 @已实现，引用它的测试却没在跑（.todo 或 .skip）——把这个测试跑起来或去掉这处标记；一个在跑的都没有，就把状态改回 @计划`)
   }
   for (const s of scenarios) {
     if (s.id && s.status === '已实现' && !markers.some((m) => m.id === s.id && !m.todo)) problem(`${s.file}:${s.line}`, `场景 ${s.id}「${s.title}」标着 @已实现，但没有任何在跑的测试用 @spec 引用它`)
