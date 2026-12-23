@@ -69,7 +69,7 @@
 
 | 编号 | 场景 | 状态 | 测试 |
 |---|---|---|---|
-| SMT-NEIGHBOR-001 | 旁路文件里的邻居，就是引擎直接算出来的结果 | 已实现 | `scripts/neighbors.test.ts` |
+| SMT-NEIGHBOR-001 | 旁路文件里的邻居，就是引擎直接算出来的结果 | 已实现 | `scripts/neighbors.test.ts` ×2 |
 | SMT-NEIGHBOR-002 | 旁路文件被改、多一片、缺索引、有坏行，都报 | 已实现 | `scripts/neighbors.test.ts` |
 | SMT-NEIGHBOR-003 | 名片上外部索引的词按角色限定使用 | 已实现 | `scripts/neighbors.test.ts` |
 | SMT-NEIGHBOR-004 | 读过摘要的模型给了答案，就以它的为准 | 已实现 | `scripts/neighbors.test.ts` |
@@ -114,7 +114,7 @@
 | SMT-SITE-015 | 一部分作品数据取回来的不是数据，或篇数与清单对不上时，同样说明数据不全 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-016 | 加载中查过一篇之后改了输入或离开了首页，加载完不替标注者接着查 | 已实现 | `site/test/e2e.mjs` ×2 |
 | SMT-SITE-017 | 不知道一篇作品已有哪些结果行时，不让提交新抄的结果行 | 已实现 | `site/test/e2e.mjs` ×3 |
-| SMT-SITE-010 | 研究框架页写明：圈研究，不合并任何数字 | 已实现 | `site/test/e2e.mjs` ×3 |
+| SMT-SITE-010 | 研究框架页写明：圈研究，不把数字合起来 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-011 | 还没有发布导出时，页面是空书架，不报错 | 已实现 | `site/test/e2e.mjs` ×2 |
 
 ## 规格追溯闸（`spec/spec.feature`）

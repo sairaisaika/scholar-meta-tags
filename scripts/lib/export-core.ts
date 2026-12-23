@@ -8,7 +8,7 @@
  * 除 `generated_at` 与 `source_commit` 外全部由数据决定：同一批断言重放出同一批字节（replay 据此比对）。
  */
 import {
-  EVIDENCE_CONTRACT_VERSION, alignStudyFrames, buildSynthesisTable, communityStateToWorkTagState, createCommunityPorts, reconcileRows, resolveAnnotations, resolveConcepts,
+  EVIDENCE_CONTRACT_VERSION, alignStudyFramePool, buildSynthesisTable, communityStateToWorkTagState, createCommunityPorts, reconcileRows, resolveAnnotations, resolveConcepts,
   FRAME_DESIGN_TAGS, FRAME_PRIMARY_HINTS, normalizeTag, studyFrameFromCommunity, summarizeFrames,
 } from 'scholar-meta'
 import type {
@@ -54,7 +54,7 @@ export interface ExportFiles {
 }
 
 /**
- * 一篇作品的研究框架与同议题邻居（引擎 `alignStudyFrames` 算的）。只圈研究、不合并数字。
+ * 一篇作品的研究框架与同议题邻居（引擎 `alignStudyFramePool` 算的，与逐篇调 `alignStudyFrames` 逐字相同）。只圈研究、不合并数字。
  * 参与分组的标签：社区裁决成立的 + 当前生效的模型建议 + 名片上外部索引的关键词与 MeSH 词（后两种页面同样标明不计票）。
  *
  * 旁路文件用紧凑编码（不改语义，标注页用 site/src/neighbors.ts 的 `inflateNeighborRow` 还原成引擎的 `EvidenceFrameNeighborhood`）：
@@ -203,8 +203,13 @@ export function buildNeighbors(works: readonly EvidenceCommunityWork[], suggesti
   let withTwo = 0
   let withCore = 0
   const queued = new Set<string>()
-  for (const seed of [...frames].sort((a, b) => (a.work_id < b.work_id ? -1 : 1))) {
-    const nb = alignStudyFrames(seed, frames, concepts, { limit: NEIGHBOR_LIMIT })
+  // 整池对齐一次（引擎 0.6.15 起）：结果与对每一篇调 `alignStudyFrames` 逐字相同，只是快。种子按作品键排好再交进去，返回的先后与交进去的相同。
+  const sorted = [...frames].sort((a, b) => (a.work_id < b.work_id ? -1 : 1))
+  const pooled = alignStudyFramePool(sorted, concepts, { limit: NEIGHBOR_LIMIT })
+  // 作品键重复时整池入口会先去重，行数就对不上：宁可让导出失败，也不悄悄少写一行（调用方 buildExport 交进来的作品键本来就不重复）
+  if (pooled.length !== sorted.length || pooled.some((nb, i) => nb.seed !== sorted[i])) throw new Error(`neighbors: ${sorted.length} frames in, ${pooled.length} neighborhoods out (duplicate work ids?)`)
+  for (const nb of pooled) {
+    const seed = nb.seed
     if ((['subject', 'intervention', 'comparison', 'outcome'] as const).filter((s) => seed.slots[s].length > 0).length >= 2) withTwo++
     if (nb.counts.core > 0) withCore++
     // 只数被别的论文的同议题点名的（每篇原始研究都会把自己列进自己的队列，那一条没有信息量）

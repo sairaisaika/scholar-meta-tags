@@ -62,6 +62,33 @@ test('⑦ 同议题旁路文件：写出再还原 ＝ 引擎直接算的结果�
   assert.deepEqual([...again.shards.entries()].map(([p, r]) => [p, serializeNeighbors(r)]), [...files.shards.entries()].map(([p, r]) => [p, serializeNeighbors(r)]))
 })
 
+// @spec SMT-NEIGHBOR-001
+test('⑦c 三十篇的池（够数，「人人都有」的概念会被拿掉、整池入口会跳过不可能进圈的对）：每一行仍 ＝ 逐篇直接算的结果', () => {
+  // 每个概念的占比要压在两成以下，否则连它也算「人人都有」，一个邻居都剩不下：干预、结局各配七个
+  const interventions = ['Methylphenidate', 'Amphetamine', 'Atomoxetine', 'Guanfacine', 'Neurofeedback', 'Exercise', 'Parent training']
+  const outcomes = ['ADHD symptoms', 'Executive function', 'Sleep', 'Anxiety', 'Quality of life', 'Academic performance', 'Adverse events']
+  const slug = (x: string) => x.toLowerCase().replace(/ /g, '-')
+  const POOL_CONCEPTS: EvidenceConcept[] = [concept('c:population/children', 'Children', '儿童'), ...interventions.map((x) => concept(`c:intervention/${slug(x)}`, x, x)), ...outcomes.map((x) => concept(`c:outcome/${slug(x)}`, x, x))]
+  // 「Children」每篇都有（人人都有）；干预与结局按编号轮换，每隔几篇缺一组，留出不是邻居的对
+  const pool = Array.from({ length: 30 }, (_, i) => work(`doi:p${String(i).padStart(2, '0')}`, i % 11 === 0 ? `Review ${i}` : `Trial ${i}`,
+    ['Children', ...(i % 5 === 4 ? [] : [interventions[i % 7]!]), ...(i % 4 === 3 ? [] : [outcomes[(i * 3) % 7]!])], i % 11 === 0 ? 'review' : 'article', i % 11 === 0 ? null : i % 2 === 0 ? 'rct' : null))
+  const none: SuggestionFiles = { ...SUGGESTIONS, shards: new Map() }
+  const rows = [...buildNeighbors(pool, none, POOL_CONCEPTS).shards.values()].flat()
+  assert.equal(rows.length, 30)
+  const frames = pool.map((w) => studyFrameFromCommunity(w, POOL_CONCEPTS, { suggestions: [] }))
+  let neighbours = 0
+  let notNeighbours = 0
+  for (const row of rows) {
+    const direct = alignStudyFrames(frames.find((f) => f.work_id === row.work_id)!, frames, POOL_CONCEPTS, { limit: NEIGHBOR_LIMIT })
+    const expected = { ...direct, neighbors: direct.neighbors.map((x) => ({ ...x, shared_topics: [], shared_tags: [], slots: x.slots.map((s) => ({ ...s, seed: [], other: [] })) })) }
+    assert.deepEqual(inflateNeighborRow(JSON.parse(JSON.stringify(row)), POOL_CONCEPTS), expected, row.work_id)
+    neighbours += direct.neighbors.length
+    notNeighbours += 29 - direct.neighbors.length
+  }
+  // 池子不能太稀也不能太满，否则这条测试什么也没验
+  assert.ok(neighbours > 30 && notNeighbours > 30, `邻居 ${neighbours} 对，不是邻居 ${notNeighbours} 对`)
+})
+
 // @spec SMT-NEIGHBOR-002
 test('⑦b 同议题旁路文件的检查：改了一片、多一片、缺索引、坏行、同一篇出现两次，都报', () => {
   const dir = mkdtempSync(join(tmpdir(), 'smt-neighbors-'))

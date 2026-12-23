@@ -155,7 +155,7 @@ await page.fill('input[placeholder="比如：Methods 第 2 段 · Table 1 · p. 
 await sleep(150)
 t = await text()
 // @spec SMT-SITE-002
-check('work: preview says pending first', t.includes('你这条先是「待定」') && t.includes('现在能画到'))
+check('work: preview says pending first', t.includes('你这条先是「待定」') && t.includes('现在能画的最好的图'))
 check('work: form has no issues', t.includes('没有问题'), t.match(/表单检查[\s\S]{0,200}/)?.[0]?.replace(/\n/g, ' | '))
 const payload = JSON.parse(await page.locator('textarea.json').inputValue())
 check('work: payload shape', payload.form === 'annotate/1' && payload.work_id === 'doi:10.1000/xyz123' && payload.items.length === 3 && payload.items.some((i) => i.kind === 'row' && i.payload.context.row_id === 'o1' && i.payload.direction === 'favours'), JSON.stringify(payload.items.map((i) => `${i.kind}/${i.op}/${i.subject}`)))
@@ -274,7 +274,7 @@ await shot('07-work-fixture.png')
 await page.goto(`${url.fixture}/#/t/adhd`)
 await sleep(300)
 t = await text()
-check('tag page', t.includes('标签「ADHD」') && t.includes('3 篇作品') && t.includes('现在能画到') && t.includes('frame'), t.match(/这批作品能画到哪一级[\s\S]{0,300}/)?.[0]?.replace(/\n/g, ' | '))
+check('tag page', t.includes('标签「ADHD」') && t.includes('3 篇作品') && t.includes('现在能画的最好的图') && t.includes('frame'), t.match(/这批作品能画到哪一级[\s\S]{0,300}/)?.[0]?.replace(/\n/g, ' | '))
 await shot('08-tag.png')
 
 // 真实导出（本仓账本经 pnpm export 出来的那一份）：旁路文件里的第一篇，作品页上要看得到它的模型建议
@@ -341,7 +341,7 @@ await shot('08-tag.png')
       // @spec SMT-SITE-010
       check('frames: core neighbours are listed with per-group explanation and link to their pages', ft.includes('核心') && (!core.t || ft.includes(core.t.slice(0, 30))) && (await page.locator(`.frames a[href="#/w/${encodeURIComponent(core.w)}"]`).count()) > 0, core.w)
       // @spec SMT-SITE-010
-      check('frames: page says grouping never pools numbers', ft.includes('不合并任何数字'))
+      check('frames: page says grouping never pools numbers', ft.includes('不把数字合起来'))
       // 按组投票：按导出里已知的标签挑芯片——打标签器建议的（账本里有）给认可 / 不认可 / 不确定；只来自名片关键词的给「认可并提出」
       const countOf = async () => Number(((await page.locator('h3 small').allInnerTexts()).join(' ').match(/(\d+)\s*(条断言|assertions)/) ?? [])[1] ?? 0)
       const ledgerKeys = ledgerKeysOf(withCore.work_id)
