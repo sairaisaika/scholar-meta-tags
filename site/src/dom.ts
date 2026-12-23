@@ -69,8 +69,6 @@ export function radios(name: string, options: ReadonlyArray<{ value: string; lab
   }))
 }
 
-export function clear(el: Element): void { el.replaceChildren() }
-
 /** 换掉全部子节点（跳过 null / false） */
 export function set(el: Element, children: readonly Child[]): void {
   el.replaceChildren()

@@ -100,11 +100,15 @@ data/works/<hh>.jsonl               论文名片（摘要永远是空的）
 data/model-candidates/*.json        候选数字（模型从摘要读出、未经核对）
 data/gold/*.jsonl                   维护者标的标准答案（见 data/gold/README.md）
 data/model-reference/*.jsonl        模型参考标注——不是人标的（见 data/model-reference/README.md）
+data/actors.jsonl                   账号的数字 id 对应最近一次见到的登录名（最新一行生效）
+data/sample.json                    打样书架：sample 工作流生成的种子主题与各主题下的论文
+data/REDACTIONS.md                  抹名记录：按日期记条数，不记登录名
 imports/*.json                      模型的建议包（见 imports/README.md）
 prompts/                            读摘要的模型用的提示词
 vocab/                              词表：分面、概念（上下位）、标签与别名、编辑的绑定
 config/                             规则参数、角色、黑名单、冷启动种子
 scripts/                            intake · import · tag · abstracts · export · evaluate · sample · replay · check · redact
+spec/                               行为场景（先写场景、再写测试、再写实现；见 spec/README.md）
 site/                               标注页（浏览器里直接用引擎）；site/test 是它的浏览器测试
 .github/workflows/                  intake · import · tag · export · sample · replay · check
 ```

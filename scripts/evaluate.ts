@@ -10,19 +10,15 @@
  * 这些数只说明「与这份标准答案有多一致」；标准答案由谁标、够不够有代表性，写在 `data/gold/README.md`。
  * 用法：`pnpm evaluate [--root <dir>] [--lang zh|en]`
  */
-import { pathToFileURL } from 'node:url'
 import { presentLabelAgreement, presentTagQuality } from 'scholar-meta'
 import { REPO_ROOT, loadAssertions, loadBlocklist, loadConfig, loadGold, loadReference, loadVocab, loadWorks, policyOf } from './lib/store.js'
 import { buildExport } from './lib/export-core.js'
 import { evaluateModels, evaluateQuality } from './lib/quality-core.js'
 import type { QualityReport } from './lib/quality-core.js'
-import { argValue } from './export.js'
-
-export { evaluateModels, evaluateQuality }
+import { argValue, runMain } from './lib/cli.js'
 
 /** 「模型建议对社区投票」一节：一个比例的分母（认可率是认可 + 否决，召回率是认可 + 漏给）少于这个数时不印这个比例。`quality.json` 里照样有算出来的数 */
 export const COMMUNITY_MIN_PAIRS = 20
-export type { QualityReport }
 
 /** 与导出写进 `quality.json` 的是同一份：裁决结果取自同一次 `buildExport` */
 export function qualityOf(root: string = REPO_ROOT): QualityReport {
@@ -120,6 +116,4 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   return 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().then((code) => { process.exitCode = code }, (e) => { console.error(e); process.exitCode = 1 })
-}
+runMain(import.meta.url, main)

@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 75 个：已实现 75，计划 0。
+场景 83 个：已实现 83，计划 0。
 
 ## 读摘要：让模型判角色、找数字（`spec/abstract.feature`）
 
@@ -27,6 +27,19 @@
 | SMT-EXPORT-007 | 编辑审核并判过独立性的五行同格数字，导出的合成表里这一格可以汇总 | 已实现 | `scripts/synthesis.test.ts` |
 | SMT-EXPORT-008 | 少一行、有一行没审核、或有一篇没判独立性，这一格都不可以汇总 | 已实现 | `scripts/synthesis.test.ts` ×2 |
 | SMT-EXPORT-006 | 任何人拿账本重算一遍，都能得到与已发布导出相同的内容 | 已实现 | `scripts/replay.test.ts` |
+
+## 仓库洁净：东西找得到、没有没人用的、说法只有一个（`spec/hygiene.feature`）
+
+| 编号 | 场景 | 状态 | 测试 |
+|---|---|---|---|
+| SMT-HYGIENE-001 | 根目录不堆文件 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-002 | 目录表说全了 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-003 | 没有占位文件 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-004 | 页面的每条文案都在用 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-005 | 没有只给测试用的导出 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-006 | Node 版本只有一个说法 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-007 | 规矩文件里没有指向仓库外面的相对链接 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-008 | 文档不断链 | 已实现 | `scripts/repo-hygiene.test.ts` |
 
 ## 贡献包：模型的标签成批入库（`spec/import.feature`）
 
@@ -107,7 +120,7 @@
 | SMT-SITE-006 | 复录时原值缺省不显示；看没看过原值都如实记下 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-007 | 候选数字缺省不显示；比对时只说一致，或只指出哪几项不同 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-008 | 候选森林图每项研究一行，没有汇总菱形 | 已实现 | `site/test/e2e.mjs` ×2 |
-| SMT-SITE-009 | 旁路文件没取到时，页面说「没取到」，不说「没有」 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-009 | 旁路文件没取到时，页面说「没取到」，不说「没有」 | 已实现 | `scripts/side-file.test.ts` ×2、`site/test/e2e.mjs` ×2 |
 | SMT-SITE-012 | 一部分作品数据没取到时，页面说明数据不全，并指出是哪一部分 | 已实现 | `site/test/e2e.mjs` ×7 |
 | SMT-SITE-013 | 数据还在加载时查一篇作品，页面说「加载中」，加载完自己给出结论 | 已实现 | `site/test/e2e.mjs` ×2 |
 | SMT-SITE-014 | 请求一直没有回应时，过了时限页面说「没取到」，并可以重试 | 已实现 | `scripts/site-fetch.test.ts` ×2、`site/test/e2e.mjs` ×3 |

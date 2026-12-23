@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import type { EvidenceConcept } from 'scholar-meta'
 import { REPO_ROOT, listFiles } from './lib/store.js'
 import { card, fakeOpenAlex, makeTempRepo } from './lib/test-fixtures.js'
-import { checkAnnotation, checkConcepts, checkExport, checkFacets, checkRepo, EMAIL } from './check.js'
+import { checkAnnotation, checkConcepts, checkExport, checkFacets, checkRepo } from './check.js'
 import { runExport } from './export.js'
 import { runSample } from './sample.js'
 
@@ -64,8 +64,6 @@ test('数据文件：坏 JSONL 行、邮箱、名片带摘要都被抓到；导�
   assert.ok(whats.some((w) => w === 'card.abstract must be null'))
   assert.ok(whats.some((w) => /email/.test(w)))
   assert.ok(problems.every((p) => !p.what.includes('someone@example.org'))) // 不印出完整地址
-  assert.ok(EMAIL.test('a.b+c@d-e.org'))
-  assert.ok(!EMAIL.test('gh:12345'))
 
   const clean = makeTempRepo()
   const { outDir } = runExport({ root: clean, now: new Date(), sourceCommit: null, repository: '', maintainers: [] })

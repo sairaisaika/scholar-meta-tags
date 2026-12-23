@@ -7,14 +7,13 @@
  */
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { normalizeTag } from 'scholar-meta'
 import type { EvidenceAnnotation, EvidenceWorkCard } from 'scholar-meta'
 import { createOpenAlex } from './lib/openalex.js'
 import type { OpenAlex } from './lib/openalex.js'
 import { REPO_ROOT, annotationId, appendAssertions, appendWork, loadAssertions, loadWorks, paths, readJson, writeJson } from './lib/store.js'
 import type { WorkSnapshot } from './lib/store.js'
-import { argValue } from './export.js'
+import { argValue, runMain } from './lib/cli.js'
 
 export interface Seeds { filters?: string; topics: Array<{ id: string; name: string; take: number; recent: number }> }
 export const MAX_KEYWORDS = 5
@@ -116,6 +115,4 @@ export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.P
   return r.offline ? 1 : 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().then((code) => { process.exitCode = code }, (e) => { console.error(e); process.exitCode = 1 })
-}
+runMain(import.meta.url, main)

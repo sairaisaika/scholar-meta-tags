@@ -16,15 +16,15 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { EVIDENCE_CONTRACT_VERSION } from 'scholar-meta'
 import {
   ABSTRACT_KINDS, AUDIT_SEED, AUDIT_SIZE, MIN_ABSTRACT, MODEL_IDS, abstractFromInverted, auditSample, designPackage, effectsFile, mergeByWork, promptVersion,
-  rolesPackage, scoreDesign, scoreEffects, scoreRoles, sha256Hex, vocabText, type AbstractKind, type RunItem, type TagPackage,
+  rolesPackage, scoreDesign, scoreEffects, scoreRoles, vocabText, type AbstractKind, type RunItem, type TagPackage,
 } from './lib/abstract-runs.js'
 import type { CandidateFile } from './lib/candidates.js'
-import { argValue, runExport } from './export.js'
-import { REPO_ROOT, listFiles, loadVocab, loadWorks } from './lib/store.js'
+import { runExport } from './export.js'
+import { REPO_ROOT, listFiles, loadVocab, loadWorks, sha256 } from './lib/store.js'
+import { argValue, runMain } from './lib/cli.js'
 
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as unknown
 const write = (path: string, value: unknown) => writeFileSync(path, `${JSON.stringify(value, null, 1)}\n`, 'utf8')
@@ -125,7 +125,7 @@ export async function prepare(root: string, kind: AbstractKind, opts: { model: s
   const { abstracts, failed, notReturned } = await fetchAbstracts(oa, f)
   const items: RunItem[] = ids.map((w) => {
     const a = abstracts.get(w) ?? ''
-    return { work_id: w, title: works.get(w)?.card?.title ?? '', publication_type: works.get(w)?.card?.publication_type ?? null, abstract: a, abstract_sha256: sha256Hex(a) }
+    return { work_id: w, title: works.get(w)?.card?.title ?? '', publication_type: works.get(w)?.card?.publication_type ?? null, abstract: a, abstract_sha256: sha256(a) }
   })
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 13)
   const dir = assertRunDir(root, opts.out ?? join(root, 'local', 'abstract-runs', `${kind}-${stamp}`))
@@ -266,4 +266,4 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   return 2
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = await main()
+runMain(import.meta.url, main)

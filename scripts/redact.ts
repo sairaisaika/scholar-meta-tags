@@ -5,10 +5,10 @@
  */
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import type { EvidenceAnnotation } from 'scholar-meta'
 import { REPO_ROOT, listFiles, paths, readJsonl, sha256, writeJsonl } from './lib/store.js'
 import type { ActorRow } from './lib/store.js'
+import { runMain } from './lib/cli.js'
 
 export const redactedId = (id: string, salt: string) => `redacted:${sha256(`${id}${salt}`).slice(0, 12)}`
 
@@ -61,6 +61,4 @@ export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.P
   return 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().then((code) => { process.exitCode = code }, (e) => { console.error(e); process.exitCode = 1 })
-}
+runMain(import.meta.url, main)

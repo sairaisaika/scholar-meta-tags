@@ -8,7 +8,6 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { readCommunityExport } from 'scholar-meta'
 import { buildCandidates, loadCandidates, serializeCandidates, type CandidatesExport } from './lib/candidates.js'
 import { buildExport, serializeNeighbors, serializeShard, serializeSuggestions } from './lib/export-core.js'
@@ -17,6 +16,7 @@ import { REPO_ROOT, ledgerOf, loadActors, loadAssertions, loadBlocklist, loadCon
 import type { Ledger } from './lib/store.js'
 import { evaluateQuality } from './lib/quality-core.js'
 import type { QualityReport } from './lib/quality-core.js'
+import { argValue, runMain } from './lib/cli.js'
 
 export interface ExportOptions {
   root?: string
@@ -26,11 +26,6 @@ export interface ExportOptions {
   now?: Date
   sourceCommit?: string | null
   log?: (s: string) => void
-}
-
-export function argValue(argv: readonly string[], name: string): string | undefined {
-  const i = argv.indexOf(name)
-  return i >= 0 ? argv[i + 1] : undefined
 }
 
 function gitHead(root: string): string | null {
@@ -133,6 +128,4 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   return 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().then((code) => { process.exitCode = code }, (e) => { console.error(e); process.exitCode = 1 })
-}
+runMain(import.meta.url, main)

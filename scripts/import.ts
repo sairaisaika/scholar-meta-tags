@@ -18,18 +18,15 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { parseWorkRef, validateTagContribution } from 'scholar-meta'
 import type { EvidenceAnnotation } from 'scholar-meta'
 import { createOpenAlex } from './lib/openalex.js'
 import type { OpenAlex } from './lib/openalex.js'
 import { REPO_ROOT, annotationId, appendAssertions, appendWork, canonical, findWork, listFiles, loadAssertions, loadConfig, loadWorks, sha256 } from './lib/store.js'
 import type { WorkSnapshot } from './lib/store.js'
-import { argValue } from './export.js'
 import { IMPORT_FORM, answerOfNote, workCanon } from './lib/export-core.js'
 import { TAGGER_ID, isOwnPackage } from './tag.js'
-
-export { IMPORT_FORM }
+import { argValue, runMain } from './lib/cli.js'
 
 /** 模型 id 的形状（与结构闸对模型断言的要求一致） */
 export const MODEL_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/
@@ -220,6 +217,4 @@ export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.P
   return r.packages.some((p) => p.refused) ? 1 : 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().then((code) => { process.exitCode = code }, (e) => { console.error(e); process.exitCode = 1 })
-}
+runMain(import.meta.url, main)

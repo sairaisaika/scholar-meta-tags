@@ -7,12 +7,12 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import type { EvidenceAnnotation } from 'scholar-meta'
 import { createGitHub } from './lib/github.js'
 import type { GitHub } from './lib/github.js'
 import { REPO_ROOT, listFiles, loadAssertions, sha256 } from './lib/store.js'
-import { argValue, runExport } from './export.js'
+import { runExport } from './export.js'
+import { argValue, runMain } from './lib/cli.js'
 
 /** 远端单个文件最多读几次、首个间隔多少毫秒（之后线性加长） */
 export const REMOTE_ATTEMPTS = 3
@@ -154,6 +154,4 @@ export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.P
   return 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().then((code) => { process.exitCode = code }, (e) => { console.error(e); process.exitCode = 1 })
-}
+runMain(import.meta.url, main)

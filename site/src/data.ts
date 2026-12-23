@@ -11,6 +11,7 @@ import {
   type CommunityPorts, type EvidenceCommunityExport, type EvidenceCommunityWork, type EvidenceConcept, type EvidenceRecord, type SynthesisContext,
 } from 'scholar-meta'
 import { fetchText } from './fetching.js'
+import { cachedSideFile, shardOf, sideUrl } from './side-file.js'
 
 export interface TagEntry { tag_key: string; label: string; works: Set<string> }
 
@@ -137,24 +138,13 @@ export interface ModelSuggestion { id: string; version: string | null; tags: Arr
 /** `failed` ＝ 没取成（网络、服务器错误、超时）：不是「没有」，页面要如实说，也不记住这次失败 */
 export type SuggestionState = { status: 'ok'; models: ModelSuggestion[] } | { status: 'failed' }
 
-const suggestionCache = new Map<string, Promise<SuggestionState>>()
-
 /**
  * 一篇作品的模型建议：导出的旁路文件 `suggestions/<hh>.jsonl`（hh ＝ sha256(作品键) 前两位十六进制，与作品分片同一种分法）。
  * 只取这一片。没有这个文件（404）⇒ 没有建议；取不成 ⇒ `failed`（下次打开这一篇再取）。同一篇取成之后只取一次。
  */
 export function loadSuggestions(base: string, workId: string): Promise<SuggestionState> {
-  const hit = suggestionCache.get(workId)
-  if (hit) return hit
-  const run = (async (): Promise<SuggestionState> => {
-    if (typeof location !== 'undefined' && location.protocol === 'file:') return { status: 'ok', models: [] }
-    if (typeof crypto === 'undefined' || !crypto.subtle) return { status: 'failed' }
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(workId)))
-    const hh = (digest[0] ?? 0).toString(16).padStart(2, '0')
-    const file = await fetchText(`${base.replace(/\/+$/, '')}/suggestions/${hh}.jsonl`)
-    if (file.kind === 'absent') return { status: 'ok', models: [] }
-    if (file.kind === 'failed') return { status: 'failed' }
-    const rows = parseShard(file.text)
+  return cachedSideFile<SuggestionState & { status: 'ok' }>(`suggestions:${workId}`, async () => sideUrl(base, `suggestions/${await shardOf(workId)}.jsonl`), (text) => {
+    const rows = parseShard(text)
     const row = (Array.isArray(rows) ? rows : []).find((r) => !!r && typeof r === 'object' && (r as { work_id?: unknown }).work_id === workId) as { models?: unknown } | undefined
     const models: ModelSuggestion[] = []
     for (const m of Array.isArray(row?.models) ? (row.models as Array<Record<string, unknown>>) : []) {
@@ -165,11 +155,7 @@ export function loadSuggestions(base: string, workId: string): Promise<Suggestio
       if (tags.length > 0) models.push({ id: m.id, version: typeof m.version === 'string' ? m.version : null, tags })
     }
     return { status: 'ok', models }
-  })().catch((): SuggestionState => ({ status: 'failed' }))
-  suggestionCache.set(workId, run)
-  // 没取成的不留在缓存里
-  void run.then((r) => { if (r.status === 'failed' && suggestionCache.get(workId) === run) suggestionCache.delete(workId) })
-  return run
+  }, { status: 'ok', models: [] })
 }
 
 function index(exp: EvidenceCommunityExport): Loaded {

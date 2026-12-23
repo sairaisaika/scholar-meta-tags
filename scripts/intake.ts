@@ -7,7 +7,6 @@
  */
 import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { parseWorkRef, resolveAnnotations } from 'scholar-meta'
 import type { EvidenceAnnotation } from 'scholar-meta'
 import { createGitHub } from './lib/github.js'
@@ -24,6 +23,7 @@ import {
   REPO_ROOT, appendAssertions, appendWork, findWork, loadActors, loadAssertions, loadBlocklist, loadConfig, loadRoles, loadVocab, loadWorks, monthFile, paths, policyOf, rememberActor,
 } from './lib/store.js'
 import type { WorkSnapshot } from './lib/store.js'
+import { runMain } from './lib/cli.js'
 
 export const LABELS = { annotation: 'annotation', ingested: 'ingested', rejected: 'rejected', held: 'held', deferred: 'deferred', retry: 'retry' } as const
 
@@ -241,6 +241,4 @@ export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.P
   return 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().then((code) => { process.exitCode = code }, (e) => { console.error(e); process.exitCode = 1 })
-}
+runMain(import.meta.url, main)

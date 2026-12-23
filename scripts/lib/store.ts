@@ -115,12 +115,6 @@ function partLimit(root: string): number {
   } catch { return DEFAULT_PART_BYTES }
 }
 
-/** 上一个月的 `<yyyy>/<mm>.jsonl` */
-export const previousMonthFile = (at: string | Date): { year: string; month: string; rel: string } => {
-  const d = typeof at === 'string' ? new Date(at) : new Date(at.getTime())
-  return monthFile(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)))
-}
-
 // ── JSONL ───────────────────────────────────────────────────────────────────────
 
 export interface JsonlLine<T = unknown> { line: number; value: T }
@@ -194,11 +188,9 @@ export function loadAssertions(root: string = REPO_ROOT): { assertions: Evidence
   return { assertions, bad }
 }
 
-/** 当月与上月的断言（入库时查幂等与日上限用） */
+/** 当月与上月的断言（现无生产调用方） */
 export function loadRecentAssertions(now: Date, root: string = REPO_ROOT): EvidenceAnnotation[] {
-  const p = paths(root)
   const out: EvidenceAnnotation[] = []
-  void p
   const prev = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
   for (const file of [...monthParts(prev, root), ...monthParts(now, root)]) {
     for (const row of readJsonl<EvidenceAnnotation>(file).rows) out.push(row.value)

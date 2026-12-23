@@ -172,7 +172,7 @@ export function formIssues(d: Draft, t: Record<string, string>): FormIssue[] {
 }
 
 /** 草稿 → 断言条目 */
-export function buildItems(d: Draft, work: EvidenceCommunityWork | null, rowId: string, t: Record<string, string>): Item[] {
+export function buildItems(d: Draft, rowId: string, t: Record<string, string>): Item[] {
   const items: Item[] = []
   for (const raw of d.newTags) {
     const key = normalizeTag(raw)
@@ -214,7 +214,6 @@ export function buildItems(d: Draft, work: EvidenceCommunityWork | null, rowId: 
       items.push({ kind: 'review', op: 'dispute', subject: `row:${id}`, payload: { kind: 'review', reason: (t.reExtractReason ?? 'differs: {fields}').replace('{fields}', fields), re_extraction, peeked: re.peeked } })
     }
   }
-  void work
   return items
 }
 

@@ -16,7 +16,8 @@ import { buildTagContribution } from 'scholar-meta'
 import type { EvidenceAnnotation } from 'scholar-meta'
 import { checkAppendOnly, checkExport, checkGoldRow, checkNeighbors, checkRepo, findEmail, isRedactionOf, main as checkMain } from './check.js'
 import { redact } from './redact.js'
-import { evaluateModels, main as evaluateMain, qualityOf } from './evaluate.js'
+import { main as evaluateMain, qualityOf } from './evaluate.js'
+import { evaluateModels } from './lib/quality-core.js'
 import { runExport } from './export.js'
 import { main as importMain, runImport } from './import.js'
 import { ROLES_MODEL, answerOfNote, currentModelTags } from './lib/export-core.js'
@@ -165,6 +166,7 @@ test('③c 断言目录里名字不合规的文件被结构闸指出；邮箱扫
   assert.deepEqual(odd, ['11-补.jsonl', '13.jsonl'])
   assert.equal(findEmail('contact a.b+c@d-e.org now'), 'a.b+c@d-e.org')
   assert.equal(findEmail('@ handle @x and a@b'), null)
+  assert.equal(findEmail('gh:12345'), null)
   const t0 = Date.now()
   assert.equal(findEmail('a'.repeat(400_000)), null)
   assert.equal(findEmail(`${'a'.repeat(400_000)}@`), null)

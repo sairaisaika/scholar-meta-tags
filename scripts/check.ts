@@ -16,15 +16,13 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { EVIDENCE_STUDY_DESIGNS, EVIDENCE_TRUST_TIERS, checkConceptHierarchy, normalizeTag, readCommunityExport } from 'scholar-meta'
 import type { EvidenceAnnotation, EvidenceConcept } from 'scholar-meta'
 import { MODEL_ANNOTATOR, REPO_ROOT, listFiles, loadAssertions, loadBlocklist, loadVocab, loadWorks, paths, readJsonl, sha256, workShard } from './lib/store.js'
 import type { GoldRow, ReferenceRow, Vocab, WorkSnapshot } from './lib/store.js'
-import { argValue } from './export.js'
 import { buildCandidates, candidatesHash, loadCandidates } from './lib/candidates.js'
+import { argValue, runMain } from './lib/cli.js'
 
-export const EMAIL = /[\w.+-]+@[\w-]+\.[\w.]+/
 /** 找第一个像邮箱的片段。只在每个 `@` 两侧的有限窗口里匹配，长文件也是线性时间（整段跑正则在长串单词字符上会平方级回溯） */
 export function findEmail(content: string): string | null {
   for (let i = content.indexOf('@'); i >= 0; i = content.indexOf('@', i + 1)) {
@@ -434,6 +432,4 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   return 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().then((code) => { process.exitCode = code }, (e) => { console.error(e); process.exitCode = 1 })
-}
+runMain(import.meta.url, main)

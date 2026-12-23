@@ -7,9 +7,9 @@
  *   · effects：效应量候选 → `data/model-candidates/smt-abstract-effects-…json`（只当候选，永不进结果行）。
  * 摘要只在本地运行目录里待到出包为止；包里只有名字、数字与摘要的 sha256。
  */
-import { createHash } from 'node:crypto'
 import type { EvidenceConcept } from 'scholar-meta'
 import { CANDIDATE_LIMIT, CANDIDATE_METRICS, estimateIssues, type CandidateEstimate, type CandidateFile } from './candidates.js'
+import { sha256 } from './store.js'
 
 export const ABSTRACT_KINDS = ['design', 'roles', 'effects'] as const
 export type AbstractKind = (typeof ABSTRACT_KINDS)[number]
@@ -21,8 +21,7 @@ export const AUDIT_SEED = 7
 
 export interface RunItem { work_id: string; title: string; publication_type: string | null; abstract: string; abstract_sha256: string }
 
-export const sha256Hex = (s: string | Buffer) => createHash('sha256').update(s).digest('hex')
-export const promptVersion = (model: string, prompt: string) => `${model}-p${sha256Hex(prompt).slice(0, 12)}`
+export const promptVersion = (model: string, prompt: string) => `${model}-p${sha256(prompt).slice(0, 12)}`
 
 /** OpenAlex 的摘要倒排索引 → 文字（按位置排回去） */
 export function abstractFromInverted(inv: unknown): string {

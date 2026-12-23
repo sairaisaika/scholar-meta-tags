@@ -18,7 +18,6 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { buildTagContribution, createVocabularyTagger, runTagger } from 'scholar-meta'
 import type { EvidenceTagContribution, EvidenceTaggerInput, VocabularyEntry } from 'scholar-meta'
 import { createOpenAlex } from './lib/openalex.js'
@@ -27,7 +26,7 @@ import { REPO_ROOT, appendWork, canonical, listFiles, loadConfig, loadVocab, loa
 import type { Vocab, WorkSnapshot } from './lib/store.js'
 import { snapshotOf } from './sample.js'
 import type { Seeds } from './sample.js'
-import { argValue } from './export.js'
+import { argValue, runMain } from './lib/cli.js'
 
 export const TAGGER_ID = 'smt-vocabulary'
 /** 「读名片的哪些字段」这条规则的版本：改 `taggerInputOf` 就加一（版本号随之变，旧包不再参与重算） */
@@ -290,6 +289,4 @@ export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.P
   return r.ok ? 0 : 1
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().then((code) => { process.exitCode = code }, (e) => { console.error(e); process.exitCode = 1 })
-}
+runMain(import.meta.url, main)

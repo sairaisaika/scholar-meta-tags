@@ -112,7 +112,7 @@ export function workPage(app: App, key: string): HTMLElement {
   }
 
   function renderSubmit(blocked: boolean) {
-    const items = buildItems(draft, work, rowId, tr)
+    const items = buildItems(draft, rowId, tr)
     if (items.length === 0) { submitBox.replaceChildren(h('h3', {}, [t.submitTitle]), h('p', { class: 'muted' }, [t.submitEmpty])); return }
     const payload = { form: 'annotate/1' as const, work_id: workId, items }
     const summary = summaryOf(items, {
@@ -656,5 +656,3 @@ export function workPage(app: App, key: string): HTMLElement {
   update()
   return page
 }
-
-export type { Item }
