@@ -50,3 +50,24 @@ test('候选文件：坏条目报出来、合法的照收；导出确定（与�
     assert.equal(parseCandidates({ format: 1, works: { 'doi:x': [{ ...ok, model: 'm', value: 0 }] } }).size, 0)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+// @spec SMT-ABSTRACT-006
+test('候选文件：两个模型各一个文件，正着读、反着读，导出的内容与哈希相同', () => {
+  const root = mkdtempSync(join(tmpdir(), 'smt-cand-order-'))
+  try {
+    mkdirSync(join(root, 'data', 'model-candidates'), { recursive: true })
+    const file = (id: string, version: string, items: unknown[]) => JSON.stringify({ format: 1, model: { id, version }, items })
+    // 文件名的先后与模型名的先后故意相反
+    writeFileSync(join(root, 'data', 'model-candidates', 'a.json'), file('model-b', 'v1', [{ work_id: 'doi:a', abstract_sha256: SHA, estimates: [ok] }, { work_id: 'doi:b', abstract_sha256: SHA, estimates: [{ ...ok, value: -2 }] }]))
+    writeFileSync(join(root, 'data', 'model-candidates', 'b.json'), file('model-a', 'v2', [{ work_id: 'doi:a', abstract_sha256: SHA, estimates: [{ ...ok, value: -3 }] }]))
+    const r = loadCandidates(root, new Set(['doi:a', 'doi:b']))
+    assert.deepEqual(r.problems, [])
+    assert.deepEqual(r.files.map((x) => x.model.id), ['model-b', 'model-a'])
+    const forward = buildCandidates(r.files, CONCEPTS)
+    const backward = buildCandidates([...r.files].reverse(), CONCEPTS)
+    assert.deepEqual(forward.counts, { works: 2, estimates: 3 })
+    assert.deepEqual(forward.models.map((m) => m.id), ['model-a', 'model-b'])
+    assert.equal(serializeCandidates(backward), serializeCandidates(forward))
+    assert.equal(candidatesHash(backward), candidatesHash(forward))
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

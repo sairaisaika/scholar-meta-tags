@@ -4,18 +4,28 @@
  */
 import { parseWorkRef, workKeyOf, presentWorkCard, type EvidenceWorkRef, type EvidenceWorkCard } from 'scholar-meta'
 import type { OpenAlexWorkHit } from 'scholar-meta/openalex'
-import { type App, openalex, routeTag, routeWork } from '../app.js'
+import { type App, exportGap, openalex, routeTag, routeWork } from '../app.js'
 import { findWork } from '../data.js'
 import { button, h, input } from '../dom.js'
 import { fmt } from '../i18n.js'
 import { scanPdf } from '../pdf.js'
+
+/**
+ * 导出还在加载时查的那一条：加载完（页面重画时）接着查，不用用户再点一次。
+ * `typed` ＝ 输入框此刻的内容：用户查完又改了输入框，重画时把他改的写回去，不替他接着查先前那一条。
+ * 离开首页就作废（`leaveHome`）。
+ */
+let waitingLookup: { raw: string; typed: string } | null = null
+
+/** 路由离开首页时调：等着接着查的那一条作废，回来时输入框是空的、页面不自己查 */
+export function leaveHome(): void { waitingLookup = null }
 
 export function homePage(app: App): HTMLElement {
   const { t } = app
   const result = h('div', { class: 'panel result', 'aria-live': 'polite' })
   let value = ''
 
-  const box = input('', (v) => { value = v }, { placeholder: t.inputPlaceholder, 'aria-label': t.inputLabel, autocomplete: 'off', spellcheck: 'false', 'data-focus': 'entry' })
+  const box = input('', (v) => { value = v; if (waitingLookup) waitingLookup.typed = v }, { placeholder: t.inputPlaceholder, 'aria-label': t.inputLabel, autocomplete: 'off', spellcheck: 'false', 'data-focus': 'entry' })
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lookup(value) } })
 
   const file = h('input', { type: 'file', accept: 'application/pdf,.pdf', class: 'visually-hidden', id: 'pdf-file' })
@@ -36,6 +46,7 @@ export function homePage(app: App): HTMLElement {
   })
 
   function lookup(raw: string, lead?: HTMLElement) {
+    waitingLookup = null
     const ref = parseWorkRef(raw)
     const out: Node[] = lead ? [lead] : []
     if (!ref) { out.push(h('p', { class: 'warn' }, [t.notRecognised])); result.replaceChildren(...out); return }
@@ -46,7 +57,14 @@ export function homePage(app: App): HTMLElement {
       if (local) {
         out.push(h('p', { class: 'ok' }, [t.foundInExport]), h('p', {}, [h('a', { class: 'btn primary', href: routeWork(key) }, [t.openWork])]))
       } else {
-        out.push(h('p', {}, [t.notInExport]), ...askOpenAlexBlock(app, ref, key))
+        // 导出里找不到，只有导出是全的才能说「还没有」
+        const gap = exportGap(app)
+        if (gap === 'loading') {
+          waitingLookup = { raw, typed: raw }
+          out.push(h('p', { class: 'muted', 'data-lookup': 'loading' }, [t.lookupLoading]))
+        } else if (gap === 'failed') out.push(h('p', { class: 'warn' }, [t.lookupExportFailed]), ...askOpenAlexBlock(app, ref, key))
+        else if (gap === 'partial') out.push(h('p', { class: 'warn' }, [t.lookupPartial]), ...askOpenAlexBlock(app, ref, key))
+        else out.push(h('p', {}, [t.notInExport]), ...askOpenAlexBlock(app, ref, key))
       }
     } else {
       out.push(h('p', {}, [ref.kind === 'url' ? t.urlHint : t.titleHint]), candidatesBlock(app, ref))
@@ -64,6 +82,14 @@ export function homePage(app: App): HTMLElement {
     ]),
     result,
   ])
+
+  if (waitingLookup !== null) {
+    const { raw, typed } = waitingLookup
+    box.value = typed; value = typed
+    // 输入框没动过才接着查；动过就只把他写的放回去，导出到了之后不再等
+    if (typed === raw) lookup(raw)
+    else if (exportGap(app) !== 'loading') waitingLookup = null
+  }
 
   return h('div', { class: 'page home' }, [entry, shelf(app)])
 }
@@ -132,6 +158,7 @@ function shelf(app: App): HTMLElement {
   const { t, exportState } = app
   const body: Node[] = []
   if (exportState.status === 'loading') body.push(h('p', { class: 'muted' }, [t.loading]))
+  else if (exportState.status === 'failed') body.push(h('p', { class: 'warn' }, [t.shelfFailed]))
   else if (exportState.status === 'missing') body.push(h('p', { class: 'muted' }, [t.shelfMissing]))
   else if (exportState.status === 'bad') body.push(h('p', { class: 'warn' }, [fmt(t.shelfBad, { n: exportState.issues })]))
   else {

@@ -58,6 +58,8 @@ const works = [
 const shard = works.map((w) => JSON.stringify(w)).join('\n') + '\n'
 // 只有一篇的分片：整片恰好是一个合法的 JSON 对象（线上多数分片如此），页面要把它当一行读
 const loneWork = work('doi:10.1234/fixture-lone', 'openalex:W3', 'A lone fixture paper in its own shard', 2023, [])
+// 只有这一篇带的标签：这一片没取到时，它的标签页不许说「还没有带这个标签的作品」
+loneWork.tags.push({ tag_key: 'solo', label: 'Solo', state: 'present', decided_by: 'contributor', support: { contributor: { add: 2, remove: 0 } }, last_changed: '2026-10-01T00:00:00Z', request_id: null, quorum: quorum(2, 0) })
 const loneShard = JSON.stringify(loneWork) + '\n'
 const zero = { works: 0, assertions: 0, contributors: 0, accepted: 0, pending: 0, disputed: 0, frames: 0 }
 const roots = {
@@ -180,6 +182,31 @@ t = await text()
 // @spec SMT-SITE-003
 check('locale switch keeps draft', t.includes('Three questions') && t.includes('Insomnia CBT') && t.includes('Your submission starts as'))
 await shot('05-work-en.png')
+// 切换语言后整份草稿都在，不只是标签：要提交的内容逐字相同，单选、数字、结局都还填着，提交按钮没有被禁用
+{
+  const filled = async () => {
+    const boxes = page.locator('details.numbers input[inputmode="decimal"]')
+    const values = []
+    for (let i = 0; i < 5; i++) values.push(await boxes.nth(i).inputValue())
+    return {
+      payload: await page.locator('textarea.json').inputValue(),
+      numbers: values.join(','),
+      outcome: await page.locator('input[data-focus="outcome"]').inputValue(),
+      radios: [await page.isChecked('input#design-rct'), await page.isChecked('input#direction-favours'), await page.isChecked('input#hib-false')].join(','),
+      blocked: await page.locator('.submit button.primary').isDisabled(),
+    }
+  }
+  const expected = { payload: JSON.stringify(payload2, null, 2), numbers: '-0.5,-0.9,-0.1,120,0.01', outcome: 'ISI', radios: 'true,true,true', blocked: false }
+  const english = await filled()
+  // @spec SMT-SITE-003
+  check('locale switch keeps the whole draft: payload identical, numbers, outcome and choices still filled, submit still enabled',
+    JSON.stringify(english) === JSON.stringify(expected), `payloadSame=${english.payload === expected.payload} numbers=${english.numbers} outcome=${english.outcome} radios=${english.radios} blocked=${english.blocked}`)
+  await page.click('.lang button:has-text("中文")'); await sleep(200)
+  await page.click('.lang button:has-text("English")'); await sleep(200)
+  const again = await filled()
+  // @spec SMT-SITE-003
+  check('locale switch back and forth leaves the draft unchanged', JSON.stringify(again) === JSON.stringify(expected), `payloadSame=${again.payload === expected.payload} numbers=${again.numbers}`)
+}
 await page.click('.lang button:has-text("中文")')
 
 // 2 夹具导出
@@ -270,7 +297,11 @@ await shot('08-tag.png')
     const single = manifest.shards.find((sh) => sh.works === 1)
     const exported = manifest.shards.flatMap((sh) => readFileSync(join(real, sh.path), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)))
     const mine = exported.find((w) => w.work_id === first.work_id)
-    if (mine?.card?.title) check('real export: card of that work is loaded', (await text()).includes(mine.card.title.slice(0, 40)), mine.card.title.slice(0, 60))
+    if (mine?.card?.title) {
+      // 名片在另一个分片里，与模型建议各取各的：等到标题出现为止，不靠固定的等待时间（机器忙的时候 400 毫秒不够，这条会偶发失败）
+      await page.waitForFunction((title) => document.body.innerText.includes(title), mine.card.title.slice(0, 40), { timeout: 15000 }).catch(() => {})
+      check('real export: card of that work is loaded', (await text()).includes(mine.card.title.slice(0, 40)), mine.card.title.slice(0, 60))
+    }
     if (single) {
       const lone = JSON.parse(readFileSync(join(real, single.path), 'utf8').split('\n')[0])
       await page.goto(`${realRoot.url}/#/w/${encodeURIComponent(lone.work_id)}`)
@@ -331,6 +362,22 @@ await shot('08-tag.png')
       // @spec SMT-SITE-005
       check('frames: ✗ replaces the endorsement (still one vote) and asks for a reason that blocks submit until written',
         (await countOf()) === before0 + 1 && (await tChip.locator('input.reason').count()) === 1 && (await text()).includes('不认可的理由'))
+      // 提示之外，提交按钮真的被禁用：没写理由禁用、九个字仍禁用、十个字放行、清空后又禁用
+      {
+        const submit = page.locator('.submit button.primary')
+        const reasonBox = tChip.locator('input.reason')
+        const empty = await submit.isDisabled()
+        await reasonBox.fill('123456789'); await sleep(200)
+        const nine = await submit.isDisabled()
+        await reasonBox.fill('1234567890'); await sleep(200)
+        const ten = await submit.isDisabled()
+        const sent = JSON.parse(await page.locator('textarea.json').inputValue()).items.find((i) => i.op === 'dispute')?.payload?.reason
+        await reasonBox.fill(''); await sleep(200)
+        const cleared = await submit.isDisabled()
+        // @spec SMT-SITE-005
+        check('frames: a dispute keeps the submit button disabled until the reason has ten characters',
+          empty === true && nine === true && ten === false && cleared === true && sent === '1234567890', `empty=${empty} nine=${nine} ten=${ten} cleared=${cleared} reason=${sent}`)
+      }
       await tChip.locator('button[data-op="dispute"]').click()
       await sleep(150)
       // @spec SMT-SITE-005
@@ -476,6 +523,248 @@ check('work without suggestions says none', (await page.locator('.ledger-suggest
   await page.setInputFiles('#pdf-file', { name: 'fixture.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf, 'latin1') })
   await page.waitForFunction(() => document.querySelector('input[data-focus="entry"]')?.value?.includes('10.1234'), null, { timeout: 15000 }).catch(() => {})
   check('pdf: the DOI on page one of a local PDF is found by pdfjs and put into the box', (await page.locator('input[data-focus="entry"]').inputValue()) === '10.1234/fixture-a', await page.locator('input[data-focus="entry"]').inputValue())
+}
+
+// 没取到 ≠ 没有：作品分片失败、加载中查找、请求挂住。每段用自己的页面（各自的拦截与假时钟互不影响）；
+// 故意注入的失败会让浏览器报「资源加载失败 / 请求中止」，这些不算脚本错误，只收真正的脚本异常。
+const faultPage = async () => {
+  const p = await ctx.newPage()
+  p.on('pageerror', (e) => consoleErrors.push(`[pageerror] ${e.message}`))
+  return p
+}
+const LONE = 'doi:10.1234/fixture-lone'
+const noticeText = async (p) => ((await p.locator('[data-export-notice]').count()) > 0 ? p.locator('[data-export-notice]').innerText() : '')
+{
+  // ① 一个作品分片回 500
+  const p = await faultPage()
+  await p.route('**/export/v1/works/cd.jsonl', (route) => route.fulfill({ status: 500, body: 'boom' }))
+  await p.goto(`${url.fixture}/#/`)
+  await p.waitForSelector('ul.shelf li')
+  let notice = await noticeText(p)
+  let body = await p.locator('body').innerText()
+  // @spec SMT-SITE-012
+  check('partial export: home says the data is incomplete and names the part that failed; fetched works still show',
+    notice.includes('数据不全') && notice.includes('works/cd.jsonl') && !notice.includes('works/ab.jsonl') && body.includes('A fixture trial') && !body.includes('A lone fixture paper'), notice.replace(/\n/g, ' | ') || '(页面上没有任何提示)')
+  await p.fill('input[data-focus="entry"]', LONE.slice(4))
+  await p.click('button[data-focus="go"]')
+  await sleep(200)
+  let result = await p.locator('.result').innerText()
+  // @spec SMT-SITE-012
+  check('partial export: looking up a work from the failed part is not answered with "not here yet"', !result.includes('本站导出里还没有这篇的名片') && result.includes('数据不全'), result.replace(/\n/g, ' | '))
+  await p.goto(`${url.fixture}/#/w/${encodeURIComponent(LONE)}`)
+  await p.waitForSelector('.status-card')
+  await sleep(200)
+  notice = await noticeText(p)
+  const status = await p.locator('.status-card').innerText()
+  const bib = await p.locator('.card.bib').innerText()
+  // @spec SMT-SITE-012
+  check('partial export: the page of a work from the failed part says it may be in the part that was not fetched, not "nobody has said anything"',
+    notice.includes('works/cd.jsonl') && !status.includes('还没有人说过什么') && status.includes('没取到') && bib.includes('没取到'), `${status.replace(/\n/g, ' | ')} ‖ ${bib.replace(/\n/g, ' | ').slice(0, 160)}`)
+  await p.goto(`${url.fixture}/#/t/solo`)
+  await p.waitForSelector('.page.tag')
+  await sleep(200)
+  const tagText = await p.locator('.page.tag').innerText()
+  // @spec SMT-SITE-012
+  check('partial export: the page of a tag carried only by works in the failed part does not say "no work carries this tag"',
+    !tagText.includes('导出里还没有带这个标签的作品') && tagText.includes('数据不全'), tagText.replace(/\n/g, ' | '))
+  await p.click('.lang button:has-text("English")')
+  await sleep(150)
+  const noticeEn = await noticeText(p)
+  await p.click('.lang button:has-text("中文")')
+  await sleep(150)
+  // @spec SMT-SITE-012
+  check('partial export: the English notice names the part and the reason without full-width brackets',
+    noticeEn.includes('works/cd.jsonl (request failed)') && !/[（）]/.test(noticeEn), noticeEn.replace(/\n/g, ' | '))
+  await p.goto(`${url.fixture}/#/w/${encodeURIComponent(LONE)}`)
+  await p.waitForSelector('.status-card')
+  await p.unroute('**/export/v1/works/cd.jsonl')
+  if ((await p.locator('[data-action="retry-export"]').count()) > 0) await p.click('[data-action="retry-export"]')
+  await p.waitForFunction(() => document.body.innerText.includes('A lone fixture paper'), null, { timeout: 5000 }).catch(() => {})
+  // @spec SMT-SITE-012
+  check('partial export: retry fetches the missing part; the notice goes away and the work shows', (await noticeText(p)) === '' && (await p.locator('.card.bib').innerText()).includes('A lone fixture paper'), await noticeText(p))
+  await p.close()
+}
+{
+  // ①b 清单里列着的分片，服务器回 404：同样是没取到，不是空片
+  const p = await faultPage()
+  await p.route('**/export/v1/works/cd.jsonl', (route) => route.fulfill({ status: 404, body: 'not found' }))
+  await p.goto(`${url.fixture}/#/`)
+  await p.waitForSelector('ul.shelf li')
+  const notice = await noticeText(p)
+  // @spec SMT-SITE-012
+  check('partial export: a shard listed in the manifest but answered with 404 counts as not fetched, and the notice says so',
+    notice.includes('数据不全') && notice.includes('works/cd.jsonl') && notice.includes('清单里有、服务器上没有') && (await p.locator('.shelf-card').innerText()).includes('A fixture trial'), notice.replace(/\n/g, ' | ') || '(页面上没有任何提示)')
+  await p.close()
+}
+{
+  // ①c 分片回 200，但内容不是数据（比如认证门户的网页），或正文被截断
+  const p = await faultPage()
+  await p.route('**/export/v1/works/cd.jsonl', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html>captive portal</html>' }))
+  await p.goto(`${url.fixture}/#/`)
+  await p.waitForSelector('ul.shelf li')
+  let notice = await noticeText(p)
+  // @spec SMT-SITE-015
+  check('garbled shard: a 200 answer that is not data is reported as incomplete data, naming the part and saying the content is wrong',
+    notice.includes('数据不全') && notice.includes('works/cd.jsonl') && notice.includes('内容不对') && !notice.includes('works/ab.jsonl') && (await p.locator('.shelf-card').innerText()).includes('A fixture trial'), notice.replace(/\n/g, ' | ') || '(页面上没有任何提示)')
+  await p.unroute('**/export/v1/works/cd.jsonl')
+  // 截断：第一篇完整，第二篇只剩半行
+  await p.route('**/export/v1/works/ab.jsonl', (route) => route.fulfill({ status: 200, contentType: 'application/x-ndjson', body: shard.slice(0, shard.indexOf('\n') + 40) }))
+  await p.reload()
+  await p.waitForSelector('ul.shelf li')
+  notice = await noticeText(p)
+  let shelfText = await p.locator('.shelf-card').innerText()
+  // @spec SMT-SITE-015
+  check('truncated shard: fewer works than the manifest says is reported; the works that could be read still show',
+    notice.includes('works/ab.jsonl') && notice.includes('内容不对') && !notice.includes('works/cd.jsonl') && shelfText.includes('A fixture trial') && shelfText.includes('A lone fixture paper') && !shelfText.includes('Second fixture trial'), notice.replace(/\n/g, ' | ') || '(页面上没有任何提示)')
+  await p.unroute('**/export/v1/works/ab.jsonl')
+  if ((await p.locator('[data-action="retry-export"]').count()) > 0) await p.click('[data-action="retry-export"]')
+  await p.waitForFunction(() => document.body.innerText.includes('Second fixture trial'), null, { timeout: 5000 }).catch(() => {})
+  // @spec SMT-SITE-015
+  check('garbled shard: after a retry that gets the right content the notice goes away', (await noticeText(p)) === '' && (await p.locator('.shelf-card').innerText()).includes('Second fixture trial'), await noticeText(p))
+  await p.close()
+}
+{
+  // ①d 不知道这篇已有哪些结果行（它在没取到的那一片里）：不让提交新抄的结果行
+  const p = await faultPage()
+  await p.route('**/export/v1/works/cd.jsonl', (route) => route.fulfill({ status: 500, body: 'boom' }))
+  await p.goto(`${url.fixture}/#/w/${encodeURIComponent(LONE)}`)
+  await p.waitForSelector('.status-card')
+  await sleep(200)
+  await p.fill('input[data-focus="newtag"]', 'Row gate tag')
+  await p.keyboard.press('Enter')
+  await sleep(150)
+  const tagOnly = (await p.locator('.submit button.primary').count()) === 1 && !(await p.locator('.submit button.primary').isDisabled())
+  await p.fill('input[data-focus="outcome"]', 'ISI')
+  await p.check('input#direction-favours')
+  await p.fill('input[placeholder="比如：Methods 第 2 段 · Table 1 · p. 3"]:not([required])', 'Table 3')
+  await sleep(150)
+  const issuesText = await p.locator('.card.issues').innerText()
+  // @spec SMT-SITE-017
+  check('row gate: with the work in a part that was not fetched, a new result row is blocked (possible row-number clash) while a tag alone can be submitted',
+    tagOnly && issuesText.includes('撞号') && issuesText.includes('再取一次') && (await p.locator('.submit button.primary').isDisabled()), `tagOnly=${tagOnly} ‖ ${issuesText.replace(/\n/g, ' | ')}`)
+  await p.unroute('**/export/v1/works/cd.jsonl')
+  await p.click('[data-action="retry-export"]')
+  await p.waitForFunction(() => document.querySelector('.card.bib')?.textContent?.includes('A lone fixture paper'), null, { timeout: 5000 }).catch(() => {})
+  await sleep(150)
+  // @spec SMT-SITE-017
+  check('row gate: once the export is complete the row can be submitted', !(await p.locator('.card.issues').innerText()).includes('撞号') && !(await p.locator('.submit button.primary').isDisabled()), (await p.locator('.card.issues').innerText()).replace(/\n/g, ' | '))
+  // 整份导出没取到：提示不说「标注照常可用」
+  await p.route('**/export/v1/manifest.json', (route) => route.fulfill({ status: 500, body: 'boom' }))
+  await p.goto(`${url.fixture}/#/`)
+  await p.reload()
+  await p.waitForSelector('[data-export-notice]', { timeout: 5000 }).catch(() => {})
+  const failedNotice = await noticeText(p)
+  // @spec SMT-SITE-017
+  check('row gate: the "export not fetched" notice does not claim annotating works as usual; it limits the claim to tags and study design',
+    failedNotice.includes('没取到') && !failedNotice.includes('标注照常可用') && failedNotice.includes('加标签'), failedNotice.replace(/\n/g, ' | ') || '(没有提示)')
+  await p.close()
+}
+{
+  // ② 导出还没到就查一篇导出里有的作品
+  const p = await faultPage()
+  let release
+  const gate = new Promise((ok) => { release = ok })
+  await p.route('**/export/v1/manifest.json', async (route) => { await gate; await route.continue() })
+  await p.goto(`${url.fixture}/#/`)
+  await p.waitForSelector('input[data-focus="entry"]')
+  await p.fill('input[data-focus="entry"]', '10.1234/fixture-a')
+  await p.click('button[data-focus="go"]')
+  await sleep(200)
+  const early = await p.locator('.result').innerText()
+  // @spec SMT-SITE-013
+  check('lookup while the export is loading says "loading", not "not here yet", and does not offer the external index',
+    early.includes('加载') && !early.includes('本站导出里还没有这篇的名片') && (await p.locator('button[data-focus="ask-openalex"]').count()) === 0, early.replace(/\n/g, ' | '))
+  release()
+  await p.waitForSelector('ul.shelf li')
+  await sleep(200)
+  const late = await p.locator('.result').innerText()
+  // @spec SMT-SITE-013
+  check('lookup while loading: once the export arrives the answer appears without asking again, and the box keeps the query',
+    late.includes('导出里已有这篇的名片') && (await p.locator('input[data-focus="entry"]').inputValue()) === '10.1234/fixture-a', late.replace(/\n/g, ' | ') || '(结果区是空的)')
+  await p.close()
+}
+{
+  // ②b 加载中查过之后改了输入框：加载完不把输入框改回去，也不替他接着查
+  const p = await faultPage()
+  let release
+  const gate = new Promise((ok) => { release = ok })
+  await p.route('**/export/v1/manifest.json', async (route) => { await gate; await route.continue() })
+  await p.goto(`${url.fixture}/#/`)
+  await p.waitForSelector('input[data-focus="entry"]')
+  await p.fill('input[data-focus="entry"]', '10.1234/fixture-a')
+  await p.click('button[data-focus="go"]')
+  await sleep(150)
+  await p.fill('input[data-focus="entry"]', 'something else entirely')
+  release()
+  await p.waitForSelector('ul.shelf li')
+  await sleep(200)
+  const boxAfter = await p.locator('input[data-focus="entry"]').inputValue()
+  const resultAfter = await p.locator('.result').innerText()
+  // @spec SMT-SITE-016
+  check('lookup while loading, then the box is edited: the edit is kept and the earlier query is not answered',
+    boxAfter === 'something else entirely' && !resultAfter.includes('导出里已有这篇的名片'), `box=${boxAfter} ‖ ${resultAfter.replace(/\n/g, ' | ')}`)
+  await p.close()
+}
+{
+  // ②c 加载中查过之后去了别的页面：加载完再回首页，输入框是空的，页面不自己查
+  const p = await faultPage()
+  let release
+  const gate = new Promise((ok) => { release = ok })
+  await p.route('**/export/v1/manifest.json', async (route) => { await gate; await route.continue() })
+  await p.goto(`${url.fixture}/#/`)
+  await p.waitForSelector('input[data-focus="entry"]')
+  await p.fill('input[data-focus="entry"]', '10.9999/not-here')
+  await p.click('button[data-focus="go"]')
+  await sleep(150)
+  await p.click('nav a[href="#/about"]')
+  await sleep(150)
+  release()
+  await sleep(600)
+  await p.click('nav a[href="#/"]')
+  await p.waitForSelector('ul.shelf li')
+  await sleep(200)
+  const boxBack = await p.locator('input[data-focus="entry"]').inputValue()
+  const resultBack = await p.locator('.result').innerText()
+  // @spec SMT-SITE-016
+  check('lookup while loading, then leaving home: coming back shows an empty box and no automatic answer',
+    boxBack === '' && resultBack.trim() === '' && (await p.locator('button[data-focus="ask-openalex"]').count()) === 0, `box=${boxBack} ‖ ${resultBack.replace(/\n/g, ' | ')}`)
+  await p.close()
+}
+{
+  // ③ 请求挂住：假时钟拨过时限（真等太慢）。拦截里不回应＝一直挂着。
+  const p = await faultPage()
+  await p.clock.install()
+  await p.route('**/export/v1/works/cd.jsonl', () => { /* 不回应 */ })
+  await p.goto(`${url.fixture}/#/`)
+  await p.waitForSelector('.shelf-card')
+  await sleep(400)
+  const waiting = await p.locator('.shelf-card').innerText()
+  await p.clock.fastForward(10 * 60 * 1000)
+  await p.waitForSelector('ul.shelf li', { timeout: 5000 }).catch(() => {})
+  let notice = await noticeText(p)
+  // @spec SMT-SITE-014
+  check('hung shard: after the time limit the page stops saying "loading" and names the part that timed out; fetched works show',
+    waiting.includes('加载中') && notice.includes('works/cd.jsonl') && notice.includes('超时') && (await p.locator('.shelf-card').innerText()).includes('A fixture trial'), `${waiting.replace(/\n/g, ' | ').slice(0, 60)} ‖ ${notice.replace(/\n/g, ' | ') || '(过了时限仍没有提示)'}`)
+  await p.unroute('**/export/v1/works/cd.jsonl')
+  // 整份导出（清单）挂住
+  await p.route('**/export/v1/manifest.json', () => { /* 不回应 */ })
+  await p.reload()
+  await p.waitForSelector('.shelf-card')
+  await sleep(300)
+  await p.clock.fastForward(10 * 60 * 1000)
+  await p.waitForSelector('[data-export-notice]', { timeout: 5000 }).catch(() => {})
+  notice = await noticeText(p)
+  const shelfText = await p.locator('.shelf-card').innerText()
+  // @spec SMT-SITE-014
+  check('hung manifest: after the time limit the page says "not fetched", not "no export published", and offers retry',
+    notice.includes('没取到') && notice.includes('超时') && !shelfText.includes('加载中') && !shelfText.includes('本站还没有发布导出') && (await p.locator('[data-action="retry-export"]').count()) === 1, `${notice.replace(/\n/g, ' | ') || '(没有提示)'} ‖ ${shelfText.replace(/\n/g, ' | ').slice(0, 80)}`)
+  await p.unroute('**/export/v1/manifest.json')
+  const hadRetry = (await p.locator('[data-action="retry-export"]').count()) > 0
+  if (hadRetry) await p.click('[data-action="retry-export"]')
+  await p.waitForSelector('ul.shelf li', { timeout: 5000 }).catch(() => {})
+  // @spec SMT-SITE-014
+  check('hung manifest: retry loads the export', hadRetry && (await noticeText(p)) === '' && (await p.locator('.shelf-card').innerText()).includes('A fixture trial'))
+  await p.close()
 }
 
 // 3 无导出

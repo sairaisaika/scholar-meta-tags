@@ -321,6 +321,35 @@ test('整条流程：OpenAlex 没问成 ⇒ deferred 保持 open、不写；not_
   assert.ok(retry.log.some((l) => l.op === 'addLabels' && (l.args as string[]).includes('retry')))
 })
 
+// @spec SMT-INTAKE-011
+test('整条流程：OpenAlex 没问成 ⇒ issue 仍然开着，没有任何关闭操作；下一轮还没问成 ⇒ 不重复回话、仍然开着', async () => {
+  const body = renderIssueBody(payload([{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }], 'doi:10.9999/unknown'), 'doi:10.9999/unknown')
+  const repo = makeTempRepo()
+  const gh = fakeGitHub({ issues: [issue(1, 'alice', 1, body)], users: [user(1, 'alice')] })
+  const round = () => runIntake({ root: repo, github: gh.gh, openalex: fakeOpenAlex('error'), git: null, now: () => now, log: () => {} })
+  assert.deepEqual((await round()).skipped, [{ issue: 1, reason: 'deferred' }])
+  assert.deepEqual(gh.log.map((l) => l.op), ['comment', 'addLabels']) // 只回了一句话、贴了「推迟」的标签
+  assert.ok(!gh.log.some((l) => l.op === 'close'))
+  assert.equal(gh.issues[0]!.state, 'open')
+  const after = gh.log.length
+  assert.deepEqual((await round()).skipped, [{ issue: 1, reason: 'deferred' }])
+  assert.deepEqual(gh.log.slice(after).map((l) => l.op), []) // 第二轮什么都不再做
+  assert.equal(gh.issues[0]!.state, 'open')
+  assert.ok(!existsSync(join(repo, 'data', 'assertions', monthFile(now).rel)))
+})
+
+// @spec SMT-INTAKE-007
+test('校验：不认可的理由正好十个字收下、九个字拒收；首尾空白不算字数；汉字一个算一个', () => {
+  const existing = validateSubmission(payload([{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }]), actor(1), ctx()).accepted
+  const dispute = (reason: string) => validateSubmission(payload([{ kind: 'review', op: 'dispute', subject: 'tag:adhd', payload: { kind: 'review', reason } }]), actor(2), ctx(existing, 2))
+  const verdict = (reason: string) => { const r = dispute(reason); return [r.accepted.length, r.rejected.map((x) => x.code)] }
+  assert.deepEqual(verdict('123456789'), [0, ['dispute_reason_too_short']])
+  assert.deepEqual(verdict('1234567890'), [1, []])
+  assert.deepEqual(verdict('  123456789   '), [0, ['dispute_reason_too_short']])
+  assert.deepEqual(verdict('这篇论文讲的不是它'), [0, ['dispute_reason_too_short']]) // 九个汉字
+  assert.deepEqual(verdict('这篇论文讲的不是这个'), [1, []]) // 十个汉字
+})
+
 // @spec SMT-INTAKE-008
 test('按组投票：对模型建议的认可 / 不认可 / 不确定照常收下（账本里有模型的提出）；只来自名片关键词的标签要由人提出', () => {
   // 账本里只有一条模型层的提出（打标签器的建议）

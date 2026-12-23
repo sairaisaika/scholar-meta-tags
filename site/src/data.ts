@@ -1,11 +1,16 @@
 /**
  * 数据层：拉本站导出（export/v1）、用引擎读回、建索引；词表与裁决参数来自构建期注入的常量。
- * 导出不存在（404 / file:// 下 fetch 失败）⇒ `status: 'missing'`，页面显示空书架，不报错。
+ * 导出不存在（清单 404，或页面是从 file:// 打开的）⇒ `status: 'missing'`，页面显示空书架，不报错。
+ * 没取到（网络、服务器错误、超时）不等于没有：清单没取到 ⇒ `status: 'failed'`；清单到了、有的部分没取到 ⇒ `status: 'ok'` 但 `missing` 非空，
+ * 页面据此说明数据不全、是哪一部分。
+ * 取到了但内容不对也算：分片回 200，里面却有读不成一篇作品的行（认证门户的网页、截断的正文），或篇数与清单写的对不上
+ * ⇒ 同样记入 `missing`（原因 `garbled`），读得出来的那些照常用。
  */
 import {
   EVIDENCE_CONTRACT_VERSION, createCommunityPorts, readCommunityExport, normalizeWorkId,
   type CommunityPorts, type EvidenceCommunityExport, type EvidenceCommunityWork, type EvidenceConcept, type EvidenceRecord, type SynthesisContext,
 } from 'scholar-meta'
+import { fetchText } from './fetching.js'
 
 export interface TagEntry { tag_key: string; label: string; works: Set<string> }
 
@@ -24,8 +29,17 @@ export interface Loaded {
 export type ExportState =
   | { status: 'loading' }
   | { status: 'missing' }
+  /** 清单没取到：不知道有没有导出 */
+  | { status: 'failed'; why: 'timeout' | 'error' }
   | { status: 'bad'; issues: number }
-  | { status: 'ok'; data: Loaded }
+  /** `missing` ＝ 清单里列着、这次却没取到的部分（作品分片、旁路文件）：`data` 里没有它们的内容 */
+  | { status: 'ok'; data: Loaded; missing: MissingPart[] }
+
+/**
+ * 导出里没取到的一部分：`path` 相对导出根；`absent` ＝ 清单列着它，服务器却说没有这个文件；
+ * `garbled` ＝ 取回来了，但内容不对（有读不成作品的行，或篇数与清单对不上）
+ */
+export interface MissingPart { path: string; why: 'timeout' | 'error' | 'absent' | 'garbled' }
 
 export const config: SmtConfig = __SMT_CONFIG__
 export const vocab: SmtVocab = __SMT_VOCAB__
@@ -40,16 +54,6 @@ export function vocabConcepts(): EvidenceConcept[] {
     { concepts: vocab.concepts },
   )
   return read.ok ? read.value.concepts : []
-}
-
-async function fetchText(url: string): Promise<string | null> {
-  try {
-    const res = await fetch(url, { cache: 'no-store' })
-    if (!res.ok) return null
-    return await res.text()
-  } catch {
-    return null
-  }
 }
 
 function parseShard(text: string): unknown {
@@ -76,18 +80,44 @@ export async function loadExport(base: string): Promise<ExportState> {
   // file:// 下浏览器不允许 fetch 同目录文件（控制台会报 CORS）：直接当「没有导出」，不发请求
   if (typeof location !== 'undefined' && location.protocol === 'file:') return { status: 'missing' }
   const root = base.replace(/\/+$/, '')
-  const manifestText = await fetchText(`${root}/manifest.json`)
-  if (manifestText === null) return { status: 'missing' }
+  const manifestFile = await fetchText(`${root}/manifest.json`)
+  if (manifestFile.kind === 'absent') return { status: 'missing' }
+  if (manifestFile.kind === 'failed') return { status: 'failed', why: manifestFile.why }
   let manifest: unknown
-  try { manifest = JSON.parse(manifestText) } catch { return { status: 'bad', issues: 1 } }
-  const shardPaths = Array.isArray((manifest as { shards?: unknown }).shards)
-    ? ((manifest as { shards: Array<{ path?: unknown }> }).shards).map((s) => (typeof s.path === 'string' ? s.path : '')).filter(Boolean)
+  try { manifest = JSON.parse(manifestFile.text) } catch { return { status: 'bad', issues: 1 } }
+  const shardList = Array.isArray((manifest as { shards?: unknown }).shards)
+    ? ((manifest as { shards: Array<{ path?: unknown; works?: unknown } | null> }).shards)
+      .map((s) => ({ path: typeof s?.path === 'string' ? s.path : '', works: typeof s?.works === 'number' ? s.works : null }))
+      .filter((s) => s.path)
     : []
+  const missing: MissingPart[] = []
+  // 清单列着的分片：没取到（含 404）都记下来，读的时候当空片，页面另外说明
+  const shard = async (entry: { path: string; works: number | null }): Promise<unknown> => {
+    const path = entry.path.replace(/^\/+/, '')
+    const file = await fetchText(`${root}/${path}`)
+    if (file.kind === 'ok') {
+      // 取到了也要核对：每一行都得是一篇作品（一个对象），篇数得与清单写的一致；对不上就是内容不对，读得出来的照常用
+      const parsed = parseShard(file.text)
+      const rows: unknown[] = Array.isArray(parsed) ? parsed : (parsed as { works: unknown[] }).works
+      const good = rows.filter((r) => r !== null && typeof r === 'object' && !Array.isArray(r))
+      if (good.length !== rows.length || (entry.works !== null && good.length !== entry.works)) missing.push({ path, why: 'garbled' })
+      return Array.isArray(parsed) ? good : { ...(parsed as object), works: good }
+    }
+    missing.push({ path, why: file.kind === 'absent' ? 'absent' : file.why })
+    return []
+  }
+  // 旁路文件：可以没有（404）；没取到才记
+  const side = async (path: string): Promise<unknown> => {
+    const file = await fetchText(`${root}/${path}`)
+    if (file.kind === 'ok') return safeJson(file.text)
+    if (file.kind === 'failed') missing.push({ path, why: file.why })
+    return undefined
+  }
   const [shards, bindings, concepts, frames] = await Promise.all([
-    Promise.all(shardPaths.map(async (p) => { const t = await fetchText(`${root}/${p.replace(/^\/+/, '')}`); return t === null ? [] : parseShard(t) })),
-    fetchText(`${root}/bindings.json`).then((t) => (t === null ? undefined : safeJson(t))),
-    fetchText(`${root}/concepts.json`).then((t) => (t === null ? undefined : safeJson(t))),
-    fetchText(`${root}/frames.json`).then((t) => (t === null ? undefined : safeJson(t))),
+    Promise.all(shardList.map(shard)),
+    side('bindings.json'),
+    side('concepts.json'),
+    side('frames.json'),
   ])
   const read = readCommunityExport(manifest, shards, {
     ...(bindings !== undefined ? { bindings } : {}),
@@ -95,7 +125,8 @@ export async function loadExport(base: string): Promise<ExportState> {
     ...(frames !== undefined ? { frames } : {}),
   })
   if (!read.ok) return { status: 'bad', issues: read.issues.length }
-  return { status: 'ok', data: index(read.value) }
+  missing.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  return { status: 'ok', data: index(read.value), missing }
 }
 
 const safeJson = (t: string): unknown => { try { return JSON.parse(t) } catch { return undefined } }
@@ -103,7 +134,7 @@ const safeJson = (t: string): unknown => { try { return JSON.parse(t) } catch { 
 /** 账本里某个模型给一篇作品的标签建议（模型层：永不计票） */
 export interface ModelSuggestion { id: string; version: string | null; tags: Array<{ tag_key: string; label: string; confidence: number | null }> }
 
-/** `failed` ＝ 没取成（网络、服务器错误）：不是「没有」，页面要如实说，也不记住这次失败 */
+/** `failed` ＝ 没取成（网络、服务器错误、超时）：不是「没有」，页面要如实说，也不记住这次失败 */
 export type SuggestionState = { status: 'ok'; models: ModelSuggestion[] } | { status: 'failed' }
 
 const suggestionCache = new Map<string, Promise<SuggestionState>>()
@@ -120,10 +151,10 @@ export function loadSuggestions(base: string, workId: string): Promise<Suggestio
     if (typeof crypto === 'undefined' || !crypto.subtle) return { status: 'failed' }
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(workId)))
     const hh = (digest[0] ?? 0).toString(16).padStart(2, '0')
-    const res = await fetch(`${base.replace(/\/+$/, '')}/suggestions/${hh}.jsonl`, { cache: 'no-store' })
-    if (res.status === 404) return { status: 'ok', models: [] }
-    if (!res.ok) return { status: 'failed' }
-    const rows = parseShard(await res.text())
+    const file = await fetchText(`${base.replace(/\/+$/, '')}/suggestions/${hh}.jsonl`)
+    if (file.kind === 'absent') return { status: 'ok', models: [] }
+    if (file.kind === 'failed') return { status: 'failed' }
+    const rows = parseShard(file.text)
     const row = (Array.isArray(rows) ? rows : []).find((r) => !!r && typeof r === 'object' && (r as { work_id?: unknown }).work_id === workId) as { models?: unknown } | undefined
     const models: ModelSuggestion[] = []
     for (const m of Array.isArray(row?.models) ? (row.models as Array<Record<string, unknown>>) : []) {

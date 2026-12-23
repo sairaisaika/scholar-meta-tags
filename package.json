@@ -23,6 +23,7 @@
     "abstracts": "tsx scripts/abstracts.ts",
     "evaluate": "tsx scripts/evaluate.ts",
     "test": "node --import tsx --test scripts/*.test.ts",
+    "test:scale": "SMT_SCALE_CARDED=3000 node --import tsx --test --test-name-pattern=规模冒烟 scripts/baseline.test.ts",
     "typecheck": "tsc -p tsconfig.json",
     "site:build": "tsx site/build.ts",
     "site:dev": "tsx site/build.ts --watch",

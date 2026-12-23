@@ -1,14 +1,16 @@
 /**
- * 冷启动样本：假 OpenAlex 列表 → 名片（摘要为空）+ 模型层建议断言 + sample.json；无网 ⇒ 不改文件、退出码 0；重跑幂等。
+ * 冷启动样本：假 OpenAlex 列表 → 名片（摘要为空）+ 模型层建议断言 + sample.json；任何一个主题没问成 ⇒ 不改文件、退出码非零；重跑幂等。
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import type { EvidenceAnnotation } from 'scholar-meta'
-import { loadAssertions, loadWorks } from './lib/store.js'
+import { listFiles, loadAssertions, loadWorks } from './lib/store.js'
 import { card, fakeOpenAlex, makeTempRepo } from './lib/test-fixtures.js'
 import { createOpenAlex } from './lib/openalex.js'
+import type { OpenAlex } from './lib/openalex.js'
 import { runSample, sampleOf, main } from './sample.js'
 
 // @spec SMT-PRIVACY-003
@@ -51,7 +53,105 @@ test('runSample：写名片与断言、更新 sample.json；重跑不重复、�
   const off = await runSample({ root, openalex: fakeOpenAlex('error', null), log: (s) => logs.push(s) })
   assert.equal(off.offline, true)
   assert.ok(logs.some((l) => /没问成/.test(l)))
-  assert.equal(await main(['--root', root], { OPENALEX_API_KEY: undefined }), 0) // 真 fetch 在容器里出不去 ⇒ 也是退出码 0
+  // 入口：外部索引不通 ⇒ 退出码非零（注入一个必然失败的取数函数，不联网）。入口会往标准输出写一行提示；测试进程的标准输出同时是
+  // 测试运行器收结果的通道，机器忙的时候这一行会把通道里的帧冲坏（整个文件报「Unable to deserialize cloned data」），所以这里先把它接住。
+  const said: string[] = []
+  const keep = console.log
+  const keepError = console.error
+  console.log = (...args: unknown[]) => { said.push(args.join(' ')) }
+  console.error = () => {}
+  const down: typeof fetch = async () => { throw new TypeError('fetch failed') }
+  try { assert.equal(await main(['--root', root], { OPENALEX_API_KEY: undefined }, down), 1) } finally { console.log = keep; console.error = keepError }
+  assert.ok(said.some((l) => /没问成/.test(l)))
+})
+
+/** 仓里每个文件的内容哈希（相对路径 → 哈希），用来逐文件比「有没有被改」 */
+const tree = (root: string): Record<string, string> =>
+  Object.fromEntries(listFiles(root).map((file) => [relative(root, file), createHash('sha256').update(readFileSync(file)).digest('hex')]))
+
+// @spec SMT-PRIVACY-004
+test('runSample：外部索引没问成 ⇒ 仓里逐文件哈希不变（空仓头一次请求、头一次成了后一次没成、已有书架后再跑）', async () => {
+  const second = { ...card, id: 'openalex:W2', doi: '10.1000/second', pmid: null, title: 'Second', topics: [], keywords: ['Sleep'] }
+  /** 头一次（被引最高）回 top，后一次（近两年）回 recent；null ⇒ 没问成 */
+  const oa = (top: typeof card[] | null, recent: typeof card[] | null): OpenAlex => ({
+    ...fakeOpenAlex('found'),
+    async listCards(filter: string) { return filter.includes('publication_year') ? recent : top },
+  })
+  const at = () => new Date('2026-10-31T00:00:00Z')
+  const offline = async (root: string, openalex: OpenAlex) => {
+    const before = tree(root)
+    assert.ok(Object.keys(before).length > 0) // 比的不是两棵空树
+    const logs: string[] = []
+    const r = await runSample({ root, openalex, now: at, log: (s) => logs.push(s) })
+    assert.deepEqual([r.offline, r.works, r.assertions], [true, 0, 0])
+    assert.ok(logs.some((l) => /没问成/.test(l)))
+    assert.deepEqual(tree(root), before)
+  }
+  // 空仓，头一次请求就没问成
+  await offline(makeTempRepo(), oa(null, [card]))
+  // 空仓，头一次请求回来了两篇，后一次没问成：前面取到的也不写
+  await offline(makeTempRepo(), oa([card, second], null))
+  // 已有书架：先成功跑一次，再各失败一次，文件与成功那次之后逐字节相同
+  const root = makeTempRepo()
+  const ok = await runSample({ root, openalex: oa([card], [second]), now: at, log: () => {} })
+  assert.deepEqual([ok.offline, ok.works], [false, 2])
+  await offline(root, oa(null, null))
+  await offline(root, oa([card, { ...second, doi: '10.1000/third', id: 'openalex:W3' }], null))
+})
+
+// @spec SMT-PRIVACY-005
+test('runSample：两个主题、第二个没问成 ⇒ 第一个主题的文件也不改、日志如实；入口退出码非零', async () => {
+  const second = { ...card, id: 'openalex:W2', doi: '10.1000/second', pmid: null, title: 'Second', topics: [], keywords: ['Sleep'] }
+  const seeds = { filters: 'has_doi:true', topics: [{ id: 'openalex:T1', name: 'First', take: 2, recent: 1 }, { id: 'openalex:T2', name: 'Second', take: 2, recent: 1 }] }
+  const twoTopics = (): string => {
+    const root = makeTempRepo()
+    writeFileSync(join(root, 'config', 'seeds.json'), JSON.stringify(seeds))
+    return root
+  }
+  /** 第一个主题两次请求都回得来；第二个主题在 failOn 指的那一次请求没问成 */
+  const oa = (failOn: 'top' | 'recent'): OpenAlex => ({
+    ...fakeOpenAlex('found'),
+    async listCards(filter: string) {
+      const recent = filter.includes('publication_year')
+      if (filter.includes('primary_topic.id:T2') && recent === (failOn === 'recent')) return null
+      return recent ? [second] : [card]
+    },
+  })
+  const at = () => new Date('2026-10-31T00:00:00Z')
+  for (const failOn of ['top', 'recent'] as const) {
+    // 空仓：第一个主题取到了两篇，第二个主题没问成
+    const root = twoTopics()
+    const before = tree(root)
+    const logs: string[] = []
+    const r = await runSample({ root, openalex: oa(failOn), now: at, log: (s) => logs.push(s) })
+    assert.deepEqual([r.offline, r.works, r.assertions], [true, 0, 0], failOn)
+    assert.deepEqual(tree(root), before, `第二个主题（${failOn}）没问成时，第一个主题的文件被改了`)
+    assert.ok(logs.some((l) => /没问成/.test(l) && l.includes('openalex:T2')), '日志要说明哪个主题没问成')
+    assert.ok(!logs.some((l) => /新增/.test(l)))
+  }
+  // 入口：注入的取数函数对第二个主题回 503 ⇒ 退出码非零，仓里一个文件都不改（不联网）
+  const root = twoTopics()
+  const before = tree(root)
+  const work = { id: 'https://openalex.org/W1', title: 'T', doi: 'https://doi.org/10.1/x', publication_year: 2020 }
+  const f: typeof fetch = async (input) => (decodeURIComponent(String(input)).includes('primary_topic.id:T2')
+    ? new Response('unavailable', { status: 503 })
+    : new Response(JSON.stringify({ results: [work] }), { status: 200 }))
+  const said: string[] = []
+  const keepLog = console.log
+  const keepError = console.error
+  console.log = (...args: unknown[]) => { said.push(args.join(' ')) }
+  console.error = () => {}
+  let code: number
+  try { code = await main(['--root', root], { OPENALEX_API_KEY: undefined }, f) } finally { console.log = keepLog; console.error = keepError }
+  assert.notEqual(code, 0)
+  assert.ok(said.some((l) => /没问成/.test(l)))
+  assert.deepEqual(tree(root), before)
+  // 对照：两个主题都问成了 ⇒ 退出码 0，书架写了两个主题
+  const ok: typeof fetch = async () => new Response(JSON.stringify({ results: [work] }), { status: 200 })
+  console.log = () => {}
+  try { code = await main(['--root', root], { OPENALEX_API_KEY: undefined }, ok) } finally { console.log = keepLog }
+  assert.equal(code, 0)
+  assert.equal(JSON.parse(readFileSync(join(root, 'data', 'sample.json'), 'utf8')).topics.length, 2)
 })
 
 // @spec SMT-PRIVACY-002

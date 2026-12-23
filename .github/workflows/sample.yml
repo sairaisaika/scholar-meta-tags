@@ -27,6 +27,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # 任何一个主题没问成 ⇒ 这一步退出码非零、一个文件都不写：整次运行如实标红，不开 PR；下次定时运行或手动重跑即可
       - run: pnpm sample
         env:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}

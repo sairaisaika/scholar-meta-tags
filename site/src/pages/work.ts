@@ -11,7 +11,7 @@ import {
   type CommunityDecisionView, type EvidenceCommunityWork, type EvidenceDirection, type EvidenceEffectMetric, type EvidenceIntakeIssueCode,
   type EvidenceRecord, type EvidenceWorkCard, type EvidenceWorkRef, type SynthesisContext,
 } from 'scholar-meta'
-import { type App, openalex, routeWork } from '../app.js'
+import { type App, exportGap, openalex, routeWork } from '../app.js'
 import { inflateNeighborRow, loadNeighbors } from '../neighbors.js'
 import { type Candidate, type ForestRow, candidateEffect, candidateForest, loadCandidates } from '../candidates.js'
 import { config, findWork, loadSuggestions, scopeByTags, tagKeysOf, tagKeysOfRecord, vocab, vocabConcepts } from '../data.js'
@@ -44,6 +44,9 @@ export function workPage(app: App, key: string): HTMLElement {
   drafts.set(workId, draft)
   const concepts = app.data?.concepts ?? vocabConcepts()
   const tolerance = app.data?.exp.manifest.policy.row.tolerance ?? DEFAULT_COMMUNITY_POLICY.row.tolerance
+  // 导出里没有这一篇，而导出还没到、没取到或不全：不能说成「没有」
+  const gap = work ? null : exportGap(app)
+  const gapNote = () => (gap === null ? null : h('p', { class: gap === 'loading' ? 'muted' : 'warn', 'data-export-gap': gap }, [gap === 'loading' ? t.loading : gap === 'failed' ? t.workExportFailed : t.workMaybeMissing]))
   const rowId = nextRowId(work)
   const po = { locale }
   const tr = t as unknown as Record<string, string>
@@ -56,6 +59,10 @@ export function workPage(app: App, key: string): HTMLElement {
   function update() {
     const preview = previewRow(draft, workId, card, rowId, concepts)
     const issues = formIssues(draft, tr)
+    // 这一篇不在取到的导出里、导出又没取全：已有哪些结果行不知道，`rowId` 只是按「一行都没有」算的，新抄的一行可能撞号——先不让提交
+    if (gap !== null && (draft.outcome.trim() || draft.direction || (draft.numbers && effectOf(draft.effect)))) {
+      issues.push({ field: 'row', text: gap === 'loading' ? t.rowNeedsExportLoading : t.rowNeedsExport })
+    }
     // 引擎验形的问题：词典里有的走 presentIntakeIssues，其余三个是 intakeOutcomeRows 自己的码
     const engineCodes = preview?.codes ?? []
     const known = engineCodes.filter((c): c is EvidenceIntakeIssueCode => c in m.intake)
@@ -179,7 +186,7 @@ export function workPage(app: App, key: string): HTMLElement {
         status.textContent = r.kind === 'error' ? t.openAlexError : t.openAlexNotFound
       }, { class: 'primary' })
       return h('section', { class: 'card bib' }, [
-        head, h('p', {}, [h('strong', {}, [t.cardNone]), ' ', h('code', {}, [workId])]), h('p', { class: 'hint' }, [t.cardNoneHint]),
+        head, h('p', {}, [h('strong', {}, [t.cardNone]), ' ', h('code', {}, [workId])]), gapNote(), h('p', { class: 'hint' }, [t.cardNoneHint]),
         h('p', {}, [ask]), h('small', { class: 'hint privacy' }, [t.openAlexPrivacy]), status,
       ])
     }
@@ -203,7 +210,7 @@ export function workPage(app: App, key: string): HTMLElement {
   const decisionLine = (d: CommunityDecisionView) => h('small', { class: 'muted block' }, [[d.text, d.quorum_text, d.verification_text, d.re_extractions_text, ...d.issues_text, d.reasons_text].filter(Boolean).join(' · ')])
 
   function statusSection(): HTMLElement {
-    if (!work) return h('section', { class: 'card status-card' }, [h('h3', {}, [t.statusTitle]), h('p', { class: 'muted' }, [t.statusNone])])
+    if (!work) return h('section', { class: 'card status-card' }, [h('h3', {}, [t.statusTitle]), gapNote() ?? h('p', { class: 'muted' }, [t.statusNone])])
     const cw = presentCommunityWork(work, po)
     const tagRows = cw.tags.map((x) => h('li', {}, [stateChip(x.state, x.label), h('small', { class: 'muted block' }, [[x.text, x.support_text, x.quorum_text].filter(Boolean).join(' · ')]), voteGroup(`tag:${x.tag_key}`)]))
     const pendingRows = cw.pending.map((d) => h('li', {}, [stateChip(d.state, d.value ?? d.subject), h('small', { class: 'muted block' }, [`${d.kind_text} · ${d.subject}`]), decisionLine(d), voteGroup(d.subject)]))

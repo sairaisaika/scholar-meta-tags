@@ -1,7 +1,8 @@
 /**
  * 冷启动书架：按 `config/seeds.json` 每主题两次列表请求（被引最高 take 篇；近两年 recent 篇），每条经引擎 `workCardOf` → `publicWorkCard`
  * 写 `data/works/`；每篇写模型层建议断言（`openalex-primary-topic`：主主题名作标签；`smt-vocab-keywords`：每个关键词一条，最多 5 条），
- * 更新 `data/sample.json`（书架没变就不改）。模型断言永不计票（只作页面「建议」）。无网（fetch 失败）⇒ 打印提示、退出码 0。
+ * 更新 `data/sample.json`（书架没变就不改）。模型断言永不计票（只作页面「建议」）。
+ * 先把全部主题问完再写盘：任何一个主题没问成 ⇒ 一个文件都不写、打印是哪个主题、退出码 1（没问成 ≠ 没有研究；也不留写了一半的状态）。
  * 用法：`pnpm sample [--root <dir>]`；环境 `OPENALEX_API_KEY`（可选）。
  */
 import { existsSync } from 'node:fs'
@@ -63,18 +64,28 @@ export async function runSample(deps: SampleDeps): Promise<{ offline: boolean; w
   const works = loadWorks(root)
   const existingIds = new Set(loadAssertions(root).assertions.map((a) => a.id))
   const sinceYear = now.getUTCFullYear() - 2
-  const sample: { generated_at: string; topics: Array<{ id: string; name: string; works: string[] }> } = { generated_at: at, topics: [] }
-  let added = 0
-  let newAssertions = 0
+  // 第一步：只问、不写。全部主题都问成了才动盘——中途没问成就整次作废，免得留下「名片与断言写了、书架没更新」的半成品
+  const fetched: Array<{ topic: Seeds['topics'][number]; cards: EvidenceWorkCard[] }> = []
+  const failed = (what: string) => {
+    log(`⚠️ OpenAlex 没问成（${what}）：这次一个文件都不写，已经问到的 ${fetched.length} 个主题也不写（外部源失败 ≠ 没有研究）；等外部索引恢复后重跑`)
+    return { offline: true, works: 0, assertions: 0 }
+  }
   for (const topic of seeds.topics) {
     const tid = topic.id.replace(/^openalex:/, '')
     const base = `primary_topic.id:${tid}${seeds.filters ? `,${seeds.filters}` : ''}`
     const top = await deps.openalex.listCards(base, topic.take)
-    if (top === null) { log(`⚠️ OpenAlex 没问成（${topic.id}）：这次不改任何文件（外部源失败 ≠ 没有研究）`); return { offline: true, works: added, assertions: newAssertions } }
+    if (top === null) return failed(topic.id)
     const recent = topic.recent > 0 ? await deps.openalex.listCards(`${base},publication_year:>${sinceYear}`, topic.recent) : []
-    if (recent === null) { log(`⚠️ OpenAlex 没问成（${topic.id} 近两年）：这次不改任何文件`); return { offline: true, works: added, assertions: newAssertions } }
+    if (recent === null) return failed(`${topic.id} 近两年`)
+    fetched.push({ topic, cards: [...top, ...recent] })
+  }
+  // 第二步：写盘
+  const sample: { generated_at: string; topics: Array<{ id: string; name: string; works: string[] }> } = { generated_at: at, topics: [] }
+  let added = 0
+  let newAssertions = 0
+  for (const { topic, cards } of fetched) {
     const keys: string[] = []
-    for (const card of [...top, ...recent]) {
+    for (const card of cards) {
       // 期刊封面、目录之类的记录（OpenAlex 的 paratext）不是论文，不进书架
       if (card.publication_type === 'paratext') continue
       const s = sampleOf(card, topic, at, version)
@@ -98,10 +109,11 @@ export async function runSample(deps: SampleDeps): Promise<{ offline: boolean; w
   return { offline: false, works: added, assertions: newAssertions, unchanged }
 }
 
-export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env): Promise<number> {
+/** 入口。退出码：0 ＝ 全部主题都问成了（写了，或书架没变）；1 ＝ 有主题没问成，这次一个文件都没写。`fetchImpl` 供测试注入 */
+export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env, fetchImpl?: typeof fetch): Promise<number> {
   const root = argValue(argv, '--root') ?? REPO_ROOT
-  await runSample({ root, openalex: createOpenAlex({ apiKey: env.OPENALEX_API_KEY, log: (m, d) => console.error(m, d) }) })
-  return 0
+  const r = await runSample({ root, openalex: createOpenAlex({ apiKey: env.OPENALEX_API_KEY, log: (m, d) => console.error(m, d), ...(fetchImpl ? { fetch: fetchImpl } : {}) }) })
+  return r.offline ? 1 : 0
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

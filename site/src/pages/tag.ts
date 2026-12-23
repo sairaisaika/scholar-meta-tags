@@ -4,7 +4,7 @@
 import {
   buildSynthesisTable, describeLadderGap, pickEvidenceView, presentFrames, presentLadderGap, presentWorkCard, summarizeFrames,
 } from 'scholar-meta'
-import { type App, routeWork } from '../app.js'
+import { type App, exportGap, routeWork } from '../app.js'
 import { scopeByTags, tagKeysOfRecord } from '../data.js'
 import { h } from '../dom.js'
 import { fmt } from '../i18n.js'
@@ -16,7 +16,12 @@ export function tagPage(app: App, tagKey: string): HTMLElement {
     h('h2', {}, [fmt(t.tagTitle, { tag: entry?.label ?? tagKey })]),
     h('p', { class: 'muted' }, [h('code', {}, [tagKey])]),
   ])
-  if (!data || !entry) return h('div', { class: 'page tag' }, [head, h('p', {}, [t.tagNoWorks]), h('p', {}, [h('a', { href: '#/' }, [t.backHome])])])
+  if (!data || !entry) {
+    // 导出还没到、没取到或不全时，「这个标签下没有作品」说不准
+    const gap = exportGap(app)
+    const note = gap === 'loading' ? h('p', { class: 'muted' }, [t.loading]) : gap === null ? h('p', {}, [t.tagNoWorks]) : h('p', { class: 'warn' }, [gap === 'failed' ? t.shelfFailed : t.tagMaybeMissing])
+    return h('div', { class: 'page tag' }, [head, note, h('p', {}, [h('a', { href: '#/' }, [t.backHome])])])
+  }
 
   const binding = data.exp.bindings.find((b) => b.tag_key === tagKey) ?? null
   const works = [...entry.works].map((k) => data.ports.work(k)).filter((w): w is NonNullable<typeof w> => !!w)

@@ -112,3 +112,7 @@ dl.kv dd { margin: 0; }
 .cand-forest .null-line { stroke: currentColor; stroke-dasharray: 3 3; opacity: .5; }
 .cand-forest .pt { fill: currentColor; opacity: .55; }
 .cand-forest .pt.here { opacity: 1; }
+
+/* 导出没取到 / 不全的提示：每一页顶上 */
+.export-notice { border-color: var(--warn); }
+.export-notice p { margin: 0 0 .5rem; }

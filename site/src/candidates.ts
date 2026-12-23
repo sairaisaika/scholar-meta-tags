@@ -5,6 +5,7 @@
  */
 import { EVIDENCE_DIRECTIONS, type EvidenceDirection, type EvidenceEffectMetric, type EvidenceRowEffectInput } from 'scholar-meta'
 import { h } from './dom.js'
+import { fetchText } from './fetching.js'
 
 export const CANDIDATE_METRICS: readonly EvidenceEffectMetric[] = ['smd', 'md', 'hedges_g', 'cohens_d', 'or', 'rr', 'hr', 'r', 'prevalence']
 export const RATIO_METRICS: ReadonlySet<EvidenceEffectMetric> = new Set(['or', 'rr', 'hr'])
@@ -55,10 +56,10 @@ export function loadCandidates(base: string): Promise<CandidateState> {
   if (cache) return cache
   const run = (async (): Promise<CandidateState> => {
     if (typeof location !== 'undefined' && location.protocol === 'file:') return { status: 'ok', works: new Map() }
-    const res = await fetch(`${base.replace(/\/+$/, '')}/candidates.json`, { cache: 'no-store' })
-    if (res.status === 404) return { status: 'ok', works: new Map() }
-    if (!res.ok) return { status: 'failed' }
-    return { status: 'ok', works: parseCandidates(await res.json()) }
+    const file = await fetchText(`${base.replace(/\/+$/, '')}/candidates.json`)
+    if (file.kind === 'absent') return { status: 'ok', works: new Map() }
+    if (file.kind === 'failed') return { status: 'failed' }
+    return { status: 'ok', works: parseCandidates(JSON.parse(file.text)) }
   })().catch((): CandidateState => ({ status: 'failed' }))
   cache = run
   void run.then((r) => { if (r.status === 'failed' && cache === run) cache = null })

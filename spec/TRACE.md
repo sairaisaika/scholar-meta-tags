@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 66 个：已实现 66，计划 0。
+场景 75 个：已实现 75，计划 0。
 
 ## 读摘要：让模型判角色、找数字（`spec/abstract.feature`）
 
@@ -13,7 +13,7 @@
 | SMT-ABSTRACT-003 | 角色回答只收词表里有的名字 | 已实现 | `scripts/abstracts.test.ts` |
 | SMT-ABSTRACT-004 | 数字必须在摘要里原样出现，算出来的不收 | 已实现 | `scripts/abstracts.test.ts` |
 | SMT-ABSTRACT-005 | 候选数字自相矛盾的都报出来 | 已实现 | `scripts/candidates.test.ts` |
-| SMT-ABSTRACT-006 | 候选文件里的坏条目报出来，合法的照收 | 已实现 | `scripts/candidates.test.ts` |
+| SMT-ABSTRACT-006 | 候选文件里的坏条目报出来，合法的照收 | 已实现 | `scripts/candidates.test.ts` ×2 |
 
 ## 导出：宿主读的那一份（`spec/export.feature`）
 
@@ -22,8 +22,10 @@
 | SMT-EXPORT-001 | 一条数据都没有时，导出照样合法 | 已实现 | `scripts/export.test.ts` |
 | SMT-EXPORT-002 | 从一条标注到宿主读回，结论一致 | 已实现 | `scripts/export.test.ts` |
 | SMT-EXPORT-003 | 被拉黑的账号留档不计；待定的标签单独列出 | 已实现 | `scripts/export.test.ts` |
-| SMT-EXPORT-004 | 导出的清单与分片对不上，闸失败 | 已实现 | `scripts/check.test.ts` |
-| SMT-EXPORT-005 | 三千篇、四万五千条断言，导出读回零问题 | 已实现 | `scripts/baseline.test.ts` |
+| SMT-EXPORT-004 | 导出的清单与分片对不上，闸失败 | 已实现 | `scripts/check.test.ts` ×2 |
+| SMT-EXPORT-005 | 成千篇作品、上万条断言，导出读回零问题，而且真的找了邻居 | 已实现 | `scripts/baseline.test.ts` |
+| SMT-EXPORT-007 | 编辑审核并判过独立性的五行同格数字，导出的合成表里这一格可以汇总 | 已实现 | `scripts/synthesis.test.ts` |
+| SMT-EXPORT-008 | 少一行、有一行没审核、或有一篇没判独立性，这一格都不可以汇总 | 已实现 | `scripts/synthesis.test.ts` ×2 |
 | SMT-EXPORT-006 | 任何人拿账本重算一遍，都能得到与已发布导出相同的内容 | 已实现 | `scripts/replay.test.ts` |
 
 ## 贡献包：模型的标签成批入库（`spec/import.feature`）
@@ -44,11 +46,11 @@
 | SMT-INTAKE-004 | 只有编辑及以上能做绑定、独立性判断与偏倚评估 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-005 | 标签被归一；认不出的作品键、机器人账号、坏形状被拒 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-006 | 贡献者不能自己给结果行盖「已审」「已核独立」的章 | 已实现 | `scripts/intake.test.ts` ×2 |
-| SMT-INTAKE-007 | 不能认可自己；不认可要写理由；贡献者认可结果行要带自己抄的数字 | 已实现 | `scripts/intake.test.ts` |
+| SMT-INTAKE-007 | 不能认可自己；不认可要写理由；贡献者认可结果行要带自己抄的数字 | 已实现 | `scripts/intake.test.ts` ×2 |
 | SMT-INTAKE-008 | 对模型建议可以直接表态；只来自名片关键词的标签要由人提出 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-009 | 账号太新先放着；超过每日、每条 issue、每篇的上限不收；同一条不重收 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-010 | 整条流程：校验、取名片、追加、推送、回执、关闭 | 已实现 | `scripts/intake.test.ts` |
-| SMT-INTAKE-011 | 外部索引没问成就先推迟、什么都不写；查无此文照收 | 已实现 | `scripts/intake.test.ts` |
+| SMT-INTAKE-011 | 外部索引没问成就先推迟、什么都不写；查无此文照收 | 已实现 | `scripts/intake.test.ts` ×2 |
 | SMT-INTAKE-012 | 回执写明收了什么、拒了什么、剥掉了什么，中英文都有 | 已实现 | `scripts/intake.test.ts` ×2 |
 
 ## 账本：只追加、可分片、可核对（`spec/ledger.feature`）
@@ -80,7 +82,8 @@
 | SMT-PRIVACY-001 | 数据里出现邮箱或带摘要的名片，结构闸失败 | 已实现 | `scripts/check.test.ts` |
 | SMT-PRIVACY-002 | 向外部索引取名片时就不取摘要 | 已实现 | `scripts/sample.test.ts` |
 | SMT-PRIVACY-003 | 打样时名片的摘要被置空，模型断言带版本、落在永不计票的层 | 已实现 | `scripts/sample.test.ts` |
-| SMT-PRIVACY-004 | 外部索引不通时，打样如实说离线；重跑不重复写 | 已实现 | `scripts/sample.test.ts` |
+| SMT-PRIVACY-004 | 外部索引不通时，打样如实说离线，一个文件都不改；重跑不重复写 | 已实现 | `scripts/sample.test.ts` ×2 |
+| SMT-PRIVACY-005 | 第二个主题没问成时，第一个主题的文件也不改，退出码非零 | 已实现 | `scripts/sample.test.ts` |
 
 ## 质量度量：如实说现在知道多少（`spec/quality.feature`）
 
@@ -90,7 +93,7 @@
 | SMT-QUALITY-002 | 还没有裁决的作品，不算进「社区已有裁决的作品」 | 已实现 | `scripts/tag.test.ts` |
 | SMT-QUALITY-003 | 模型对社区：只比裁决过的，未决与争议只计数 | 已实现 | `scripts/tag.test.ts` |
 | SMT-QUALITY-004 | 模型参考标注分开存、分开评，输出写明不是人标的 | 已实现 | `scripts/tag.test.ts` |
-| SMT-QUALITY-005 | 两个账号总是互相认可，会被标出来 | 已实现 | `scripts/replay.test.ts` |
+| SMT-QUALITY-005 | 两个账号总是互相认可，会被标出来 | 已实现 | `scripts/replay.test.ts` ×2 |
 
 ## 标注页面（`spec/site.feature`）
 
@@ -98,13 +101,19 @@
 |---|---|---|---|
 | SMT-SITE-001 | 研究设计不预选，选了就要写原文位置 | 已实现 | `site/test/e2e.mjs` ×2 |
 | SMT-SITE-002 | 提交前告诉标注者：你这一条先是「待定」 | 已实现 | `site/test/e2e.mjs` |
-| SMT-SITE-003 | 切换语言不丢已填的标签 | 已实现 | `site/test/e2e.mjs` |
+| SMT-SITE-003 | 切换语言不丢草稿 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-004 | 模型建议单独展示，并标明不计票 | 已实现 | `site/test/e2e.mjs` ×3 |
-| SMT-SITE-005 | 对同一个标签的表态始终只算一票 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-005 | 对同一个标签的表态始终只算一票 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-006 | 复录时原值缺省不显示；看没看过原值都如实记下 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-007 | 候选数字缺省不显示；比对时只说一致，或只指出哪几项不同 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-008 | 候选森林图每项研究一行，没有汇总菱形 | 已实现 | `site/test/e2e.mjs` ×2 |
 | SMT-SITE-009 | 旁路文件没取到时，页面说「没取到」，不说「没有」 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-012 | 一部分作品数据没取到时，页面说明数据不全，并指出是哪一部分 | 已实现 | `site/test/e2e.mjs` ×7 |
+| SMT-SITE-013 | 数据还在加载时查一篇作品，页面说「加载中」，加载完自己给出结论 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-014 | 请求一直没有回应时，过了时限页面说「没取到」，并可以重试 | 已实现 | `scripts/site-fetch.test.ts` ×2、`site/test/e2e.mjs` ×3 |
+| SMT-SITE-015 | 一部分作品数据取回来的不是数据，或篇数与清单对不上时，同样说明数据不全 | 已实现 | `site/test/e2e.mjs` ×3 |
+| SMT-SITE-016 | 加载中查过一篇之后改了输入或离开了首页，加载完不替标注者接着查 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-017 | 不知道一篇作品已有哪些结果行时，不让提交新抄的结果行 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-010 | 研究框架页写明：圈研究，不合并任何数字 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-011 | 还没有发布导出时，页面是空书架，不报错 | 已实现 | `site/test/e2e.mjs` ×2 |
 

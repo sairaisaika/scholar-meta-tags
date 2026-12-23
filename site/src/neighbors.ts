@@ -7,6 +7,7 @@ import {
   EVIDENCE_FRAME_SLOTS,
   type EvidenceConcept, type EvidenceFrameMatch, type EvidenceFrameNeighborhood, type EvidenceFrameTerm, type EvidenceStudyFrame,
 } from 'scholar-meta'
+import { fetchText } from './fetching.js'
 
 const MATCH: Record<string, EvidenceFrameMatch> = { e: 'exact', b: 'broader', n: 'none', u: 'unknown', c: 'common' }
 
@@ -53,7 +54,7 @@ export function inflateNeighborRow(row: NeighborRow, concepts: readonly Evidence
   }
 }
 
-/** `failed` ＝ 没取成（网络、服务器错误）：不是「没有」，页面要如实说，也不记住这次失败 */
+/** `failed` ＝ 没取成（网络、服务器错误、超时）：不是「没有」，页面要如实说，也不记住这次失败 */
 export type NeighborState = { status: 'ok'; row: NeighborRow | null } | { status: 'failed' }
 const cache = new Map<string, Promise<NeighborState>>()
 
@@ -66,10 +67,10 @@ export function loadNeighbors(base: string, workId: string): Promise<NeighborSta
     if (typeof crypto === 'undefined' || !crypto.subtle) return { status: 'failed' }
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(workId)))
     const hh = (digest[0] ?? 0).toString(16).padStart(2, '0')
-    const res = await fetch(`${base.replace(/\/+$/, '')}/neighbors/${hh}.jsonl`, { cache: 'no-store' })
-    if (res.status === 404) return { status: 'ok', row: null }
-    if (!res.ok) return { status: 'failed' }
-    for (const line of (await res.text()).split('\n')) {
+    const file = await fetchText(`${base.replace(/\/+$/, '')}/neighbors/${hh}.jsonl`)
+    if (file.kind === 'absent') return { status: 'ok', row: null }
+    if (file.kind === 'failed') return { status: 'failed' }
+    for (const line of file.text.split('\n')) {
       if (!line.trim()) continue
       let v: unknown
       try { v = JSON.parse(line) } catch { continue }

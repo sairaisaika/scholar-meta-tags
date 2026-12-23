@@ -5,10 +5,10 @@
 import { getMessages, type EvidenceWorkCard } from 'scholar-meta'
 import type { App } from './app.js'
 import { config, loadExport, type ExportState } from './data.js'
-import { h } from './dom.js'
-import { TEXT, type Locale } from './i18n.js'
+import { button, h } from './dom.js'
+import { fmt, TEXT, type Locale } from './i18n.js'
 import { aboutPage } from './pages/about.js'
-import { homePage } from './pages/home.js'
+import { homePage, leaveHome } from './pages/home.js'
 import { tagPage } from './pages/tag.js'
 import { workPage } from './pages/work.js'
 
@@ -36,6 +36,7 @@ const app: App = {
   cards,
   navigate(hash) { if (location.hash === hash) render(); else location.hash = hash },
   rerender() { render() },
+  reloadExport() { load() },
 }
 
 type Route = { name: 'home' } | { name: 'work'; key: string } | { name: 'tag'; key: string } | { name: 'about' }
@@ -70,15 +71,46 @@ function header(): HTMLElement {
   ])
 }
 
+/** 最多点名这么多个没取到的部分，其余只报个数 */
+const NOTICE_PARTS = 6
+
+/** 导出没取到、或取得不全：每一页顶上都说明，并给「再取一次」。没取到不等于没有。 */
+function exportNotice(): HTMLElement | null {
+  const t = app.t
+  const retry = () => button(t.exportRetry, () => load(), { 'data-action': 'retry-export' })
+  if (exportState.status === 'failed') {
+    return h('div', { class: 'card export-notice warn', role: 'status', 'data-export-notice': 'failed' }, [
+      h('p', {}, [exportState.why === 'timeout' ? t.exportFailedTimeout : t.exportFailedError]), retry(),
+    ])
+  }
+  if (exportState.status !== 'ok' || exportState.missing.length === 0) return null
+  const missing = exportState.missing
+  const names = missing.slice(0, NOTICE_PARTS).map((p) => fmt(t.partItem, { path: p.path, why: t[`partWhy_${p.why}`] })).join(t.listSeparator)
+  const parts = missing.length > NOTICE_PARTS ? fmt(t.exportPartsMore, { parts: names, rest: missing.length - NOTICE_PARTS }) : names
+  return h('div', { class: 'card export-notice warn', role: 'status', 'data-export-notice': 'partial' }, [
+    h('p', {}, [fmt(t.exportPartial, { n: missing.length, parts })]), retry(),
+  ])
+}
+
 function render() {
   const r = route()
   document.documentElement.lang = app.locale === 'zh' ? 'zh-CN' : 'en'
   document.title = app.t.siteTitle
+  if (r.name !== 'home') leaveHome()
   const body = r.name === 'home' ? homePage(app) : r.name === 'work' ? workPage(app, r.key) : r.name === 'tag' ? tagPage(app, r.key) : aboutPage(app)
-  root.replaceChildren(header(), h('main', {}, [body]))
+  root.replaceChildren(header(), h('main', {}, [exportNotice(), body]))
   window.scrollTo(0, 0)
 }
 
 window.addEventListener('hashchange', render)
-render()
-void loadExport(config.exportPath).then((s) => { exportState = s; render() })
+/** 取（或重取）导出：先回到「加载中」，取完再画。只认最后一次发起的结果。 */
+let loadSeq = 0
+function load() {
+  loadSeq += 1
+  const mine = loadSeq
+  exportState = { status: 'loading' }
+  render()
+  void loadExport(config.exportPath).then((s) => { if (mine === loadSeq) { exportState = s; render() } })
+}
+
+load()

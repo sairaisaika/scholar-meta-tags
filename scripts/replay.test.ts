@@ -76,3 +76,30 @@ test('互相认可：两账号互相认可对方 ≥ 5 次且占各自认可 ≥
   assert.equal(mutualEndorsements(flipped).length, 0)
   assert.equal(mutualEndorsements(all, { min: 6 }).length, 0)
 })
+
+// @spec SMT-QUALITY-005
+test('互相认可的两个门槛：正好八成算、七成九不算；正好五次算、一边只有四次不算', () => {
+  let n = 0
+  const ann = (by: string, work: string, kind: 'tag' | 'review', op: 'add' | 'endorse'): EvidenceAnnotation =>
+    ({ id: `a_${++n}`, at: new Date(Date.parse('2026-10-01T00:00:00Z') + n * 1000).toISOString(), work_id: work, kind, op, subject: 'tag:x', by: { kind: 'person', id: by, tier: 'contributor' }, payload: kind === 'tag' ? { kind: 'tag', tag: 'x' } : { kind: 'review', reason: null }, note: null, source: {}, supersedes: null })
+  /** 甲（gh:1）认可乙（gh:2）ab 次、另外认可第三人 aOther 次；乙认可甲 ba 次、另外认可第三人 bOther 次 */
+  const pairs = (ab: number, ba: number, aOther = 0, bOther = 0) => {
+    const all: EvidenceAnnotation[] = []
+    for (let i = 0; i < ab; i++) all.push(ann('gh:2', `doi:10.1/b${i}`, 'tag', 'add'), ann('gh:1', `doi:10.1/b${i}`, 'review', 'endorse'))
+    for (let i = 0; i < ba; i++) all.push(ann('gh:1', `doi:10.1/a${i}`, 'tag', 'add'), ann('gh:2', `doi:10.1/a${i}`, 'review', 'endorse'))
+    for (let i = 0; i < aOther; i++) all.push(ann('gh:3', `doi:10.1/c${i}`, 'tag', 'add'), ann('gh:1', `doi:10.1/c${i}`, 'review', 'endorse'))
+    for (let i = 0; i < bOther; i++) all.push(ann('gh:3', `doi:10.1/d${i}`, 'tag', 'add'), ann('gh:2', `doi:10.1/d${i}`, 'review', 'endorse'))
+    return mutualEndorsements(all)
+  }
+  // 占比：两边各自都要够
+  assert.deepEqual(pairs(8, 8, 2, 2).map((p) => [p.a_to_b, p.b_to_a, p.a_share, p.b_share]), [[8, 8, 0.8, 0.8]]) // 8/10，正好八成
+  assert.equal(pairs(8, 8, 2, 0).length, 1) // 甲正好八成、乙十成
+  assert.equal(pairs(8, 8, 0, 2).length, 1) // 乙正好八成、甲十成
+  assert.equal(pairs(79, 79, 21, 21).length, 0) // 七成九
+  assert.equal(pairs(79, 79, 21, 0).length, 0) // 只要一边不够就不算
+  assert.equal(pairs(79, 79, 0, 21).length, 0)
+  // 次数
+  assert.equal(pairs(5, 5).length, 1)
+  assert.equal(pairs(4, 5).length, 0)
+  assert.equal(pairs(5, 4).length, 0)
+})

@@ -4,7 +4,8 @@
  *   ② 账本摘要：内容不变摘要不变，改一个字节摘要就变；
  *   ③ 只追加闸：追加通过；改一行、删一行、删文件都被抓到；声明过的抹名通过、没声明的不通过；没有基准如实说没比；基准不在历史里判失败；
  *   ④ 贡献包入库：验形、幂等、坏包整包拒绝、坏条目逐条报、dry-run 不写、名片问不成先不存；导出读回零问题；
- *   ⑤ 质量评估：模型建议对标准答案；没有标准答案如实为 null；标准答案行的验形。
+ *   ⑤ 质量评估：模型建议对标准答案；没有标准答案如实为 null；标准答案行的验形；
+ *   ⑥ 规模冒烟：三千篇、四万五千条断言，其中九百篇带名片与角色标签；导出读回零问题，邻居文件每篇一行、三圈都有内容。
  */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -13,20 +14,30 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { buildTagContribution } from 'scholar-meta'
 import type { EvidenceAnnotation } from 'scholar-meta'
-import { checkAppendOnly, checkExport, checkGoldRow, checkRepo, findEmail, isRedactionOf, main as checkMain } from './check.js'
+import { checkAppendOnly, checkExport, checkGoldRow, checkNeighbors, checkRepo, findEmail, isRedactionOf, main as checkMain } from './check.js'
 import { redact } from './redact.js'
 import { evaluateModels, main as evaluateMain, qualityOf } from './evaluate.js'
 import { runExport } from './export.js'
 import { main as importMain, runImport } from './import.js'
-import { answerOfNote, currentModelTags } from './lib/export-core.js'
-import { makeTempRepo } from './lib/test-fixtures.js'
-import { annotationId, appendAssertions, ledgerOf, loadAssertions, loadGold, loadRecentAssertions, monthParts } from './lib/store.js'
+import { ROLES_MODEL, answerOfNote, currentModelTags } from './lib/export-core.js'
+import type { NeighborIndex } from './lib/export-core.js'
+import { card, makeTempRepo } from './lib/test-fixtures.js'
+import { annotationId, appendAssertions, appendWork, ledgerOf, loadAssertions, loadGold, loadRecentAssertions, loadVocab, monthParts } from './lib/store.js'
 
 const AT = '2026-11-23T00:00:00.000Z'
 const person = (n: number, work: string, tag: string, at = AT): EvidenceAnnotation => {
   const base = { work_id: work, kind: 'tag' as const, op: 'add' as const, subject: `tag:${tag.toLowerCase()}`, by: { kind: 'person' as const, id: `gh:${1000 + n}`, tier: 'contributor' as const }, payload: { kind: 'tag' as const, tag }, source: { issue: n, form: 'annotate/1' } }
   return { id: annotationId(base), at, ...base, note: null, supersedes: null }
 }
+/**
+ * 规模冒烟里带名片的篇数：在写这条测试的机器上（4 核，同时有别的进程占着一个核）整条测试十秒内能跑完的最大整百篇数。
+ * 实测各三遍：800 篇 7.8–9.1 秒，900 篇 8.8–9.3 秒，1000 篇 10.8–11.1 秒（机器闲一些时 1000 篇也有过 8.6–9.0 秒，不稳，所以取 900）。
+ * 找邻居是平方的，所以这个数不随便往上加。
+ * 真实规模那一次不进每次提交的检查：`pnpm test:scale`（三千篇全带名片，要一两分钟），或自己定篇数
+ * `SMT_SCALE_CARDED=<篇数> node --import tsx --test --test-name-pattern=规模冒烟 scripts/baseline.test.ts`。
+ */
+const SCALE_CARDED = 900
+const SCALE_WORKS = 3000
 const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@users.noreply.github.com', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 
 // @spec SMT-LEDGER-003
@@ -340,18 +351,68 @@ test('⑤ 质量评估：模型建议对标准答案；没有标准答案为 nul
   assert.match(bad, /valid tags/); assert.match(bad, /engine vocabulary/); assert.match(bad, /gh:<digits>/); assert.match(bad, /ISO time/)
 })
 
-// @spec SMT-EXPORT-005
-test('⑥ 规模冒烟：三千篇、四万五千条断言，导出读回零问题', () => {
-  const root = makeTempRepo()
+/**
+ * 规模冒烟的夹具：三千篇作品、四万五千条贡献者断言（线性的那部分：分片、裁决、读回），
+ * 其中前 `carded` 篇带名片，角色模型读过其中十分之九——找邻居只算有名片的作品，而且是逐篇与其余每一篇比（平方），
+ * 没有名片的夹具走不到那一步。角色标签全部取自仓里的词表（干预、对照、研究对象、结局），所以各篇之间真的对得上。
+ */
+function scaleFixture(root: string, carded: number): void {
   const rows: EvidenceAnnotation[] = []
-  for (let i = 0; i < 3000; i++) for (let t = 0; t < 5; t++) for (let k = 0; k < 3; k++) rows.push(person((i * 3 + t + k * 997) % 3000, `doi:10.5555/scale.${i}`, `Topic ${(i * 7 + t * 13) % 400}`, new Date(Date.parse(AT) + rows.length).toISOString()))
+  for (let i = 0; i < SCALE_WORKS; i++) for (let t = 0; t < 5; t++) for (let k = 0; k < 3; k++) rows.push(person((i * 3 + t + k * 997) % 3000, `doi:10.5555/scale.${i}`, `Topic ${(i * 7 + t * 13) % 400}`, new Date(Date.parse(AT) + rows.length).toISOString()))
+  const en = (facet: string) => loadVocab(root).concepts.filter((c) => c.facet === facet && c.status === 'active').map((c) => c.label.en ?? '').filter(Boolean)
+  const [ivs, pops, outs] = [en('intervention'), en('population'), en('outcome')]
+  const role = (work: string, tag: string): EvidenceAnnotation => {
+    const base = { work_id: work, kind: 'tag' as const, op: 'add' as const, subject: `tag:${tag.toLowerCase()}`, by: { kind: 'model' as const, id: ROLES_MODEL, tier: 'model' as const, model_version: '1' }, payload: { kind: 'tag' as const, tag }, source: { form: 'sample/1' } }
+    return { id: annotationId(base), at: AT, ...base, note: null, supersedes: null }
+  }
+  for (let i = 0; i < carded; i++) {
+    const work = `doi:10.5555/scale.${i}`
+    const iv = ivs[i % ivs.length]!
+    const pop = pops[(i * 5) % pops.length]!
+    const out = outs[(i * 11) % outs.length]!
+    // 名片：标题、主题、外部索引的词（MeSH 给研究对象与设计词，关键词给结局）；不带摘要
+    appendWork({
+      work_id: work, aliases: [`openalex:W${7_000_000 + i}`], snapshot_at: AT, snapshot_source: 'openalex',
+      card: { ...card, id: `openalex:W${7_000_000 + i}`, doi: work.slice(4), pmid: null, title: `${iv} for ${pop}: study ${i}`, year: 2000 + (i % 25), abstract: null, publication_type: i % 9 === 0 ? 'review' : 'article',
+        topics: [{ id: `openalex:T${10_000 + (i % 6)}`, display_name: `Scale topic ${i % 6}` }], keywords: [out], mesh: [pop, ...(i % 3 === 0 ? ['Randomized Controlled Trial'] : i % 3 === 1 ? ['Cohort Studies'] : [])] },
+    }, root)
+    // 角色模型没读的那十分之一（多半没有摘要）：只靠名片上的词分组
+    if (i % 10 === 9) continue
+    rows.push(role(work, iv), role(work, pop), role(work, out), role(work, outs[(i * 11 + 3) % outs.length]!))
+    if (i % 2 === 0) rows.push(role(work, `vs ${i % 4 === 0 ? 'Placebo' : ivs[(i + 7) % ivs.length]!}`))
+  }
   // 同一人对同一篇同一标签重复的去掉（id 相同）
   const unique = [...new Map(rows.map((r) => [r.id, r])).values()]
   for (let i = 0; i < unique.length; i += 5000) appendAssertions(unique.slice(i, i + 5000), AT, root, 4 * 1024 * 1024)
+}
+
+// @spec SMT-EXPORT-005
+test('⑥ 规模冒烟：三千篇、四万五千条断言，其中九百篇带名片与角色标签——导出读回零问题，找邻居真的算了', (t) => {
+  const root = makeTempRepo()
+  const carded = Number(process.env.SMT_SCALE_CARDED ?? SCALE_CARDED)
+  assert.ok(Number.isInteger(carded) && carded > 0 && carded <= SCALE_WORKS, `SMT_SCALE_CARDED 要是 1 到 ${SCALE_WORKS} 的整数`)
+  scaleFixture(root, carded)
   assert.ok(monthParts(AT, root).length >= 3)
   const t0 = Date.now()
   const out = runExport({ root, out: 'export/v1', now: new Date(AT), sourceCommit: 'x', repository: '', maintainers: [] })
+  const ms = Date.now() - t0
   assert.deepEqual(out.issues, [])
-  assert.equal(out.files.manifest.counts.works, 3000)
-  assert.ok(Date.now() - t0 < 60_000)
+  assert.equal(out.files.manifest.counts.works, SCALE_WORKS)
+  // 找邻居真的算了：带名片的每一篇在邻居文件里都有一行，写出来的文件非空，结构闸读回零问题
+  const index = JSON.parse(readFileSync(join(out.outDir, 'neighbors.json'), 'utf8')) as NeighborIndex
+  assert.equal(index.counts.works, carded)
+  assert.ok(index.shards.length > 0 && index.shards.every((s) => s.works > 0 && readFileSync(join(out.outDir, s.path), 'utf8').length > 0))
+  const nb = [...out.files.neighbors.shards.values()].flat()
+  assert.equal(nb.length, carded)
+  assert.deepEqual(checkNeighbors(out.outDir), [])
+  // 每一圈都有内容（核心、相近、相关），每一篇都至少有一个邻居，不是空转
+  const having = (ring: 'core' | 'near' | 'related') => nb.filter((r) => r.counts[ring] > 0).length
+  for (const ring of ['core', 'near', 'related'] as const) assert.ok(having(ring) > 0, `${ring} 圈是空的`)
+  assert.ok(nb.every((r) => r.neighbors.length > 0), '有作品一个邻居都没有')
+  assert.ok(index.counts.with_two_groups >= carded * 0.8 && index.counts.with_core > 0)
+  // 时间只在默认篇数时卡，而且卡得宽（六十秒，慢的运行器也过得去）：这条测试守的是「走到了找邻居」，不是速度。
+  // 换了篇数（真实规模那一次）不卡时间，把耗时与各圈的篇数印出来——走测试运行器的诊断通道，不直接往标准输出写
+  // （测试进程往标准输出写会冲坏它与运行器之间的通道）
+  if (carded === SCALE_CARDED) assert.ok(ms < 60_000, `导出用了 ${ms} 毫秒`)
+  else t.diagnostic(`规模冒烟：${carded} 篇带名片，导出 ${ms} 毫秒；有核心 / 相近 / 相关邻居的篇数 ${having('core')} / ${having('near')} / ${having('related')}`)
 })

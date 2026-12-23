@@ -2,14 +2,15 @@
  * 结构闸：真实仓过；词表的坏情形逐条报；坏 JSONL、邮箱、摘要、坏 by.id 被抓到；导出目录哈希不对被抓到。
  */
 import assert from 'node:assert/strict'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import type { EvidenceConcept } from 'scholar-meta'
-import { REPO_ROOT } from './lib/store.js'
-import { makeTempRepo } from './lib/test-fixtures.js'
+import { REPO_ROOT, listFiles } from './lib/store.js'
+import { card, fakeOpenAlex, makeTempRepo } from './lib/test-fixtures.js'
 import { checkAnnotation, checkConcepts, checkExport, checkFacets, checkRepo, EMAIL } from './check.js'
 import { runExport } from './export.js'
+import { runSample } from './sample.js'
 
 const concept = (id: string, over: Partial<EvidenceConcept> = {}): EvidenceConcept =>
   ({ id, facet: id.slice(2).split('/')[0] as EvidenceConcept['facet'], label: { en: id }, aliases: [], broader: [], status: 'active', replaced_by: null, ...over })
@@ -81,4 +82,29 @@ test('词表：研究框架要的两条——上位不跨分面、一个写法�
   const problems = checkConcepts([c('c:outcome/x', 'X'), c('c:intervention/y', 'Y', ['c:outcome/x']), c('c:population/anxiety', 'Anxiety'), c('c:outcome/anxiety', 'Anxiety')])
   assert.ok(problems.some((p) => p.where === 'c:intervention/y' && p.what.includes('another facet')))
   assert.ok(problems.some((p) => p.what.includes('already used by another concept')))
+})
+
+// @spec SMT-EXPORT-004
+test('导出的作品分片被同长度改了一个字节 ⇒ 结构闸只报这一片的校验码对不上；还原后又通过', async () => {
+  const root = makeTempRepo()
+  const second = { ...card, id: 'openalex:W2', doi: '10.1000/second', pmid: null, title: 'Second', topics: [], keywords: ['Sleep'] }
+  await runSample({ root, openalex: fakeOpenAlex('found', [card, second]), now: () => new Date('2026-10-31T00:00:00Z'), log: () => {} })
+  const { outDir } = runExport({ root, now: new Date('2026-11-01T00:00:00Z'), sourceCommit: null, repository: '', maintainers: [] })
+  assert.deepEqual(checkExport(outDir, root), [])
+  const shards = listFiles(join(outDir, 'works'))
+  assert.ok(shards.length > 0) // 夹具里确实有作品分片，下面的循环不是空跑
+  for (const file of shards) {
+    const original = readFileSync(file)
+    // 把标题的第一个字母换掉：字节数不变，仍是合法的 JSON，只有内容变了
+    const text = original.toString('utf8')
+    const hit = /"title":"([A-Za-z])/.exec(text)
+    assert.ok(hit, `no title to change in ${file}`)
+    const at = hit.index + hit[0].length - 1
+    const changed = Buffer.from(text.slice(0, at) + (text[at] === 'Q' ? 'Z' : 'Q') + text.slice(at + 1), 'utf8')
+    assert.equal(changed.length, original.length)
+    writeFileSync(file, changed)
+    assert.deepEqual(checkExport(outDir, root).map((p) => [p.where, p.what]), [[relative(outDir, file).split('\\').join('/'), 'sha256 does not match manifest']])
+    writeFileSync(file, original)
+    assert.deepEqual(checkExport(outDir, root), [])
+  }
 })
