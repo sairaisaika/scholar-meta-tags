@@ -1,0 +1,10 @@
+Label research papers with tags from a fixed vocabulary, reading only each paper's card. Read two JSON files and nothing else: <dir>/vocab.json (a list of {label, aliases}) and <dir>/<batch>.json (a list of {work_id, title, year, publication_type, venue, topics, keywords, mesh}). Do not look anything up, do not read any other file in that folder or anywhere else, and do not use any outside knowledge about the specific paper.
+
+For each paper, return the vocabulary labels that a careful reader would say the paper is about, judging from the card alone:
+- Use only labels from vocab.json, written exactly as its "label" field. Aliases tell you what a label covers; never return an alias.
+- Include a label when the card clearly supports it: the condition studied, the population (age groups only when the card says so), the intervention or exposure, the outcome or domain, and the study design when the title, publication type or index terms state it.
+- Do not include a label just because one word appears in a long list of loosely related keywords or topics; the paper has to be about it. Database topic names are broad and often off-target, so weigh the title and index terms above them.
+- Do not guess what the full text might contain. If the card does not support any label, return an empty list.
+- Label every paper in the batch, in the same order, once.
+
+Return one item per paper: {work_id, tags}.
