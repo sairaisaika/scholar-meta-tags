@@ -5,6 +5,7 @@
  * 九个出口：① 作者查不到 ② 正文没有机器读的部分（或不是 JSON）③ 只看评论时作品键认不出 ④ 正文的作品键认不出
  * ⑤ 账号太新搁置 ⑥ 只看评论而没有新东西 ⑦ 名片没问成、延后 ⑧ 推送失败 ⑨ 正常做完（收下 / 全拒 / 幂等 / 只看评论 / 试运行 / 不用 git / 查无此文）。
  * 现状里只有搁置与延后两个出口会把这条 issue 刚收下的断言从本次运行的内存里撤掉（后面的 issue 因此评不到它）——照现状钉。
+ * 另有一条钉只看评论与评论命令的四处分支（直接写断言，不进快照）。
  * 末尾另钉回执文字全表与每种拒收的原文。快照在 `intake-exits.snap.json`；有意改了就带 `SMT_UPDATE_SNAPSHOTS=1` 重跑本文件。
  */
 import assert from 'node:assert/strict'
@@ -195,6 +196,52 @@ test('出口 ⑨ 正常做完：收下并关闭（含评论命令）；时刻严
   matchSnapshot(SNAP, '⑨ 不用 git、查无此文', noGit.pinned)
 })
 
+test('只看评论与评论命令的四处分支：后一条命令评得到前一条提出的对象；命令被拒仍回执；正文解析不出时不说话；触发的是 PR 不排队', async () => {
+  const closed = (n: number, text: string, labels = ['annotation', 'ingested']) => ({ ...issue(n, 'alice', 1, text, labels), state: 'closed' as const })
+
+  // 同一条 issue、同一次运行：ed 的 /bind 提出绑定，root 紧跟着认可它——后一条命令要看得到前一条刚收下的
+  const chain = await exit({
+    issues: [issue(1, 'alice', 1, body([tag('ADHD')]))],
+    comments: { 1: [comment(100, 'ed', 7, '/bind ADHD openalex:T10537 Attention Deficit Hyperactivity Disorder'), comment(101, 'root', 9, '/agree binding:adhd')] },
+  })
+  assert.deepEqual(chain.pinned.run, { changed: true, processed: [1], skipped: [] })
+  assert.deepEqual(chain.pinned.ledger.map((x) => [x.by.id, x.kind, x.op, x.subject, Date.parse(x.at) - T0]), [
+    ['gh:1', 'tag', 'add', 'tag:adhd', 0], ['gh:7', 'binding', 'add', 'binding:adhd', 1], ['gh:9', 'review', 'endorse', 'binding:adhd', 2],
+  ])
+  const receipt = chain.pinned.github.find((l) => l.op === 'comment')!.args as string
+  assert.ok(!receipt.includes(REJECT_TEXT.subject_unknown.zh), receipt)
+  assert.ok(receipt.includes('@alice @ed @root'), receipt)
+
+  // 只看评论、触发的那条命令被拒收（对象不存在）：照样回执，算处理过；不写、不动标签、不关闭
+  const refused = await exit({ issues: [closed(1, body([tag('ADHD')]))], comments: { 1: [comment(100, 'bob', 2, '/agree tag:nothing')] }, triggerIssue: 1, triggerComment: 100 })
+  assert.deepEqual(refused.pinned.run, { changed: false, processed: [1], skipped: [] })
+  assert.deepEqual(refused.pinned.github.map((l) => l.op), ['comment'])
+  const refusal = refused.pinned.github[0]!.args as string
+  assert.ok(refusal.includes(REJECT_TEXT.subject_unknown.zh) && refusal.includes('tag:nothing') && refusal.includes('@bob'), refusal)
+  assert.deepEqual(refused.pinned.issues, [{ number: 1, state: 'closed', labels: ['annotation', 'ingested'] }])
+  untouched(refused.pinned)
+
+  // 只看评论而正文解析不出（没有机器读的部分 / 不是 JSON）：不说话、不打标签、不关闭，只记成跳过
+  for (const [text, reason] of [['hello, no payload', 'no_payload'], ['### 机器读的部分（请勿手改）\n\n```json\n{oops\n```', 'bad_json']] as const) {
+    const quiet = await exit({ issues: [closed(1, text)], comments: { 1: [comment(100, 'bob', 2, '/agree tag:adhd')] }, triggerIssue: 1, triggerComment: 100 })
+    assert.deepEqual(quiet.pinned.run, { changed: false, processed: [], skipped: [{ issue: 1, reason }] })
+    assert.deepEqual(quiet.pinned.github, [])
+    assert.deepEqual(quiet.pinned.issues, [{ number: 1, state: 'closed', labels: ['annotation', 'ingested'] }])
+    untouched(quiet.pinned)
+  }
+
+  // 触发这次运行的是一条 PR（带着 annotation 标签、正文与评论都像模像样）：不排队，什么都不做
+  const pr = { ...closed(1, body([tag('ADHD')]), ['annotation']), pull_request: {} }
+  const skippedPr = await exit({ issues: [pr], comments: { 1: [comment(100, 'bob', 2, '/unsure tag:adhd')] }, triggerIssue: 1, triggerComment: 100 })
+  assert.deepEqual(skippedPr.pinned.run, { changed: false, processed: [], skipped: [] })
+  assert.deepEqual(skippedPr.pinned.github, [])
+  untouched(skippedPr.pinned)
+  // 对照：同样的东西不是 PR 就排队、处理那条评论（正文没入过库，所以对象不存在：回执里拒收）
+  const notPr = await exit({ issues: [closed(1, body([tag('ADHD')]), ['annotation'])], comments: { 1: [comment(100, 'bob', 2, '/unsure tag:adhd')] }, triggerIssue: 1, triggerComment: 100 })
+  assert.deepEqual(notPr.pinned.run, { changed: false, processed: [1], skipped: [] })
+  assert.deepEqual(notPr.pinned.github.map((l) => l.op), ['comment'])
+})
+
 test('标签名、四句固定回话、拒收词条全表', () => {
   matchSnapshot(SNAP, '回话与标签', { LABELS, HOLD_TEXT: HOLD_TEXT(7), DEFERRED_TEXT, NO_PAYLOAD_TEXT, RETRY_TEXT, REJECT_TEXT })
   assert.equal(Object.keys(REJECT_TEXT).length, 22)
@@ -250,6 +297,12 @@ test('每种拒收各一例：代码、第几条、对象、原文；回执全�
     for (const x of r.rejected) codes.add(x.code)
     out[name] = { accepted: r.accepted.length, held: r.held, duplicates: r.duplicates, rejected: r.rejected, ignored: r.ignored }
   }
+  // 独立性只能设在结果行上：对象是一个已经提出的、但不是结果行的东西（这里是标签）⇒ 对象不存在，并且不带 detail
+  //（带 detail 的那一支是「形如结果行、但没人提过」，见上面编辑层那一例的 row:nothing）
+  const onTag = validateSubmission(form([{ kind: 'independence', op: 'set', subject: 'tag:adhd', payload: { study_id: 's', dependence_id: 'd', independence_verified: true } }]), actor(7, 'editor'), ctx(seed))
+  assert.deepEqual([onTag.accepted, onTag.rejected.map((r) => [r.index, r.subject, r.code, 'detail' in r, r.text])], [[], [[0, 'tag:adhd', 'subject_unknown', false, `${REJECT_TEXT.subject_unknown.zh} / ${REJECT_TEXT.subject_unknown.en}`]]])
+  const onRow = validateSubmission(form([{ kind: 'independence', op: 'set', subject: 'row:o1', payload: { study_id: 's', dependence_id: 'd', independence_verified: true } }]), actor(7, 'editor'), ctx(seed))
+  assert.deepEqual([onRow.accepted.map((a) => a.subject), onRow.rejected], [['row:o1'], []])
   // 二十二种拒收代码都走到了
   assert.deepEqual([...codes].sort(), Object.keys(REJECT_TEXT).sort())
   matchSnapshot(SNAP, '拒收各一例', out)

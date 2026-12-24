@@ -7,11 +7,11 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { validateTagContribution } from 'scholar-meta'
-import { audit, build, discard, prepare } from './abstracts.js'
+import { alreadyRead, audit, build, discard, prepare, selectWorks } from './abstracts.js'
 import { ABSTRACT_KINDS, ABSTRACT_TASKS, MODEL_IDS, abstractFromInverted, auditSample, effectsFile, literalNumbers, mergeByWork, promptVersion, rolesPackage, scoreRoles, vocabNames, vocabText } from './lib/abstract-runs.js'
 import type { AbstractKind, AbstractTask } from './lib/abstract-runs.js'
 import { loadCandidates } from './lib/candidates.js'
-import { makeTempRepo } from './lib/test-fixtures.js'
+import { FROZEN_WORKS, buildFrozenLedger, makeTempRepo } from './lib/test-fixtures.js'
 import { REPO_ROOT, loadVocab } from './lib/store.js'
 
 // @spec SMT-ABSTRACT-002
@@ -119,6 +119,64 @@ test('完整一轮（假 OpenAlex）：prepare → 回答 → audit → build；
 })
 
 // @spec SMT-HYGIENE-022
+test('完整一轮（假 OpenAlex）：效应量这一种——从同议题分组里选（不选分组行自己）、出的是候选数字文件、目录原先没有也写得出、下一轮认得读过', async () => {
+  const root = await buildFrozenLedger()
+  try {
+    cpSync(join(REPO_ROOT, 'prompts'), join(root, 'prompts'), { recursive: true })
+    const { WA, WD } = FROZEN_WORKS
+    // 夹具仓里 WD 被别的论文的同议题点名，也列在它自己那一行的队列里；WA 的别名只列在自己那一行里——选的是「别人点名的」，不含分组行自己
+    assert.deepEqual(selectWorks(root, 'effects'), [WD])
+    assert.ok(!selectWorks(root, 'effects').includes('pmid:31900000') && selectWorks(root, 'roles').includes(WA))
+    const text = 'In this double-blind trial of adults the mean difference in symptom score at week twelve was -3.2 (95% CI -5.1 to -1.3; p = .001) in favour of the active arm.'
+    const inverted: Record<string, number[]> = {}
+    text.split(' ').forEach((w, i) => { (inverted[w] ??= []).push(i) })
+    const fakeFetch = (async (url: string) => {
+      const ids = String(url).split('openalex:')[1]!.split('|')
+      return new Response(JSON.stringify({ results: ids.map((id) => ({ id: `https://openalex.org/${id}`, abstract_inverted_index: inverted })) }))
+    }) as typeof fetch
+    const opts = { model: 'claude-haiku-5-5', batch: 5, limit: null, works: null, all: false }
+    const { dir, run } = await prepare(root, 'effects', { ...opts, out: join(root, 'local', 'abstract-runs', 'fx1') }, fakeFetch)
+    assert.deepEqual([run.kind, run.model_id, run.works, run.with_abstract, run.batches], ['effects', 'smt-abstract-effects', 1, 1, 1])
+    assert.deepEqual((JSON.parse(readFileSync(join(dir, 'batch-0.json'), 'utf8')) as Array<{ work_id: string; abstract: string }>).map((x) => [x.work_id, x.abstract]), [[WD, text]])
+    // 这一种要词表清单
+    assert.ok(existsSync(join(dir, 'vocab.txt')) && readFileSync(join(dir, 'READ-ME.md'), 'utf8').includes('vocab.txt'))
+    const estimate = { outcome: null, comparison: null, timepoint: null, metric: 'md', value: -3.2, ci_low: -5.1, ci_high: -1.3, n: null, p_value: 0.001, higher_is_better: false, direction: 'favours' }
+    writeFileSync(join(dir, 'batch-0-out.json'), JSON.stringify({ [WD]: [estimate, { ...estimate, value: -9.9 }] }))
+    writeFileSync(join(dir, 'batch-audit-out.json'), JSON.stringify({ [WD]: [estimate] }))
+    assert.deepEqual(audit(dir, root).score, { reference_estimates: 1, found: 1, every_number_identical: '1/1', among_found: { metric: '1/1', value: '1/1', ci_low: '1/1', ci_high: '1/1', n: '1/1', p_value: '1/1' }, model_extras: 1 })
+    // 候选数字的目录原先不存在：出包时自己建
+    const candidates = join(root, 'data', 'model-candidates')
+    rmSync(candidates, { recursive: true, force: true })
+    assert.ok(!existsSync(candidates))
+    const receipt = build(root, dir)
+    assert.deepEqual([receipt.model, receipt.written, receipt.report.packaged, receipt.read], ['smt-abstract-effects', `data/model-candidates/smt-abstract-effects-${run.version}.json`, 1, [WD]])
+    assert.deepEqual(readdirSync(candidates), [`smt-abstract-effects-${run.version}.json`])
+    assert.ok(!existsSync(join(root, 'imports')) || !readdirSync(join(root, 'imports')).some((n) => n.startsWith('smt-abstract-effects-')))
+    const file = JSON.parse(readFileSync(join(root, receipt.written!), 'utf8')) as { items: Array<{ work_id: string; estimates: Array<{ value: number }> }> }
+    // 摘要里原样出现的那个数收下，没出现的（-9.9）不收；摘要原文不进文件
+    assert.deepEqual(file.items.map((i) => [i.work_id, i.estimates.map((e) => e.value)]), [[WD, [-3.2]]])
+    assert.ok(!JSON.stringify(file).includes('double-blind trial'))
+    assert.ok(!readdirSync(dir).some((n) => /^batch-(\d+|audit)\.json$/.test(n)))
+    // 写出来的文件过得了候选数字的读入检查
+    const loaded = loadCandidates(root, new Set([WD]))
+    assert.deepEqual([loaded.problems, loaded.files.map((f) => [f.model.id, f.model.version, f.items.length])], [[], [['smt-abstract-effects', run.version, 1]]])
+    // 下一轮认得读过：靠本机回执认得；回执没了（换了一台机器），靠候选数字文件本身也认得——去的是候选数字的目录，不是 imports/
+    assert.deepEqual([...alreadyRead(root, 'effects')], [WD])
+    rmSync(join(root, 'local'), { recursive: true, force: true })
+    assert.deepEqual([...alreadyRead(root, 'effects')], [WD])
+    assert.deepEqual([...alreadyRead(root, 'roles')], [])
+    const again = await prepare(root, 'effects', { ...opts, out: join(root, 'local', 'abstract-runs', 'fx2') }, fakeFetch)
+    assert.equal(again.run.works, 0)
+    // 同一版本再出一次：按作品合并进同一个文件，文件头不动
+    const more = await prepare(root, 'effects', { ...opts, works: [WA], out: join(root, 'local', 'abstract-runs', 'fx3') }, fakeFetch)
+    writeFileSync(join(more.dir, 'batch-0-out.json'), JSON.stringify({ [WA]: [estimate] }))
+    assert.equal(build(root, more.dir).written, receipt.written)
+    const merged = JSON.parse(readFileSync(join(root, receipt.written!), 'utf8')) as { items: Array<{ work_id: string }> }
+    assert.deepEqual([merged.items.map((i) => i.work_id), { ...merged, items: [] }], [[WA, WD].sort(), { ...file, items: [] }])
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// @spec SMT-HYGIENE-022
 test('读摘要的任务表：加一种任务只在表里加一行，流程不按任务名分支——临时登记第四种任务，准备、抽查、出包照常走完', async () => {
   // 三种任务都在表里；任务名、模型 id 都从表里来
   assert.deepEqual(ABSTRACT_KINDS, ['design', 'roles', 'effects'])
@@ -165,6 +223,17 @@ test('读摘要的任务表：加一种任务只在表里加一行，流程不�
     // 读过的下一轮不再选：按这一行的模型 id 去认
     const again = await prepare(root, kind, { model: 'claude-haiku-5-5', batch: 5, limit: null, works: null, all: false, out: join(root, 'local', 'abstract-runs', 'flag2') }, fakeFetch)
     assert.equal(again.run.works, 0)
+    // 运行记录里写着表里没有的任务名（手改过、别的版本写的、或是对象原型上的名字）：抽查与出包都直接说出这个名字，不当成别的任务处理，也不写任何东西
+    for (const [n, bad] of ['other', 'constructor', 7].entries()) {
+      const odd = join(root, 'local', 'abstract-runs', `odd${n}`)
+      mkdirSync(odd, { recursive: true })
+      writeFileSync(join(odd, 'run.json'), JSON.stringify({ kind: bad, version: 'v', batches: 1, model_id: 'm' }))
+      writeFileSync(join(odd, 'batch-audit-out.json'), '{}')
+      const said = new RegExp(`run\\.json 里的任务名不认识：${bad}`)
+      assert.throws(() => audit(odd, root), said)
+      assert.throws(() => build(root, odd), said)
+      assert.deepEqual(readdirSync(odd).sort(), ['batch-audit-out.json', 'run.json'])
+    }
   } finally {
     delete tasks[kind]
     rmSync(root, { recursive: true, force: true })

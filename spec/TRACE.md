@@ -64,7 +64,7 @@
 | SMT-HYGIENE-019 | 加一个导出文件只在清单里加一行 | 已实现 | `scripts/export.test.ts` |
 | SMT-HYGIENE-020 | 给结构闸加一条规则就是登记一行，报出的问题带着规则的编号 | 已实现 | `scripts/check-rules.test.ts` ×5 |
 | SMT-HYGIENE-021 | 每种断言怎么校验登记在一张表里，少登记一种过不了类型检查 | 已实现 | `scripts/intake-structure.test.ts` |
-| SMT-HYGIENE-022 | 加一种读摘要的任务只在任务表里加一行 | 已实现 | `scripts/abstracts.test.ts` |
+| SMT-HYGIENE-022 | 加一种读摘要的任务只在任务表里加一行 | 已实现 | `scripts/abstracts.test.ts` ×2 |
 | SMT-HYGIENE-023 | 入库的每种出口怎么收尾登记在一张表里 | 已实现 | `scripts/intake-structure.test.ts` |
 | SMT-HYGIENE-016 | 浏览器测试的一段失败，不拖垮别的段 | 已实现 | `scripts/site-test.test.ts` ×4 |
 | SMT-HYGIENE-017 | 浏览器测试不按界面文字找元素 | 已实现 | `scripts/site-test.test.ts` ×5 |

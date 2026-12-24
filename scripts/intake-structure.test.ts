@@ -18,7 +18,7 @@ const config = loadConfig(root)
 const vocab = loadVocab(root)
 // 页面的表单层：它引的数据层要构建期注入的常量，先垫上再引入（这里只用到不看这些常量的表单检查）
 Object.assign(globalThis, { __SMT_CONFIG__: config, __SMT_VOCAB__: vocab, __SMT_POLICY__: {}, __SMT_BUILD__: { at: '', engine: '' } })
-const { emptyDraft, formIssues } = await import('../site/src/draft.js')
+const { emptyDraft, formIssues, reviveDraft } = await import('../site/src/draft.js')
 const actor = (id: number): Actor => ({ id: `gh:${id}`, login: `u${id}`, tier: 'contributor', type: 'User', created_at: '2020-01-01T00:00:00Z' })
 const ctx = (existing: EvidenceAnnotation[] = []): IntakeContext => ({ config, facets: vocab.facets, existing, now: FIXTURE_NOW, source: { issue: 1, form: FORM_ID } })
 const tag = { kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }
@@ -82,4 +82,8 @@ test('异议理由最短字数与表态清单：入库端与页面用的是共�
   }
   const other = validateSubmission({ form: FORM_ID, work_id: W, items: [{ kind: 'review', op: 'add', subject: 'tag:adhd', payload: { kind: 'review', reason: enough } }] }, actor(2), ctx(proposal))
   assert.deepEqual(other.rejected.map((r) => r.code), ['op_invalid'])
+  // 页面读回草稿时认的表态也是这一份：清单里的每一种都留下；不在清单里的操作、不是字符串的、不成形的都丢掉
+  for (const op of REVIEW_OPS) assert.deepEqual(reviveDraft({ votes: { 'tag:a': { op, reason: 'why' } } }).votes, { 'tag:a': { op, reason: 'why' } }, op)
+  const revived = reviveDraft({ votes: { 'tag:a': { op: 'endorse' }, 'tag:b': { op: 'add' }, 'tag:c': { op: 1 }, 'tag:d': 'endorse', 'tag:e': {} } })
+  assert.deepEqual(revived.votes, { 'tag:a': { op: 'endorse', reason: '' } })
 })

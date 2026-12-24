@@ -19,7 +19,7 @@ import { join, resolve } from 'node:path'
 import { EVIDENCE_CONTRACT_VERSION } from 'scholar-meta'
 import {
   ABSTRACT_KINDS, ABSTRACT_TASKS, AUDIT_SEED, AUDIT_SIZE, MIN_ABSTRACT, abstractFromInverted, auditSample, mergeByWork, promptVersion,
-  vocabText, type AbstractKind, type AbstractPacking, type PackInput, type RunItem, type TagPackage,
+  vocabText, type AbstractKind, type AbstractPacking, type AbstractTask, type PackInput, type RunItem, type TagPackage,
 } from './lib/abstract-runs.js'
 import type { CandidateFile } from './lib/candidates.js'
 import { runExport } from './lib/export-run.js'
@@ -149,13 +149,20 @@ const answersOf = (dir: string) => {
   return out
 }
 
+/** 运行记录里的任务名 → 任务表里的那一行。表里没有的（手改过、或是别的版本写的）直接说出来，不当成别的任务处理 */
+function taskOf(name: unknown): AbstractTask {
+  if (typeof name !== 'string' || !Object.hasOwn(ABSTRACT_TASKS, name)) throw new Error(`run.json 里的任务名不认识：${String(name)}（认识的：${ABSTRACT_KINDS.join('、')}）`)
+  return ABSTRACT_TASKS[name as AbstractKind]
+}
+
 export function audit(dir: string, root: string = REPO_ROOT) {
   dir = assertRunDir(root, dir)
   const run = json(join(dir, 'run.json')) as { kind: AbstractKind }
+  const task = taskOf(run.kind)
   const refFile = join(dir, 'batch-audit-out.json')
   if (!existsSync(refFile)) throw new Error('没有参照的回答（batch-audit-out.json）')
   const ans = answersOf(dir), ref = json(refFile) as Record<string, unknown>
-  const score = ABSTRACT_TASKS[run.kind].score(ans, ref)
+  const score = task.score(ans, ref)
   const result = { kind: run.kind, reference_is_a_model: true, seed: AUDIT_SEED, score }
   write(join(dir, 'audit.json'), result)
   return result
@@ -215,6 +222,7 @@ export function build(root: string, dirArg: string) {
   const dir = assertRunDir(root, dirArg)
   if (existsSync(join(dir, 'receipt.json'))) throw new Error('这次运行已经出过包（receipt.json 在）；要重读请重新 prepare')
   const run = json(join(dir, 'run.json')) as { kind: AbstractKind; version: string; batches: number; model_id: string }
+  const task = taskOf(run.kind)
   if (!Number.isInteger(run.batches) || run.batches < 1) throw new Error('run.json 的批数不对')
   const prompt = readFileSync(join(dir, 'prompt.txt'), 'utf8')
   if (prompt !== readFileSync(join(root, 'prompts', `abstract-${run.kind}.txt`), 'utf8')) throw new Error('运行目录里的提示词与 prompts/ 里的不一致')
@@ -236,7 +244,6 @@ export function build(root: string, dirArg: string) {
   }
   const hashes = json(join(dir, 'hashes.json')) as Record<string, string>
   const abstracts: Record<string, string> = Object.fromEntries(inputs.map((x) => [x.work_id, x.abstract]))
-  const task = ABSTRACT_TASKS[run.kind]
   const vocab = task.vocab ? readFileSync(join(dir, 'vocab.txt'), 'utf8') : ''
   // 先在内存里算好，再删摘要，最后写文件
   const input: PackInput = { answers: ans, abstracts, hashes, vocab, version: run.version, contract: EVIDENCE_CONTRACT_VERSION }
