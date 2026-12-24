@@ -234,6 +234,12 @@ export interface SuggestionIndex {
 export interface SuggestionFiles { shards: Map<string, SuggestionRow[]>; index: SuggestionIndex }
 
 
+/**
+ * 待定、但没有任何人支持的裁决（标签或结果行）：提出者自己撤回了，或只有模型建议而有一个人不认可（一个反对者不入票，所以引擎仍判「待定」，支持数是 0）。
+ * 裁决本身原样留在作品的待定列表里；任务板的「被挑战」「等人复录」「久未解决」与清单的待定数不算它——没有人主张的东西不需要维护者去处理。
+ */
+export const unsupported = (d: EvidenceCommunityDecision): boolean => d.state === 'pending' && !!d.quorum && d.quorum.add === 0
+
 /** 任务板。`stale_pending` 按导出时刻算，是唯一随时间变的部分（replay 比对时跳过它）。 */
 export interface Queues {
   disputed: Array<{ work_id: string; subject: string; kind: string; reasons: string[]; issues: string[] }>
@@ -454,7 +460,7 @@ export function buildExport(input: ExportInput): ExportFiles {
 
   const facet_vocab: EvidenceCommunityExportManifest['facet_vocab'] = Object.fromEntries(Object.entries(input.facets.facets).map(([k, v]) => [k, { values: [...v.values], maps_to: v.maps_to, locator_required: v.locator_required }]))
   const contributors = new Set(input.assertions.filter((a) => a?.by?.kind === 'person' && !blocked.has(a.by.id)).map((a) => a.by.id)).size
-  const countState = (pred: (s: EvidenceCommunityDecision['state']) => boolean) => decisions.filter((d) => pred(d.state)).length
+  const countState = (pred: (s: EvidenceCommunityDecision['state']) => boolean) => decisions.filter((d) => pred(d.state) && !unsupported(d)).length
   const manifestBase: Omit<EvidenceCommunityExportManifest, 'counts'> & { counts: Omit<EvidenceCommunityExportManifest['counts'], 'frames'> } = {
     contract: EVIDENCE_CONTRACT_VERSION,
     export_version: 1,
@@ -491,11 +497,11 @@ export function buildExport(input: ExportInput): ExportFiles {
 
   const queues: Queues = {
     disputed: decisions.filter((d) => d.state === 'disputed').map((d) => ({ work_id: d.work_id, subject: d.subject, kind: d.kind, reasons: d.reasons, issues: d.issues })),
-    challenged: decisions.filter((d) => d.quorum?.challenged).map((d) => ({ work_id: d.work_id, subject: d.subject, kind: d.kind, challengers: d.quorum!.challengers })),
-    needs_re_extraction: rowEntries.filter((r) => r.decision.state === 'pending' && r.decision.issues.includes('needs_re_extraction'))
+    challenged: decisions.filter((d) => d.quorum?.challenged && !unsupported(d)).map((d) => ({ work_id: d.work_id, subject: d.subject, kind: d.kind, challengers: d.quorum!.challengers })),
+    needs_re_extraction: rowEntries.filter((r) => r.decision.state === 'pending' && !unsupported(r.decision) && r.decision.issues.includes('needs_re_extraction'))
       .map((r) => ({ work_id: r.work_id, row_id: r.row_id, locator: r.input.context.locator })),
     unlisted_values: [...unlisted.values()].sort((a, b) => b.rows - a.rows || (a.facet < b.facet ? -1 : a.facet > b.facet ? 1 : a.value < b.value ? -1 : 1)).slice(0, 100),
-    stale_pending: decisions.filter((d) => d.state === 'pending' && d.last_changed && Date.parse(input.generated_at) - Date.parse(d.last_changed) > input.stale_days * 86_400_000)
+    stale_pending: decisions.filter((d) => d.state === 'pending' && !unsupported(d) && d.last_changed && Date.parse(input.generated_at) - Date.parse(d.last_changed) > input.stale_days * 86_400_000)
       .map((d) => ({ work_id: d.work_id, subject: d.subject, since: d.last_changed })),
   }
 

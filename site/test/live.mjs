@@ -5,8 +5,19 @@
 // 线上连不上（清单取不到）⇒ 打印「这次没看」并以 0 退出——没看不等于通过，日志里写明；看了且有一项不过 ⇒ 退出码 1。
 import { chromium } from 'playwright'
 
+// --help / -h：只打印用法，不连线上、不起浏览器
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log(`用法：pnpm site:live <站点根地址>      例如 https://<账号>.github.io/<仓库>
+      GH_REPO=<账号>/<仓库> pnpm site:live
+  用无界面浏览器打开已发布的站点，看它读到的是不是线上那份导出、模型建议是不是标着「不计票」。只读线上，不写任何东西。
+  线上的导出清单取不到 ⇒ 打印「这次没看」并以 0 退出（没看不等于通过）；看了且有一项不过 ⇒ 退出码 1；没给地址 ⇒ 退出码 2。
+  --help  只打印这段用法，什么都不做
+  读的环境变量：GH_REPO（没写地址时由它推出站点地址）、PW_CHROMIUM（浏览器可执行文件的路径）、GITHUB_ACTIONS（在工作流里把「没看」写成警告）`)
+  process.exit(0)
+}
+
 const repo = process.env.GH_REPO ?? ''
-const base = (process.argv[2] ?? (repo.includes('/') ? `https://${repo.split('/')[0]}.github.io/${repo.split('/')[1]}` : '')).replace(/\/+$/, '')
+const base = (process.argv.slice(2).find((a) => !a.startsWith('-')) ?? (repo.includes('/') ? `https://${repo.split('/')[0]}.github.io/${repo.split('/')[1]}` : '')).replace(/\/+$/, '')
 if (!/^https?:\/\//.test(base)) { console.error('要一个站点根地址，或环境变量 GH_REPO=<账号>/<仓库>'); process.exit(2) }
 
 const getJson = async (path) => {

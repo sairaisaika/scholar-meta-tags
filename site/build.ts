@@ -8,6 +8,14 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+// --help / -h：只打印用法，不构建
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log(`用法：pnpm site:build   构建标注页到 site/dist（有 export/v1 就一并复制进去）
+      pnpm site:dev     同上，并监视改动（--watch）
+  --help  只打印这段用法，什么都不做`)
+  process.exit(0)
+}
+
 const site = dirname(fileURLToPath(import.meta.url))
 const root = join(site, '..')
 const dist = join(site, 'dist')

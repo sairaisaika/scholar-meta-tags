@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { buildTagContribution } from 'scholar-meta'
 import type { EvidenceAnnotation } from 'scholar-meta'
-import { checkAppendOnly, checkExport, checkGoldRow, checkNeighbors, checkRepo, findEmail, isRedactionOf, main as checkMain } from './check.js'
+import { checkAppendOnly, checkExport, checkGoldRow, checkNeighbors, checkRepo, isRedactionOf, main as checkMain } from './check.js'
 import { redact } from './redact.js'
 import { main as evaluateMain, qualityOf } from './evaluate.js'
 import { evaluateModels } from './lib/quality-core.js'
@@ -23,7 +23,7 @@ import { main as importMain, runImport } from './import.js'
 import { ROLES_MODEL, answerOfNote, currentModelTags } from './lib/export-core.js'
 import type { NeighborIndex } from './lib/export-core.js'
 import { card, makeTempRepo } from './lib/test-fixtures.js'
-import { annotationId, appendAssertions, appendWork, ledgerOf, loadAssertions, loadGold, loadRecentAssertions, loadVocab, monthParts } from './lib/store.js'
+import { annotationId, appendAssertions, appendWork, findEmail, ledgerOf, loadAssertions, loadGold, loadRecentAssertions, loadVocab, monthParts } from './lib/store.js'
 
 const AT = '2026-11-23T00:00:00.000Z'
 const person = (n: number, work: string, tag: string, at = AT): EvidenceAnnotation => {
@@ -154,6 +154,36 @@ test('③ 只追加闸', () => {
   const gone = checkAppendOnly(root, 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef')
   assert.equal(gone.compared, false)
   assert.ok(gone.problems.some((p) => /not in this history/.test(p.what)))
+})
+
+// @spec SMT-LEDGER-010
+test('③d 只追加闸：换成代号的旧行比抹名记录写的条数多 ⇒ 失败；记录读不出条数 ⇒ 失败', () => {
+  const root = makeTempRepo()
+  git(root, 'init', '-q', '-b', 'main')
+  appendAssertions([person(50, 'doi:10.1000/r.1', 'ADHD'), person(50, 'doi:10.1000/r.2', 'Sleep'), person(51, 'doi:10.1000/r.1', 'ADHD'), person(52, 'doi:10.1000/r.3', 'CBT')], AT, root)
+  git(root, 'add', '-A'); git(root, 'commit', '-q', '-m', 'base')
+  const base = git(root, 'rev-parse', 'HEAD')
+  const file = join(root, 'data', 'assertions', '2026', '11.jsonl')
+  const record = join(root, 'data', 'REDACTIONS.md')
+  const recordBase = readFileSync(record, 'utf8')
+  // 真的抹名：记录写 2 条，换掉 2 行 ⇒ 通过
+  assert.equal(redact('gh:1050', 'pepper', root, new Date(AT)).replaced, 2)
+  assert.match(readFileSync(record, 'utf8'), /：2 条断言/)
+  assert.deepEqual(checkAppendOnly(root, base).problems, [])
+  // 搭着这次声明，手工把另一个账号的行也换成自编的代号：记录 2 条、实际 3 条 ⇒ 失败，并说出两个数
+  const redacted = readFileSync(file, 'utf8')
+  writeFileSync(file, redacted.split('"gh:1051"').join('"redacted:aaaaaaaaaaaa"'))
+  assert.deepEqual(checkAppendOnly(root, base).problems.map((p) => [p.where, p.what]), [['data/REDACTIONS.md', '3 existing lines were redacted, but the new entries in data/REDACTIONS.md record only 2 (an undeclared redaction?)']])
+  // 记录里也补上这一条 ⇒ 是声明过的，通过
+  writeFileSync(record, `${readFileSync(record, 'utf8')}- 2026-11-23：1 条断言、0 行登录名快照\n`)
+  assert.deepEqual(checkAppendOnly(root, base).problems, [])
+  // 新加的记录读不出条数 ⇒ 失败（没法对账）
+  writeFileSync(record, `${recordBase}- 抹掉了一个人\n`)
+  assert.ok(checkAppendOnly(root, base).problems.some((p) => p.where === 'data/REDACTIONS.md' && /no line count/.test(p.what)))
+  // 记录写的条数比基准里换掉的多（比如那个账号还有基准之后才写进来的行）⇒ 通过
+  writeFileSync(file, redacted)
+  writeFileSync(record, `${recordBase}- 2026-11-23：5 条断言、1 行登录名快照\n`)
+  assert.deepEqual(checkAppendOnly(root, base).problems, [])
 })
 
 // @spec SMT-LEDGER-004
@@ -347,9 +377,9 @@ test('⑤ 质量评估：模型建议对标准答案；没有标准答案为 nul
   assert.ok(loadGold(root).rows.some((g) => /^redacted:[0-9a-f]{12}$/.test(g.by)))
   assert.equal(checkRepo(root).length, 0)
 
-  assert.deepEqual(checkGoldRow({ work_id: 'doi:10.1/x', tags: ['a'], by: 'gh:1', at: AT }, 'g'), [])
+  assert.deepEqual(checkGoldRow({ work_id: 'doi:10.1000/x', tags: ['a'], by: 'gh:1', at: AT }, 'g'), [])
   assert.ok(checkGoldRow({ work_id: 'nope', tags: [], by: 'gh:1', at: AT }, 'g').length > 0)
-  const bad = checkGoldRow({ work_id: 'doi:10.1/x', tags: [''], design: 'made_up', by: 'someone', at: 'yesterday' }, 'g').map((p) => p.what).join(' | ')
+  const bad = checkGoldRow({ work_id: 'doi:10.1000/x', tags: [''], design: 'made_up', by: 'someone', at: 'yesterday' }, 'g').map((p) => p.what).join(' | ')
   assert.match(bad, /valid tags/); assert.match(bad, /engine vocabulary/); assert.match(bad, /gh:<digits>/); assert.match(bad, /ISO time/)
 })
 

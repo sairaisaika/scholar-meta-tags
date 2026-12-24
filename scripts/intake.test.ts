@@ -14,6 +14,7 @@ import type { Actor, IntakeContext } from './lib/intake-core.js'
 import { loadConfig, loadVocab, monthFile, readJsonl, annotationId } from './lib/store.js'
 import { W, comment, fakeGit, fakeGitHub, fakeOpenAlex, issue, makeTempRepo, reExtractItem, renderIssueBody, rowItem, user } from './lib/test-fixtures.js'
 import { runIntake } from './intake.js'
+import { checkAnnotation } from './check.js'
 
 const root = makeTempRepo()
 const config = loadConfig(root)
@@ -365,4 +366,29 @@ test('按组投票：对模型建议的认可 / 不认可 / 不确定照常收�
   ]), actor(5), ctx([model], 7))
   assert.deepEqual(r.rejected.map((x) => x.code), ['subject_unknown'])
   assert.deepEqual(r.accepted.map((a) => [a.op, a.subject]), [['endorse', 'tag:methylphenidate'], ['unsure', 'tag:methylphenidate'], ['dispute', 'tag:methylphenidate'], ['add', 'tag:working memory']])
+})
+
+// @spec SMT-INTAKE-013
+test('入库收下的作品键都过结构闸：编号为零的文献库编号不收；别的写法收下之后结构闸不报', () => {
+  const item = [{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }]
+  // 引擎把这几种写法都归一成 pmid:0；结构闸不认这个键，所以入库这一步就不收
+  for (const raw of ['0', 'pmid:0', 'pmid:00', 'PMID: 0', 'https://pubmed.ncbi.nlm.nih.gov/0/']) {
+    const r = validateSubmission(payload(item, raw), actor(1), ctx())
+    assert.deepEqual([r.work_id, r.accepted.length, r.rejected.map((x) => x.code)], [null, 0, ['work_unresolved']], raw)
+  }
+  // 一组写法各异的输入：凡是收下的，断言交给结构闸都不报作品键
+  const inputs = [
+    W, 'DOI:10.1177/ABC', 'https://doi.org/10.1000/(sici)1097-4679(199911)55:11<1401::aid-jclp8>3.0.co;2-x', '10.1000/a b', `10.1000/${'x'.repeat(280)}`,
+    'openalex:w4411385005', 'W4411385005', 'https://openalex.org/W1', 'openalex:W1',
+    'pmid:007', 'pmid:40524599', '40524599', 'https://pubmed.ncbi.nlm.nih.gov/40524599/', 'pmid:999999999', 'pmid:1234567890',
+    'isbn:12345', 'not a work', '', 'pmid:abc', 'onsite:42',
+  ]
+  let accepted = 0
+  for (const raw of inputs) {
+    const r = validateSubmission(payload(item, raw), actor(1), ctx())
+    if (r.accepted.length === 0) { assert.deepEqual(r.rejected.map((x) => x.code), ['work_unresolved'], raw); continue }
+    accepted++
+    for (const a of r.accepted) assert.deepEqual(checkAnnotation(a, 'ledger').filter((p) => /work_id/.test(p.what)), [], `${raw} → ${a.work_id}`)
+  }
+  assert.ok(accepted >= 8, `收下的写法太少（${accepted}），这条测试就没在比什么`)
 })

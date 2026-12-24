@@ -20,7 +20,7 @@ export function tagPage(app: App, tagKey: string): HTMLElement {
     // 导出还没到、没取到或不全时，「这个标签下没有作品」说不准
     const gap = exportGap(app)
     const note = gap === 'loading' ? h('p', { class: 'muted' }, [t.loading]) : gap === null ? h('p', {}, [t.tagNoWorks]) : h('p', { class: 'warn' }, [gap === 'failed' ? t.shelfFailed : t.tagMaybeMissing])
-    return h('div', { class: 'page tag' }, [head, note, h('p', {}, [h('a', { href: '#/' }, [t.backHome])])])
+    return h('div', { class: 'page tag' }, [head, note, h('p', { class: 'hint' }, [t.tagScope]), h('p', {}, [h('a', { href: '#/' }, [t.backHome])])])
   }
 
   const binding = data.exp.bindings.find((b) => b.tag_key === tagKey) ?? null
@@ -33,6 +33,7 @@ export function tagPage(app: App, tagKey: string): HTMLElement {
 
   return h('div', { class: 'page tag' }, [
     head,
+    h('p', { class: 'hint' }, [t.tagScope]),
     binding ? h('p', { class: 'muted' }, [fmt(t.tagBinding, { topic: binding.topic_name ?? binding.topic_id ?? '—' })]) : null,
     h('section', { class: 'card' }, [
       h('h3', {}, [fmt(t.tagWorks, { n: works.length })]),

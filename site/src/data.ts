@@ -12,6 +12,7 @@ import {
 } from 'scholar-meta'
 import { fetchText } from './fetching.js'
 import { cachedSideFile, shardOf, sideUrl } from './side-file.js'
+import { hasSupporter } from './tag-ref.js'
 
 export interface TagEntry { tag_key: string; label: string; works: Set<string> }
 
@@ -140,7 +141,7 @@ export type SuggestionState = { status: 'ok'; models: ModelSuggestion[] } | { st
 
 /**
  * 一篇作品的模型建议：导出的旁路文件 `suggestions/<hh>.jsonl`（hh ＝ sha256(作品键) 前两位十六进制，与作品分片同一种分法）。
- * 只取这一片。没有这个文件（404）⇒ 没有建议；取不成 ⇒ `failed`（下次打开这一篇再取）。同一篇取成之后只取一次。
+ * 只取这一片。没有这个文件（404）而且索引 `suggestions.json` 里也没列它 ⇒ 没有建议；取不成，或索引列着它、服务器却没有 ⇒ `failed`（下次打开这一篇再取）。同一篇取成之后只取一次。
  */
 export function loadSuggestions(base: string, workId: string): Promise<SuggestionState> {
   return cachedSideFile<SuggestionState & { status: 'ok' }>(`suggestions:${workId}`, async () => sideUrl(base, `suggestions/${await shardOf(workId)}.jsonl`), (text) => {
@@ -155,7 +156,7 @@ export function loadSuggestions(base: string, workId: string): Promise<Suggestio
       if (tags.length > 0) models.push({ id: m.id, version: typeof m.version === 'string' ? m.version : null, tags })
     }
     return { status: 'ok', models }
-  }, { status: 'ok', models: [] })
+  }, { status: 'ok', models: [] }, {}, async () => ({ url: sideUrl(base, 'suggestions.json'), path: `suggestions/${await shardOf(workId)}.jsonl` }))
 }
 
 function index(exp: EvidenceCommunityExport): Loaded {
@@ -174,7 +175,8 @@ function index(exp: EvidenceCommunityExport): Loaded {
   }
   for (const w of exp.works) {
     for (const t of w.tags) if (t.state !== 'absent') put(t.tag_key, t.label, w.work_id)
-    for (const p of w.pending) if (p.decision.kind === 'tag' && p.subject.startsWith('tag:')) put(p.subject.slice(4), p.decision.value ?? p.subject.slice(4), w.work_id)
+    // 待定但已经没有任何人支持的（提出者撤回了，或只有模型建议而有一个人不认可）不算「带这个标签」
+    for (const p of w.pending) if (p.decision.kind === 'tag' && p.subject.startsWith('tag:') && hasSupporter(p)) put(p.subject.slice(4), p.decision.value ?? p.subject.slice(4), w.work_id)
   }
   const concepts = exp.concepts.length > 0 ? exp.concepts : vocabConcepts()
   return { exp, ports, records, contexts, workOfRecord, tags, concepts }
@@ -185,12 +187,12 @@ export function findWork(data: Loaded | null, key: string): EvidenceCommunityWor
   return data ? data.ports.work(normalizeWorkId(key) ?? key) : null
 }
 
-/** 一篇作品上「被说成」的标签键（有 + 争议 + 待定；不含「没有」） */
+/** 一篇作品上「被说成」的标签键（有 + 争议 + 还有人支持的待定；不含「没有」） */
 export function tagKeysOf(work: EvidenceCommunityWork | null): string[] {
   if (!work) return []
   const keys = new Set<string>()
   for (const t of work.tags) if (t.state !== 'absent') keys.add(t.tag_key)
-  for (const p of work.pending) if (p.decision.kind === 'tag' && p.subject.startsWith('tag:')) keys.add(p.subject.slice(4))
+  for (const p of work.pending) if (p.decision.kind === 'tag' && p.subject.startsWith('tag:') && hasSupporter(p)) keys.add(p.subject.slice(4))
   return [...keys]
 }
 

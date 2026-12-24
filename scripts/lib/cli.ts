@@ -1,5 +1,5 @@
 /**
- * 命令入口共用的两件小事：取参数、「被直接运行才执行」。
+ * 命令入口共用的三件小事：取参数、认 `--help`、「被直接运行才执行」。
  *
  * 这个文件不引任何命令的文件（尤其不引 export.ts），免得每个命令的加载链都拖上别的命令。
  */
@@ -9,6 +9,24 @@ import { pathToFileURL } from 'node:url'
 export function argValue(argv: readonly string[], name: string): string | undefined {
   const i = argv.indexOf(name)
   return i >= 0 ? argv[i + 1] : undefined
+}
+
+/** 取必须带值的参数：没给这个参数回 undefined；给了却没有值（后面没有东西，或紧跟着另一个 `--参数`）回 null */
+export function argValueStrict(argv: readonly string[], name: string): string | undefined | null {
+  const i = argv.indexOf(name)
+  if (i < 0) return undefined
+  const v = argv[i + 1]
+  return v === undefined || v.startsWith('--') ? null : v
+}
+
+/**
+ * 每个命令的 main 第一句写 `if (showHelp(argv, USAGE)) return 0`：参数里有 `--help` 或 `-h` 就只打印用法、
+ * 什么都不做（不读账本、不写文件、不出网），退出码 0。用法文字由各命令自己给，第一行是「用法：pnpm …」。
+ */
+export function showHelp(argv: readonly string[], usage: string, log: (s: string) => void = (s) => console.log(s)): boolean {
+  if (!argv.includes('--help') && !argv.includes('-h')) return false
+  log(usage.trim())
+  return true
 }
 
 /**

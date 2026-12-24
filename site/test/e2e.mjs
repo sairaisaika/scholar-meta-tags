@@ -1,5 +1,5 @@
 // 标注页的浏览器测试：三个根（空导出 / 夹具导出 / 没有导出），核对入口、DOI 流程、关于页、作品页表单、数字卡、
-// 语言切换、盲复录、投票、标签页，并要求控制台没有脚本错误。全部离线：页面只读本机的静态文件，不连任何外部服务。
+// 语言切换、盲复录（原值缺省不露）、投票、标签页、表单的几道拦截、窄屏不横向撑开、本地预览命令，并要求控制台没有脚本错误。全部离线：页面只读本机的静态文件，不连任何外部服务。
 // 用法：pnpm site:test（先导出并构建页面）。可选 --shots <目录> 存截图；PW_CHROMIUM 指定浏览器可执行文件。
 import { chromium } from 'playwright'
 import { createHash } from 'node:crypto'
@@ -10,6 +10,17 @@ import { tmpdir } from 'node:os'
 import { dirname, extname, join, normalize } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+
+// --help / -h：只打印用法，不起浏览器、不读构建目录
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log(`用法：pnpm site:test [--shots <目录>]        先导出、再构建、再跑这里的检查
+      node site/test/e2e.mjs [--shots <目录>]  只跑检查（要先 pnpm export && pnpm site:build）
+  用无界面浏览器打开 site/dist 里构建好的页面逐条核对，全程离线；有一条不过退出码 1，页面还没构建退出码 2。
+  --shots <目录>  把几张截图存到这个目录
+  --help          只打印这段用法，什么都不做
+  读的环境变量：PW_CHROMIUM（浏览器可执行文件的路径；不设就用 playwright 自带的）`)
+  process.exit(0)
+}
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(site, 'dist')
@@ -276,6 +287,20 @@ await sleep(300)
 t = await text()
 check('tag page', t.includes('标签「ADHD」') && t.includes('3 篇作品') && t.includes('现在能画的最好的图') && t.includes('frame'), t.match(/这批作品能画到哪一级[\s\S]{0,300}/)?.[0]?.replace(/\n/g, ' | '))
 await shot('08-tag.png')
+// 地址里的标签写成大写、夹着多余空格：打开的是同一个标签的页面
+await page.goto(`${url.fixture}/#/t/${encodeURIComponent('  ADHD ')}`)
+await sleep(300)
+t = await text()
+// @spec SMT-SITE-029
+check('tag page: key in the address is case-insensitive', t.includes('标签「ADHD」') && t.includes('3 篇作品'), t.slice(0, 200))
+// @spec SMT-SITE-029
+check('tag page: says what it counts', t.includes('这里只算有人提出过的标签') && t.includes('模型的建议不计票'), t.slice(0, 300))
+// 没有人提出过的标签（哪怕模型建议过）：说没有，并写明模型建议不算在内
+await page.goto(`${url.fixture}/#/t/Nobody-Proposed-This`)
+await sleep(300)
+t = await text()
+// @spec SMT-SITE-029
+check('tag page: tag nobody proposed → none, with the scope note', t.includes('导出里还没有带这个标签的作品') && t.includes('模型的建议不计票，不算在内'), t.slice(0, 300))
 
 // 真实导出（本仓账本经 pnpm export 出来的那一份）：旁路文件里的第一篇，作品页上要看得到它的模型建议
 {
@@ -465,7 +490,7 @@ await shot('08-tag.png')
       await li2.locator('button[data-action="compare"]').click()
       await sleep(150)
       // @spec SMT-SITE-007
-      check('candidates: a differing copy names the differing fields only', (await li2.locator('[data-result]').getAttribute('data-result')) === 'diff' && (await li2.innerText()).includes('value'))
+      check('candidates: a differing copy names the differing fields only', (await li2.locator('[data-result]').getAttribute('data-result')) === 'diff' && (await li2.locator('[data-result]').innerText()).includes('点估计') && !/\bvalue\b/.test(await li2.locator('[data-result]').innerText()), await li2.locator('[data-result]').innerText())
       await page.locator('.cand-forests summary').click()
       await sleep(200)
       const blocks = page.locator('.cand-forest-block')
@@ -765,6 +790,426 @@ const noticeText = async (p) => ((await p.locator('[data-export-notice]').count(
   // @spec SMT-SITE-014
   check('hung manifest: retry loads the export', hadRetry && (await noticeText(p)) === '' && (await p.locator('.shelf-card').innerText()).includes('A fixture trial'))
   await p.close()
+}
+
+// ── 盲测找出来的问题（每段用自己的页面；一段里抛了错只算这一段红，不拖垮整轮）──
+const real = join(dist, 'export', 'v1')
+const realUrl = servers.real?.url ?? (servers.real = await serve(dist)).url
+const guard = async (name, run) => {
+  const p = await faultPage()
+  p.setDefaultTimeout(5000)
+  try { await run(p) } catch (e) { check(`${name}: ran to the end`, false, String(e?.message ?? e).split('\n')[0]) }
+  await p.close().catch(() => {})
+}
+const payloadOf = async (p) => JSON.parse(await p.locator('textarea.json').inputValue())
+const FIX_A = `${url.fixture}/#/w/doi%3A10.1234%2Ffixture-a`
+const EMPTY_WORK = `${url.empty}/#/w/doi%3A10.1000%2Fblind1`
+const LOCATOR_ROW = 'input[placeholder="比如：Methods 第 2 段 · Table 1 · p. 3"]:not([required])'
+
+// 结果行的原值缺省不露；在哪里看过都记「看过」
+await guard('blind row', async (p) => {
+  await p.goto(FIX_A)
+  await p.waitForSelector('.status-card ul.said')
+  await sleep(300)
+  const status = await p.locator('.status-card').innerText()
+  // @spec SMT-SITE-018
+  check('blind row: the status card names the row (outcome, comparison, timepoint, location) without its numbers or direction',
+    status.includes('ADHD-RS total score') && status.includes('placebo') && status.includes('8 weeks') && status.includes('Table 2') && !/0[.,]42|0[.,]71|0[.,]13|212|偏向干预/.test(status), status.replace(/\n/g, ' | ').slice(0, 400))
+  const fillRight = async () => {
+    const re = p.locator('.reextract')
+    await re.locator('select').nth(0).selectOption('smd')
+    const rin = re.locator('input[inputmode="decimal"]')
+    await rin.nth(0).fill('-0.42'); await rin.nth(1).fill('-0.71'); await rin.nth(2).fill('-0.13'); await rin.nth(3).fill('212'); await rin.nth(4).fill('0.004')
+    await re.locator('select').nth(1).selectOption('false')
+    await re.locator('select').nth(2).selectOption('favours')
+    await re.locator('button:has-text("比对")').click()
+    await sleep(150)
+    return (await payloadOf(p)).items.find((i) => i.kind === 'review' && i.subject === 'row:o1')
+  }
+  // 没看过：照抄一致 ⇒ peeked:false（原来的行为不变）
+  await p.click('ul.said button:has-text("复录")')
+  const blind = await fillRight()
+  check('blind row: an unseen row copied correctly is recorded as not peeked', blind?.op === 'endorse' && blind.payload.peeked === false, JSON.stringify(blind?.payload))
+  await p.locator('.reextract button:has-text("取消")').click()
+  // 在这一行上点「显示原值」（不在复录面板里）
+  await p.click('.status-card [data-action="show-row"]')
+  await sleep(100)
+  const shown = await p.locator('.status-card').innerText()
+  check('blind row: "show original" on the row reveals the numbers', /0[.,]42/.test(shown) && shown.includes('212'), shown.replace(/\n/g, ' | ').slice(0, 300))
+  await p.click('ul.said button:has-text("复录")')
+  const seen = await fillRight()
+  // @spec SMT-SITE-018
+  check('blind row: after the row\'s numbers were shown, a re-extraction is recorded as peeked', seen?.payload.peeked === true && (await p.locator('.reextract').innerText()).includes('你看过原值'), JSON.stringify(seen?.payload))
+  await p.locator('.reextract button:has-text("取消")').click()
+  await p.click('.status-card [data-action="show-row"]') // 再藏起来
+  await p.click('ul.said button:has-text("复录")')
+  const again = await fillRight()
+  // @spec SMT-SITE-018
+  check('blind row: cancelling and reopening the re-extraction does not forget that the numbers were seen', again?.payload.peeked === true, JSON.stringify(again?.payload))
+  // 原值已经藏回去了；刷新页面，取消存下来的那次复录，重新复录：仍然是看过
+  await p.locator('.reextract button:has-text("取消")').click()
+  await p.reload()
+  await p.waitForSelector('.status-card ul.said')
+  await sleep(300)
+  const afterReload = await p.locator('.status-card').innerText()
+  await p.click('ul.said button:has-text("复录")')
+  const reloaded = await fillRight()
+  // @spec SMT-SITE-018
+  check('blind row: reloading the page after hiding the numbers again does not turn "seen" back into "not seen"',
+    !/0[.,]42|212/.test(afterReload) && reloaded?.op === 'endorse' && reloaded.payload.peeked === true && (await p.locator('.reextract').innerText()).includes('你看过原值'), JSON.stringify(reloaded?.payload))
+})
+
+// 只用键盘：逐字输入不丢焦点；按过的按钮焦点还在
+await guard('keyboard', async (p) => {
+  await p.goto(FIX_A)
+  await p.waitForSelector('.status-card ul.said')
+  await sleep(300)
+  await p.click('ul.said button:has-text("复录")')
+  const active = () => p.evaluate(() => { const a = document.activeElement; return a ? `${a.tagName}:${a.getAttribute('data-action') ?? a.getAttribute('data-field') ?? ''}:${a.closest('.reextract') ? 'panel' : a.closest('.row-face') ? 'row' : ''}` : 'none' })
+  const box = p.locator('.reextract input[inputmode="decimal"]').nth(0)
+  await box.click()
+  await p.keyboard.type('-1.4')
+  const typed = await p.locator('.reextract input[inputmode="decimal"]').nth(0).inputValue()
+  const afterType = await active()
+  await p.keyboard.press('Tab')
+  await p.keyboard.type('-2.8')
+  const second = await p.locator('.reextract input[inputmode="decimal"]').nth(1).inputValue()
+  await p.locator('.reextract select').nth(0).focus()
+  await p.keyboard.press('ArrowDown')
+  const afterArrow = await active()
+  const metric = await p.locator('.reextract select').nth(0).inputValue()
+  // @spec SMT-SITE-030
+  check('keyboard: typing into the re-extraction panel character by character keeps every character and the focus; arrow keys on a dropdown keep the focus',
+    typed === '-1.4' && afterType === 'INPUT:value:panel' && second === '-2.8' && afterArrow.startsWith('SELECT:') && metric !== '', `typed="${typed}" focus=${afterType} second="${second}" select=${afterArrow} metric=${metric}`)
+  // 比对之后再敲：结果那一行拿掉，焦点仍在框里
+  await p.locator('.reextract button:has-text("比对")').click()
+  await sleep(100)
+  await p.locator('.reextract input[inputmode="decimal"]').nth(3).click()
+  await p.keyboard.type('25')
+  // @spec SMT-SITE-030
+  check('keyboard: typing after a comparison withdraws the result without moving the focus',
+    (await active()) === 'INPUT:n:panel' && (await p.locator('.reextract input[inputmode="decimal"]').nth(3).inputValue()) === '25' && !/一致|差异/.test(await p.locator('.reextract .reextract-result').innerText()), await active())
+  // 行上的「显示原值」：回车之后焦点还在这个按钮上，再按一次就藏回去
+  await p.locator('.status-card [data-action="show-row"]').focus()
+  await p.keyboard.press('Enter')
+  await sleep(100)
+  const f1 = await active()
+  const shown1 = await p.locator('.status-card [data-action="show-row"]').getAttribute('aria-pressed')
+  await p.keyboard.press('Enter')
+  await sleep(100)
+  const f2 = await active()
+  const shown2 = await p.locator('.status-card [data-action="show-row"]').getAttribute('aria-pressed')
+  // 面板里的那个同理
+  await p.locator('.reextract [data-action="show-row-panel"]').focus()
+  await p.keyboard.press('Enter')
+  await sleep(100)
+  const f3 = await active()
+  const shown3 = await p.locator('.status-card [data-action="show-row"]').getAttribute('aria-pressed')
+  // @spec SMT-SITE-030
+  check('keyboard: Enter on "show original" keeps the focus on that button (on the row and in the panel); a second Enter hides the numbers again',
+    f1 === 'BUTTON:show-row:row' && shown1 === 'true' && f2 === 'BUTTON:show-row:row' && shown2 === 'false' && f3 === 'BUTTON:show-row-panel:panel' && shown3 === 'true', `${f1} ${shown1} → ${f2} ${shown2} → ${f3} ${shown3}`)
+})
+
+// 复录比对之后再改数字：要提交的内容跟着变；刷新不丢复录里填的数
+await guard('re-extraction draft', async (p) => {
+  await p.goto(FIX_A)
+  await p.waitForSelector('.status-card ul.said')
+  await sleep(300)
+  await p.click('ul.said button:has-text("复录")')
+  const re = p.locator('.reextract')
+  const rin = re.locator('input[inputmode="decimal"]')
+  await re.locator('select').nth(0).selectOption('smd')
+  await rin.nth(0).fill('-0.42'); await rin.nth(1).fill('-0.71'); await rin.nth(2).fill('-0.13'); await rin.nth(3).fill('212'); await rin.nth(4).fill('0.004')
+  await re.locator('select').nth(1).selectOption('false')
+  await re.locator('select').nth(2).selectOption('favours')
+  await re.locator('button:has-text("比对")').click()
+  await sleep(150)
+  const review = async () => (await payloadOf(p).catch(() => ({ items: [] }))).items.find((i) => i.kind === 'review' && i.subject === 'row:o1') ?? null
+  const matched = await review()
+  await rin.nth(0).fill('-9.9')
+  await sleep(150)
+  const edited = await review()
+  const panelText = await re.innerText()
+  // @spec SMT-SITE-031
+  check('re-extraction: editing a number after a matching comparison withdraws the endorsement from what will be submitted',
+    matched?.op === 'endorse' && edited === null && !panelText.includes('一致：将作为'), `before=${matched?.op} after=${JSON.stringify(edited)}`)
+  await p.reload()
+  await p.waitForSelector('.status-card ul.said')
+  await sleep(300)
+  const boxAfter = await p.locator('.reextract input[inputmode="decimal"]').nth(0).inputValue().catch(() => '(no panel)')
+  // @spec SMT-SITE-031
+  check('re-extraction: after a reload the panel holds the edited number, not the earlier matching state', boxAfter === '-9.9' && (await review()) === null && !(await p.locator('.reextract').innerText()).includes('一致：将作为'), `box=${boxAfter}`)
+  // 刚打开复录、填了数还没比对就刷新：填的数还在
+  await p.locator('.reextract button:has-text("取消")').click()
+  await p.click('ul.said button:has-text("复录")')
+  await p.locator('.reextract input[inputmode="decimal"]').nth(3).fill('77')
+  await p.locator('.reextract select').nth(0).selectOption('or')
+  await sleep(100)
+  await p.reload()
+  await p.waitForSelector('.status-card ul.said')
+  await sleep(300)
+  const nAfter = await p.locator('.reextract input[inputmode="decimal"]').nth(3).inputValue().catch(() => '(no panel)')
+  const metricAfter = await p.locator('.reextract select').nth(0).inputValue().catch(() => '(no panel)')
+  // @spec SMT-SITE-031
+  check('re-extraction: a panel that was opened and filled but not yet compared survives a reload', nAfter === '77' && metricAfter === 'or', `n=${nAfter} metric=${metricAfter}`)
+})
+
+// 索引列着、服务器上却没有的旁路分片：没取到，不是没有；就地再取一次，草稿不丢；刷新也不丢
+{
+  const sIndex = JSON.parse(readFileSync(join(real, 'suggestions.json'), 'utf8'))
+  const nIndex2 = JSON.parse(readFileSync(join(real, 'neighbors.json'), 'utf8'))
+  const firstOf = (sh) => JSON.parse(readFileSync(join(real, sh.path), 'utf8').split('\n')[0])
+  // 两份索引都列着它那一片的一篇
+  const listedN = new Set(nIndex2.shards.map((s) => s.path.replace('neighbors/', '')))
+  const both = sIndex.shards.find((s) => listedN.has(s.path.replace('suggestions/', '')))
+  const W = firstOf(both)
+  const wUrl = `${realUrl}/#/w/${encodeURIComponent(W.work_id)}`
+  await guard('side shard listed but absent', async (p) => {
+    await p.route('**/suggestions/*.jsonl', (route) => route.fulfill({ status: 404, body: 'not found' }))
+    await p.route('**/neighbors/*.jsonl', (route) => route.fulfill({ status: 404, body: 'not found' }))
+    await p.goto(wUrl)
+    await p.waitForFunction(() => !document.querySelector('.ledger-suggestions')?.textContent?.startsWith('…'))
+    await sleep(500)
+    const lt = await p.locator('.ledger-suggestions').innerText()
+    const ft = await p.locator('.frames').innerText()
+    // @spec SMT-SITE-019
+    check('side files: a shard the index lists but the server does not have is "not fetched", not "none"',
+      lt.includes('没取到') && !lt.includes('没有给这篇') && ft.includes('没取到') && !ft.includes('还没有这一篇'), `${lt.replace(/\n/g, ' | ')} ‖ ${ft.replace(/\n/g, ' | ').slice(0, 160)}`)
+  })
+  await guard('side retry', async (p) => {
+    let asked = 0
+    p.on('request', (r) => { if (/\/suggestions\/[^/]+\.jsonl/.test(r.url())) asked++ })
+    await p.route('**/suggestions/*.jsonl', (route) => route.fulfill({ status: 500, body: 'boom' }))
+    await p.goto(wUrl)
+    // 等导出取完：取完时页面会自己整页重画并重取旁路文件——要是在那之前就点按钮，按钮坏了也看不出来
+    await p.waitForFunction(() => !!document.querySelector('.card.form') && !document.querySelector('[data-export-gap]'), null, { timeout: 15000 })
+    await p.waitForFunction(() => document.querySelector('.ledger-suggestions')?.textContent?.includes('没取到'))
+    await sleep(500)
+    await p.fill('input[data-focus="newtag"]', 'retry keeps my draft')
+    await p.keyboard.press('Enter')
+    // 敲了一半、还没加入的标签
+    await p.fill('input[data-focus="newtag"]', 'half typed')
+    await sleep(100)
+    const failed = await p.locator('.ledger-suggestions').innerText()
+    const hasRetry = (await p.locator('.ledger-suggestions [data-action="retry-side"]').count()) === 1
+    await p.unroute('**/suggestions/*.jsonl')
+    // 放行之后先等一拍：没有人点按钮，页面不会自己去重取
+    await sleep(700)
+    const idle = { asked, chips: await p.locator('.ledger-suggestions button.chip.model').count(), text: await p.locator('.ledger-suggestions').innerText() }
+    if (hasRetry) { await p.locator('.ledger-suggestions [data-action="retry-side"]').focus(); await p.keyboard.press('Enter') }
+    await p.waitForSelector('.ledger-suggestions button.chip.model').catch(() => {})
+    await sleep(200)
+    // @spec SMT-SITE-026
+    check('side files: "try again" refetches in place and the draft is still there; the message no longer only says to reload',
+      hasRetry && !failed.includes('刷新页面再试') && (await p.locator('.ledger-suggestions button.chip.model').count()) > 0 && (await p.locator('ul.newtags li').count()) === 1,
+      `retry=${hasRetry} tags=${await p.locator('ul.newtags li').count()} ‖ ${failed.replace(/\n/g, ' | ')}`)
+    // @spec SMT-SITE-026
+    check('side files: nothing is refetched until "try again" is pressed, and pressing it asks for the missing part again',
+      idle.chips === 0 && idle.text.includes('没取到') && asked > idle.asked, `before click: chips=${idle.chips} requests=${idle.asked}; after: requests=${asked}`)
+    // @spec SMT-SITE-026
+    check('side files: text typed into the add-tag box but not yet added survives "try again"', (await p.locator('input[data-focus="newtag"]').inputValue()) === 'half typed', await p.locator('input[data-focus="newtag"]').inputValue())
+    const focus = await p.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? (a.closest('section.card')?.className ?? a.tagName) : 'BODY' })
+    // @spec SMT-SITE-030
+    check('keyboard: after "try again" the focus is on the section that was refetched, not at the top of the page', focus.includes('model'), focus)
+    await p.reload()
+    await p.waitForSelector('.card.form')
+    await sleep(300)
+    // @spec SMT-SITE-026
+    check('draft: reloading the page keeps the draft', (await p.locator('ul.newtags li').count()) === 1 && (await p.locator('ul.newtags').innerText()).includes('retry keeps my draft') && (await p.locator('.submit').innerText()).includes('1 条断言'), (await p.locator('.submit').innerText()).slice(0, 80))
+  })
+}
+
+// 出版社链接的尾巴不算进 DOI；贴标题先查本站
+await guard('lookup', async (p) => {
+  await p.goto(`${url.fixture}/#/`)
+  await p.waitForSelector('ul.shelf li')
+  const ask = async (raw) => { await p.fill('input[data-focus="entry"]', raw); await p.click('button[data-focus="go"]'); await sleep(200); return p.locator('.panel.result').innerText() }
+  let r = await ask('https://publisher.example/cdsr/doi/10.1234/Fixture-A/full')
+  // @spec SMT-SITE-020
+  check('lookup: a publisher link with a page suffix after the DOI finds the work already in the export and says what was dropped',
+    r.includes('导出里已有这篇的名片') && r.includes('10.1234/fixture-a') && !r.includes('fixture-a/full') && r.includes('/full') && (await p.locator('.panel.result a[href="#/w/doi%3A10.1234%2Ffixture-a"]').count()) === 1, r.replace(/\n/g, ' | '))
+  r = await ask('https://publisher.example/doi/10.9999/not-here/epdf')
+  // @spec SMT-SITE-020
+  check('lookup: for a work not in the export, the links to ask and to annotate use the DOI without the page suffix',
+    r.includes('还没有这篇') && (await p.locator('.panel.result a[href="#/w/doi%3A10.9999%2Fnot-here"]').count()) === 1, r.replace(/\n/g, ' | '))
+  r = await ask('10.9999/journal/part.7')
+  // @spec SMT-SITE-020
+  check('lookup: slashes inside a DOI that was pasted as a DOI are kept', (await p.locator('.panel.result a[href="#/w/doi%3A10.9999%2Fjournal%2Fpart.7"]').count()) === 1, r.replace(/\n/g, ' | '))
+  r = await ask('a fixture trial of thing x in CHILDREN')
+  // @spec SMT-SITE-027
+  check('lookup: a pasted title is first looked up among the works already on the site',
+    (await p.locator('.panel.result [data-local-hits] a[href="#/w/doi%3A10.1234%2Ffixture-a"]').count()) === 1 && (await p.locator('button[data-focus="search"]').isVisible()), r.replace(/\n/g, ' | '))
+  const privacy = await p.locator('.panel.result .privacy').innerText()
+  // @spec SMT-SITE-027
+  check('lookup: the note beside "search candidates" says the pasted text is sent, not "the identifier"', privacy.includes('这段文字') && !privacy.includes('这个编号'), privacy)
+})
+
+// 表单：入库会拒的行先拦住；缺位置说清哪一栏；超过每个 issue 的上限先拦
+await guard('form gates', async (p) => {
+  await p.goto(EMPTY_WORK)
+  await p.waitForSelector('.card.form')
+  await p.fill('input[data-focus="outcome"]', 'ISI')
+  await p.check('input#direction-favours')
+  await sleep(150)
+  let it = await p.locator('.card.issues').innerText()
+  // @spec SMT-SITE-022
+  check('form: a result row without a location is reported as such, not as "study design needs a location"',
+    it.includes('结果行') && it.includes('原文位置') && !it.includes('选了研究设计') && !it.includes('最多到'), it.replace(/\n/g, ' | '))
+  await p.check('input#design-rct')
+  await sleep(150)
+  it = await p.locator('.card.issues').innerText()
+  const lines = it.split('\n').filter((l) => l.includes('原文位置'))
+  // @spec SMT-SITE-022
+  check('form: with both locations missing there are two different messages, none repeated, none promising "pending at most"',
+    lines.length === 2 && new Set(lines).size === 2 && it.includes('选了研究设计就要写原文位置') && !it.includes('最多到') && (await p.locator('.submit button.primary').isDisabled()), it.replace(/\n/g, ' | '))
+  await p.fill('input[required][placeholder*="Methods"]', 'Methods para 2')
+  await p.fill(LOCATOR_ROW, 'Table 3')
+  await p.click('details.numbers summary')
+  await p.selectOption('details.numbers select', 'smd')
+  const nums = p.locator('details.numbers input[inputmode="decimal"]')
+  await nums.nth(0).fill('-0.74'); await nums.nth(1).fill('0.5'); await nums.nth(2).fill('-0.61')
+  await p.check('input#hib-false')
+  const ctxInputs = p.locator('details.numbers .grid3').nth(1).locator('input')
+  await ctxInputs.nth(0).fill('placebo'); await ctxInputs.nth(2).fill('8 weeks')
+  await sleep(200)
+  it = await p.locator('.card.issues').innerText()
+  const blockedCi = await p.locator('.submit button.primary').isDisabled()
+  await nums.nth(1).fill('-0.9'); await nums.nth(3).fill('-3'); await sleep(200)
+  const blockedN = await p.locator('.submit button.primary').isDisabled()
+  await nums.nth(3).fill('120'); await nums.nth(4).fill('1.7'); await sleep(200)
+  const blockedP = await p.locator('.submit button.primary').isDisabled()
+  // @spec SMT-SITE-021
+  check('form: a row the intake would reject (inverted interval, bad n, bad p) is blocked before submitting, and the page says the whole row would be rejected',
+    blockedCi && blockedN && blockedP && it.includes('整行') && it.includes('拒'), `ci=${blockedCi} n=${blockedN} p=${blockedP} ‖ ${it.replace(/\n/g, ' | ')}`)
+  await nums.nth(4).fill('0.01'); await sleep(200)
+  const eff = (await payloadOf(p)).items.find((i) => i.kind === 'row')?.payload.effect
+  // @spec SMT-SITE-021
+  check('form: once corrected the row can be submitted and the payload carries the corrected numbers',
+    !(await p.locator('.submit button.primary').isDisabled()) && eff?.ci_low === -0.9 && eff.ci_high === -0.61 && eff.n === 120 && eff.p_value === 0.01 && (await p.locator('.card.issues').innerText()).includes('没有问题'), JSON.stringify(eff))
+})
+await guard('issue limit', async (p) => {
+  await p.goto(`${url.empty}/#/w/doi%3A10.1000%2Fblind2`)
+  await p.waitForSelector('.card.form')
+  const max = JSON.parse(readFileSync(join(site, '..', 'config', 'smt.config.json'), 'utf8')).abuse.max_assertions_per_issue
+  const add = async (n, from) => { for (let i = from; i < from + n; i++) { await p.fill('input[data-focus="newtag"]', `limit tag ${i}`); await p.keyboard.press('Enter') } await sleep(150) }
+  await add(max, 0)
+  const atLimit = !(await p.locator('.submit button.primary').isDisabled()) && (await p.locator('.card.issues').innerText()).includes('没有问题')
+  await add(1, max)
+  const it = await p.locator('.card.issues').innerText()
+  // @spec SMT-SITE-024
+  check('form: more assertions than one issue may carry are blocked before submitting; exactly the limit is fine',
+    atLimit && (await p.locator('.submit button.primary').isDisabled()) && it.includes(`${max} 条`) && it.includes('分几次'), `atLimit=${atLimit} ‖ ${it.replace(/\n/g, ' | ')}`)
+})
+
+// 几处文字
+await guard('wording', async (p) => {
+  await p.goto(FIX_A)
+  await p.waitForSelector('.status-card ul.said')
+  await p.click('details.more:not(.numbers) summary')
+  const opts = (await p.locator('details.more:not(.numbers) select option').allInnerTexts()).join(' | ')
+  // @spec SMT-SITE-028
+  check('wording: the facet options are in the interface language', opts.includes('儿童') && opts.includes('安慰剂') && !/children|placebo/.test(opts), opts.slice(0, 200))
+  await p.fill('input[data-focus="newtag"]', 'adhd')
+  await sleep(100)
+  let hint = await p.locator('fieldset.q small.hint.block').first().innerText()
+  // @spec SMT-SITE-028
+  check('wording: adding a tag the work already carries says so, with its current state', hint.includes('这篇已经有这个标签（现在是「有」）') && !hint.includes('待定') && !hint.includes('争议'), hint)
+  await p.fill('input[data-focus="newtag"]', 'x'.repeat(300))
+  await sleep(100)
+  hint = await p.locator('fieldset.q small.hint.block').first().innerText()
+  // @spec SMT-SITE-028
+  check('wording: a tag that is too long is called too long, with the limit', hint.includes('太长') && hint.includes('100') && !hint.includes('为空'), hint)
+  await p.click('ul.said button:has-text("复录")')
+  const re = p.locator('.reextract')
+  await re.locator('select').nth(0).selectOption('smd')
+  await re.locator('input[inputmode="decimal"]').nth(0).fill('-0.5')
+  await re.locator('button:has-text("比对")').click()
+  await sleep(150)
+  const diff = await re.locator('p.warn').last().innerText()
+  // @spec SMT-SITE-028
+  check('wording: differing fields of a re-extraction are named in the interface language', diff.includes('点估计') && diff.includes('样本量') && !/\b(value|ci_low|p_value|higher_is_better)\b/.test(diff), diff)
+})
+
+// 窄屏
+{
+  const nRows = JSON.parse(readFileSync(join(real, 'neighbors.json'), 'utf8')).shards.flatMap((sh) => readFileSync(join(real, sh.path), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)))
+  const wide = [...nRows].sort((a, b) => b.map.o.length - a.map.o.length)[0]
+  for (const width of [375, 320]) {
+    const mctx = await browser.newContext({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true, locale: 'zh-CN' })
+    const p = await mctx.newPage()
+    p.setDefaultTimeout(8000)
+    const over = async () => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    try {
+      await p.goto(`${realUrl}/#/w/${encodeURIComponent(wide.work_id)}`)
+      await p.waitForSelector('table.frame-map')
+      await sleep(300)
+      const work = await over()
+      const tableScrolls = await p.evaluate(() => { const b = document.querySelector('table.frame-map')?.parentElement; return !!b && getComputedStyle(b).overflowX === 'auto' && b.scrollWidth >= b.clientWidth })
+      await p.goto(`${realUrl}/#/about`); await sleep(300)
+      const about = await over()
+      await p.goto(`${realUrl}/#/`); await p.waitForSelector('ul.shelf li'); await sleep(200)
+      const home = await over()
+      // @spec SMT-SITE-023
+      check(`narrow screen (${width}px): the work page with a matrix, the rules page and the home page do not scroll sideways; the matrix scrolls inside its own box`,
+        work <= 1 && about <= 1 && home <= 1 && tableScrolls, `overflow px: work=${work} about=${about} home=${home} tableScrolls=${tableScrolls} (${wide.map.i.length}×${wide.map.o.length})`)
+      // 标签页：标签是一个很长、中间没有空格的词（真实的例子是长的化学名；再加一个 90 个字符的）
+      const tagOver = []
+      for (const tag of ['methylenedioxymethamphetamine-assisted psychotherapy', 'x'.repeat(90)]) {
+        await p.goto(`${realUrl}/#/t/${encodeURIComponent(tag)}`); await p.waitForSelector('.page.tag .page-head h2'); await sleep(300)
+        tagOver.push(await over())
+      }
+      // @spec SMT-SITE-023
+      check(`narrow screen (${width}px): the page of a tag that is one long word without spaces does not scroll sideways`, tagOver.every((n) => n <= 1), `overflow px: ${tagOver.join(', ')}`)
+    } catch (e) { check(`narrow screen (${width}px): ran to the end`, false, String(e?.message ?? e).split('\n')[0]) }
+    await mctx.close()
+  }
+}
+
+// 本地预览：说明文档里写的那条命令真的把页面开起来
+{
+  const { spawn } = await import('node:child_process')
+  const repo = join(site, '..')
+  const readme = readFileSync(join(repo, 'README.md'), 'utf8')
+  const scripts = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).scripts
+  const cmd = scripts['site:serve'] ?? ''
+  let served = '', out = ''
+  if (cmd.startsWith('node ')) {
+    const child = spawn(process.execPath, [...cmd.slice(5).split(' '), '--port', '0'], { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'] })
+    child.stdout.on('data', (d) => { out += String(d) })
+    for (let i = 0; i < 50 && !/http:\/\/127\.0\.0\.1:\d+/.test(out); i++) await sleep(100)
+    served = out.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0] ?? ''
+    if (served) {
+      const p = await faultPage()
+      try {
+        await p.goto(`${served}/#/`)
+        await p.waitForSelector('ul.shelf li', { timeout: 15000 })
+        // @spec SMT-SITE-025
+        check('local preview: the documented command serves the built page with its data', (await p.locator('.shelf-card').innerText()).includes('篇') && readme.includes('pnpm site:serve'), served)
+      } catch (e) { check('local preview: the page opens', false, String(e?.message ?? e).split('\n')[0]) }
+      await p.close()
+      // 只听本机：打印的地址是回环地址；从这台机器的非回环地址连同一个端口，连不上
+      const { networkInterfaces } = await import('node:os')
+      const { connect } = await import('node:net')
+      const port = Number(served.split(':').pop())
+      const outside = Object.values(networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => a.address)
+      const reachable = (host) => new Promise((ok) => {
+        const s = connect({ host, port })
+        const done = (v) => { s.destroy(); ok(v) }
+        s.setTimeout(1500, () => done(false)); s.on('connect', () => done(true)); s.on('error', () => done(false))
+      })
+      const loopback = await reachable('127.0.0.1')
+      const leaked = []
+      for (const host of outside) if (await reachable(host)) leaked.push(host)
+      // 这台机器没有非回环地址时连不了外面那一侧：退而核对服务监听的地址就是回环地址（lsof / ss 不一定有，读它自己的启动参数）
+      const listenLine = readFileSync(join(site, 'serve.mjs'), 'utf8').split('\n').find((l) => l.includes('server.listen(')) ?? ''
+      // @spec SMT-SITE-025
+      check('local preview: it listens on this machine only (reachable on the loopback address, refused on the machine\'s other addresses)',
+        loopback && leaked.length === 0 && /server\.listen\(port, '127\.0\.0\.1'/.test(listenLine), `loopback=${loopback} other addresses tried=${outside.length} reachable=${leaked.length}`)
+    }
+    child.kill()
+  }
+  // @spec SMT-SITE-025
+  check('local preview: README names one command to look at the page locally, and package.json has it', readme.includes('pnpm site:serve') && cmd.startsWith('node ') && served !== '', `script=${cmd || '(none)'} out=${out.trim().slice(0, 80)}`)
 }
 
 // 3 无导出

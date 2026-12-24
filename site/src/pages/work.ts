@@ -2,10 +2,10 @@
  * 作品页 `#/w/<work_key>`：左名片（presentWorkCard）、右「这篇现在被说成什么」（presentCommunityWork）、
  * 模型建议区（灰底、不预选：账本里的模型建议标明「不计票」，另列外部源的分类）、三个问题一屏 + 折叠数字卡 + 折叠人群 / 场景分面、实时验形（intakeOutcomeRows）、
  * 预览（describeLadderGap / previewFrameChange）、提交（预填 issue）、盲复录（matchReExtraction）。
- * 表单只建一次；派生面板（检查 / 预览 / 提交）按输入实时重算。草稿按作品键留在内存里，切语言不丢。
+ * 表单只建一次；派生面板（检查 / 预览 / 提交）按输入实时重算。草稿按作品键留在内存里，切语言不丢；同时存在这个标签页的 sessionStorage 里，刷新页面也不丢（关掉标签页就没了，不发给任何人）。
  */
 import {
-  DEFAULT_COMMUNITY_POLICY, EVIDENCE_DIRECTIONS, EVIDENCE_EFFECT_METRICS, buildSynthesisTable, describeLadderGap, matchReExtraction, normalizeTag,
+  DEFAULT_COMMUNITY_POLICY, EVIDENCE_DIRECTIONS, EVIDENCE_EFFECT_METRICS, TAG_MAX_LENGTH, buildSynthesisTable, describeLadderGap, matchReExtraction, normalizeTag,
   pickEvidenceView, presentCommunityWork, presentFrameChange, presentFrameNeighborhood, presentIntakeIssues, presentLadderGap, presentWorkCard, previewFrameChange, resolveConcepts,
   summarizeFrames, workRefOfKey,
   type CommunityDecisionView, type EvidenceCommunityWork, type EvidenceDirection, type EvidenceEffectMetric, type EvidenceIntakeIssueCode,
@@ -14,10 +14,11 @@ import {
 import { type App, exportGap, openalex, routeWork } from '../app.js'
 import { inflateNeighborRow, loadNeighbors } from '../neighbors.js'
 import { type Candidate, type ForestRow, candidateEffect, candidateForest, loadCandidates } from '../candidates.js'
-import { config, findWork, loadSuggestions, scopeByTags, tagKeysOf, tagKeysOfRecord, vocab, vocabConcepts } from '../data.js'
+import { config, findWork, loadSuggestions, policyFile, scopeByTags, tagKeysOf, tagKeysOfRecord, vocab, vocabConcepts } from '../data.js'
+import { hasSupporter } from '../tag-ref.js'
 import { button, field, h, input, radios, select, set, textarea } from '../dom.js'
 import {
-  ROW_KINDS, buildItems, effectOf, emptyDraft, emptyReExtract, formIssues, issueLink, kindForMetric, nextRowId, previewRow, summaryOf,
+  ROW_KINDS, buildItems, effectOf, emptyDraft, emptyReExtract, formIssues, issueLink, kindForMetric, nextRowId, previewRow, reviveDraft, reviveReExtract, summaryOf,
   type Draft, type Item, type ReExtractDraft, type Vote,
 } from '../draft.js'
 import { fmt } from '../i18n.js'
@@ -30,6 +31,34 @@ const emptyCand = (): CandDraft => ({ ...emptyReExtract(), open: false, filled: 
 const COMPARE_LIMIT = 3
 const candDrafts = new Map<string, Record<number, CandDraft>>()
 const triedOpenAlex = new Set<string>()
+/** 「再取一次」重画整页时，把已经敲进「加标签」输入框、还没加入的文字带到新画的那一页（作品键 → 文字；用一次就清） */
+const carriedTagText = new Map<string, string>()
+
+// ── 草稿存在这个标签页里（sessionStorage）：刷新不丢；隐私模式下存不了就只留在内存里 ──
+const storeKey = (workId: string) => `smt-draft:${workId}`
+function readSaved(workId: string): { draft: Draft; cands: Record<number, CandDraft> } {
+  let raw: unknown = null
+  try { raw = JSON.parse(window.sessionStorage.getItem(storeKey(workId)) ?? 'null') } catch { /* 读不了或不是 JSON：当没存过 */ }
+  const o = raw && typeof raw === 'object' ? raw as { draft?: unknown; cands?: unknown } : {}
+  const cands: Record<number, CandDraft> = {}
+  for (const [i, v] of Object.entries(o.cands && typeof o.cands === 'object' ? o.cands as Record<string, unknown> : {})) {
+    const c = v as Partial<CandDraft> | null
+    if (!c || typeof c !== 'object' || !/^\d+$/.test(i)) continue
+    const compares = typeof c.compares === 'number' && Number.isFinite(c.compares) ? c.compares : 0
+    // 比对结果与「已填进表单」不留：刷新之后要再比一次
+    cands[Number(i)] = { ...reviveReExtract(c), result: null, open: c.open === true, filled: false, compares }
+  }
+  return { draft: reviveDraft(o.draft), cands }
+}
+function writeSaved(workId: string, draft: Draft, cands: Record<number, CandDraft>): void {
+  try { window.sessionStorage.setItem(storeKey(workId), JSON.stringify({ draft, cands })) } catch { /* 存不了：草稿仍在内存里 */ }
+}
+
+/** 每个 issue 最多几条断言（config/smt.config.json 的 abuse.max_assertions_per_issue，规则页上列着同一个数）；读不到就不拦 */
+const maxItemsPerIssue = (): number | null => {
+  const n = (policyFile as { abuse?: { max_assertions_per_issue?: unknown } }).abuse?.max_assertions_per_issue
+  return typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : null
+}
 
 export function workPage(app: App, key: string): HTMLElement {
   const { t, m, locale } = app
@@ -40,7 +69,8 @@ export function workPage(app: App, key: string): HTMLElement {
   const workId = work?.work_id ?? key
   const card: EvidenceWorkCard | null = work?.card ?? app.cards.get(key) ?? null
   const cardSource = work?.card ? t.cardFromExport : card ? t.cardFromOpenAlex : null
-  const draft = drafts.get(workId) ?? emptyDraft()
+  const saved = drafts.has(workId) && candDrafts.has(workId) ? null : readSaved(workId)
+  const draft = drafts.get(workId) ?? saved?.draft ?? emptyDraft()
   drafts.set(workId, draft)
   const concepts = app.data?.concepts ?? vocabConcepts()
   const tolerance = app.data?.exp.manifest.policy.row.tolerance ?? DEFAULT_COMMUNITY_POLICY.row.tolerance
@@ -50,6 +80,23 @@ export function workPage(app: App, key: string): HTMLElement {
   const rowId = nextRowId(work)
   const po = { locale }
   const tr = t as unknown as Record<string, string>
+  /** 把草稿与候选的盲复录状态写进这个标签页的存储（每次改动之后） */
+  const save = () => writeSaved(workId, draft, candDrafts.get(workId) ?? {})
+  /**
+   * 旁路文件没取到时的「再取一次」：重画这一页（没取成的不留缓存，重画就会重取），留在原来的位置；草稿在内存里，不丢，
+   * 敲了一半还没加入的标签也带过去。重画换掉了整页，键盘焦点放到重取的那一节的标题上，不让它掉回页面开头。
+   */
+  const retrySide = (section: 'frames' | 'candidates' | 'model') => button(t.exportRetry, () => {
+    const y = window.scrollY
+    if (newTagBox.value) carriedTagText.set(workId, newTagBox.value)
+    app.rerender()
+    window.scrollTo(0, y)
+    const head = document.querySelector<HTMLElement>(`.page.work section.card.${section} > h3`)
+    if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }) }
+  }, { class: 'vote', 'data-action': 'retry-side' })
+  /** 比对出的差异字段：用界面语言写，不显示内部键名 */
+  const DIFF_LABEL: Record<string, string> = { direction: t.direction, metric: t.metric, higher_is_better: t.hib, value: t.value, ci_low: t.ciLow, ci_high: t.ciHigh, n: t.n, p_value: t.p, effect: t.diffEffect }
+  const diffText = (diffs: readonly string[]) => diffs.map((d) => DIFF_LABEL[d] ?? d).join(t.listSeparator)
 
   // ── 派生面板 ───────────────────────────────────────────────────────────────
   const issuesBox = h('div', { class: 'card issues', 'aria-live': 'polite' })
@@ -72,13 +119,20 @@ export function workPage(app: App, key: string): HTMLElement {
     ]
     const conflict = preview?.derivedDirection && draft.direction && draft.direction !== preview.derivedDirection
       ? fmt(t.directionConflict, { derived: m.direction[preview.derivedDirection] }) : null
-    const all = [...issues.map((i) => i.text), ...engineTexts, ...(conflict ? [conflict] : [])]
+    // 引擎验形有任何问题的行，入库时整行被拒（scripts/lib/intake-core.ts 的 checkRow）：引擎的句子有的写「已忽略」，
+    // 那是引擎自己的处理；在这个平台上是整行不收——明说，并先拦住，不让人提交了才知道
+    const rowRejected = engineTexts.length > 0
+    const items = buildItems(draft, rowId, tr)
+    const max = maxItemsPerIssue()
+    if (max !== null && items.length > max) issues.push({ field: 'limit', text: fmt(t.tooManyItems, { n: items.length, max }) })
+    const all = [...issues.map((i) => i.text), ...engineTexts, ...(rowRejected ? [t.rowRejected] : []), ...(conflict ? [conflict] : [])]
     issuesBox.replaceChildren(
       h('h3', {}, [t.issuesTitle]),
       all.length === 0 ? h('p', { class: 'ok' }, [t.noIssues]) : h('ul', { class: 'issue-list' }, all.map((x) => h('li', {}, [x]))),
     )
     renderPreview(preview?.record ?? null, preview?.context ?? null, preview?.conceptIds ?? {})
-    renderSubmit(issues.length > 0)
+    renderSubmit(items, issues.length > 0 || rowRejected)
+    save()
   }
 
   function renderPreview(record: EvidenceRecord | null, context: SynthesisContext | null, conceptIds: Partial<Record<string, string>>) {
@@ -111,8 +165,7 @@ export function workPage(app: App, key: string): HTMLElement {
     ])
   }
 
-  function renderSubmit(blocked: boolean) {
-    const items = buildItems(draft, rowId, tr)
+  function renderSubmit(items: Item[], blocked: boolean) {
     if (items.length === 0) { submitBox.replaceChildren(h('h3', {}, [t.submitTitle]), h('p', { class: 'muted' }, [t.submitEmpty])); return }
     const payload = { form: 'annotate/1' as const, work_id: workId, items }
     const summary = summaryOf(items, {
@@ -213,7 +266,8 @@ export function workPage(app: App, key: string): HTMLElement {
     if (!work) return h('section', { class: 'card status-card' }, [h('h3', {}, [t.statusTitle]), gapNote() ?? h('p', { class: 'muted' }, [t.statusNone])])
     const cw = presentCommunityWork(work, po)
     const tagRows = cw.tags.map((x) => h('li', {}, [stateChip(x.state, x.label), h('small', { class: 'muted block' }, [[x.text, x.support_text, x.quorum_text].filter(Boolean).join(' · ')]), voteGroup(`tag:${x.tag_key}`)]))
-    const pendingRows = cw.pending.map((d) => h('li', {}, [stateChip(d.state, d.value ?? d.subject), h('small', { class: 'muted block' }, [`${d.kind_text} · ${d.subject}`]), decisionLine(d), voteGroup(d.subject)]))
+    // 待定的结果行不在这里写值（盲复录：原值缺省不显示）
+    const pendingRows = cw.pending.map((d) => h('li', {}, [stateChip(d.state, d.subject.startsWith('row:') ? d.subject : d.value ?? d.subject), h('small', { class: 'muted block' }, [`${d.kind_text} · ${d.subject}`]), decisionLine(d), voteGroup(d.subject)]))
     const facetRows = cw.facets.map((f) => h('li', {}, [stateChip(f.decision.state, f.text), f.locators.length ? h('small', { class: 'muted block' }, [f.locators.join(' · ')]) : null, decisionLine(f.decision), voteGroup(`facet:${f.facet}`)]))
     const rowRows = cw.rows.map((r) => rowItem(work, r))
     const empty = tagRows.length + pendingRows.length + facetRows.length + rowRows.length === 0
@@ -228,37 +282,66 @@ export function workPage(app: App, key: string): HTMLElement {
     ])
   }
 
-  /** 一条结果行：裁决 + 「复录」（认可数字必须盲复录，所以这里不给裸的 ✓） */
+  /**
+   * 一条结果行：裁决 + 「复录」（认可数字必须盲复录，所以这里不给裸的 ✓）。
+   * 原值（数字与方向）缺省不显示——复录表单就在这一行下面，露着就不是盲的了。只写结局、比较、时点与出处，够人回原文找到这一行。
+   * 「显示原值」在这一行上和复录面板里各有一个，是同一个开关：点开过就记进 `draft.rowsSeen`，之后对这一行的复录一律 peeked。
+   */
   function rowItem(w: EvidenceCommunityWork, r: { row_id: string; text: string; decision: CommunityDecisionView }): HTMLElement {
     const original = w.rows.find((x) => x.row_id === r.row_id)!
     const panel = h('div', { class: 'reextract' })
+    const ctx = original.input.context
+    const face = h('span', { class: 'row-face' })
+    const toggleShown = (from: 'row' | 'panel') => {
+      if (draft.rowsShown[r.row_id]) delete draft.rowsShown[r.row_id]
+      else { draft.rowsShown[r.row_id] = true; draft.rowsSeen[r.row_id] = true }
+      drawFace(); drawPanel(); update()
+      // 重画换掉了按钮：把键盘焦点放回刚按的那一个（再按一次就能藏回去）
+      ;((from === 'row' ? face : panel).querySelector(`button[data-action="${from === 'row' ? 'show-row' : 'show-row-panel'}"]`) as HTMLButtonElement | null)?.focus()
+    }
+    const drawFace = () => {
+      const shown = draft.rowsShown[r.row_id] === true
+      set(face, [
+        stateChip(r.decision.state, shown ? `${r.row_id} · ${r.text}` : fmt(t.rowBare, { row: r.row_id, outcome: ctx.outcome, comparison: ctx.comparison, timepoint: ctx.timepoint, locator: ctx.locator })),
+        shown ? null : h('small', { class: 'row-hidden', 'data-shown': 'false' }, [' ', t.rowValuesHidden]), ' ',
+        button(shown ? t.hideOriginal : t.showOriginal, () => toggleShown('row'), { class: 'vote', 'data-action': 'show-row', 'aria-pressed': shown ? 'true' : 'false' }),
+      ])
+    }
     const drawPanel = () => {
       const re = draft.reExtract[r.row_id]
       if (!re) { panel.replaceChildren(); return }
       const metricOpts = [{ value: '', label: t.metricUnset }, ...EVIDENCE_EFFECT_METRICS.map((x) => ({ value: x, label: m.metric[x] }))]
-      const numField = (k: 'value' | 'ci_low' | 'ci_high' | 'n' | 'p_value', label: string) => field(label, input(re[k], (v) => { re[k] = v; re.result = null; drawPanel() }, { inputmode: 'decimal' }))
+      const resultBox = h('div', { class: 'reextract-result', 'aria-live': 'polite' })
+      const drawResult = () => set(resultBox, [re.result ? h('p', { class: re.result.match ? 'ok' : 'warn' }, [re.result.match ? t.matchOk : fmt(t.matchDiff, { fields: diffText(re.result.diffs) })]) : null])
+      // 改了任何一格：之前的比对结果作废，只清掉结果那一小块（不重画整个面板——重画会换掉输入框，键盘敲到一半焦点就丢了），
+      // 再重算要提交的内容并存草稿（比对一致之后又改了数，那条认可不能还留在要提交的内容里）
+      const edited = () => { re.result = null; drawResult(); update() }
+      const numField = (k: 'value' | 'ci_low' | 'ci_high' | 'n' | 'p_value', label: string) => field(label, input(re[k], (v) => { re[k] = v; edited() }, { inputmode: 'decimal', 'data-field': k }))
       const compare = button(t.compare, () => {
         re.result = matchReExtraction({ effect: original.input.effect, direction: original.input.direction }, { effect: effectOf(re), direction: re.direction || null }, tolerance)
-        drawPanel(); update()
+        drawResult(); update()
       }, { class: 'primary' })
-      const peek = button(re.showing ? t.hideOriginal : t.showOriginal, () => { re.showing = !re.showing; if (re.showing) re.peeked = true; drawPanel(); update() })
+      const shown = draft.rowsShown[r.row_id] === true
+      const peek = button(shown ? t.hideOriginal : t.showOriginal, () => toggleShown('panel'), { 'data-action': 'show-row-panel', 'aria-pressed': shown ? 'true' : 'false' })
       const cancel = button(t.cancel, () => { delete draft.reExtract[r.row_id]; drawPanel(); update() })
+      drawResult()
       set(panel, [
         h('h4', {}, [fmt(t.reExtractTitle, { row: r.row_id })]),
         h('p', { class: 'hint' }, [t.reExtractHint]),
-        re.showing ? h('p', { class: 'original' }, [r.text]) : null,
-        re.peeked ? h('p', { class: 'warn' }, [t.peeked]) : null,
+        shown ? h('p', { class: 'original' }, [r.text]) : null,
+        re.peeked || draft.rowsSeen[r.row_id] ? h('p', { class: 'warn' }, [t.peeked]) : null,
         h('div', { class: 'grid3' }, [
-          field(t.metric, select(metricOpts, re.metric, (v) => { re.metric = v as EvidenceEffectMetric | ''; re.result = null; drawPanel() })),
+          field(t.metric, select(metricOpts, re.metric, (v) => { re.metric = v as EvidenceEffectMetric | ''; edited() })),
           numField('value', t.value), numField('ci_low', t.ciLow), numField('ci_high', t.ciHigh), numField('n', t.n), numField('p_value', t.p),
-          field(t.hib, select([{ value: '', label: t.hibUnset }, { value: 'true', label: t.hibTrue }, { value: 'false', label: t.hibFalse }], re.higher_is_better, (v) => { re.higher_is_better = v as 'true' | 'false' | ''; re.result = null; drawPanel() })),
-          field(t.direction, select([{ value: '', label: '—' }, ...EVIDENCE_DIRECTIONS.map((d) => ({ value: d, label: m.direction[d] }))], re.direction, (v) => { re.direction = v as EvidenceDirection | ''; re.result = null; drawPanel() })),
+          field(t.hib, select([{ value: '', label: t.hibUnset }, { value: 'true', label: t.hibTrue }, { value: 'false', label: t.hibFalse }], re.higher_is_better, (v) => { re.higher_is_better = v as 'true' | 'false' | ''; edited() })),
+          field(t.direction, select([{ value: '', label: '—' }, ...EVIDENCE_DIRECTIONS.map((d) => ({ value: d, label: m.direction[d] }))], re.direction, (v) => { re.direction = v as EvidenceDirection | ''; edited() })),
         ]),
         h('p', { class: 'row' }, [compare, peek, cancel]),
-        re.result ? h('p', { class: re.result.match ? 'ok' : 'warn' }, [re.result.match ? t.matchOk : fmt(t.matchDiff, { fields: re.result.diffs.join(', ') })]) : null,
+        resultBox,
       ])
     }
-    const start = button(t.reExtract, () => { if (!draft.reExtract[r.row_id]) draft.reExtract[r.row_id] = emptyReExtract(); drawPanel() }, { class: 'vote' })
+    // 打开复录也存一次草稿：填了数还没比对就刷新，面板与填的数都还在
+    const start = button(t.reExtract, () => { if (!draft.reExtract[r.row_id]) draft.reExtract[r.row_id] = emptyReExtract(); drawPanel(); update() }, { class: 'vote' })
     const votes = h('span', { class: 'votes', role: 'group' })
     const drawVotes = () => {
       const cur = draft.votes[`row:${r.row_id}`]
@@ -271,8 +354,9 @@ export function workPage(app: App, key: string): HTMLElement {
       if (cur?.op === 'dispute') votes.append(input(cur.reason, (v) => { cur.reason = v; update() }, { placeholder: t.disputeReason, 'aria-label': t.disputeReason, class: 'reason' }))
     }
     drawVotes()
+    drawFace()
     drawPanel()
-    return h('li', {}, [stateChip(r.decision.state, `${r.row_id} · ${r.text}`), decisionLine(r.decision), votes, panel])
+    return h('li', {}, [face, decisionLine(r.decision), votes, panel])
   }
 
   // ── 研究框架与同议题（引擎算的；只圈研究、不合并数字）────────────────────────
@@ -289,7 +373,7 @@ export function workPage(app: App, key: string): HTMLElement {
         ...(work?.pending ?? []).map((d) => d.subject).filter((s) => s.startsWith('tag:')).map((s) => s.slice(4)),
       ])
       const suggestionsFailed = sugg.status === 'failed'
-      if (state.status === 'failed') { status.className = 'warn'; status.textContent = t.studyFramesFailed; return }
+      if (state.status === 'failed') { status.className = 'warn'; set(status, [t.studyFramesFailed, ' ', retrySide('frames')]); return }
       if (!state.row) { status.textContent = t.studyFramesNone; return }
       status.textContent = ''
       const concepts = app.data && app.data.concepts.length > 0 ? app.data.concepts : vocabConcepts()
@@ -318,13 +402,14 @@ export function workPage(app: App, key: string): HTMLElement {
       // 全零的行列不画：相近圈里只标了干预、没标结局的研究会带进空行
       const rowsKept = v.map.interventions.map((_, i) => i).filter((i) => v.map.cells[i]!.some((n) => n > 0))
       const colsKept = v.map.outcomes.map((_, j) => j).filter((j) => v.map.cells.some((row) => (row[j] ?? 0) > 0))
-      const map = v.map.empty_text || rowsKept.length === 0 ? h('p', { class: 'muted' }, [v.map.empty_text ?? t.studyFramesMapEmpty]) : h('table', { class: 'frame-map' }, [
+      const map = v.map.empty_text || rowsKept.length === 0 ? h('p', { class: 'muted' }, [v.map.empty_text ?? t.studyFramesMapEmpty]) : h('div', { class: 'scroll frame-map-box', tabindex: 0, role: 'region', 'aria-label': v.map.title }, [h('table', { class: 'frame-map' }, [
+        // 表宽过屏幕时在自己的框里横向滚动，不把整页撑开
         h('caption', {}, [v.map.title]),
-        h('tr', {}, [h('th', {}, ['']), ...colsKept.map((j) => h('th', {}, [v.map.outcomes[j]!]))]),
-        ...rowsKept.map((i) => h('tr', {}, [h('th', {}, [v.map.interventions[i]!]), ...colsKept.map((j) => h('td', {}, [v.map.cells[i]![j] ? String(v.map.cells[i]![j]) : '']))])),
-      ])
+        h('tr', {}, [h('th', {}, ['']), ...colsKept.map((j) => h('th', { scope: 'col' }, [v.map.outcomes[j]!]))]),
+        ...rowsKept.map((i) => h('tr', {}, [h('th', { scope: 'row' }, [v.map.interventions[i]!]), ...colsKept.map((j) => h('td', {}, [v.map.cells[i]![j] ? String(v.map.cells[i]![j]) : '']))])),
+      ])])
       body.replaceChildren(
-        ...(suggestionsFailed ? [h('p', { class: 'warn' }, [t.studyFramesSuggestionsFailed])] : []),
+        ...(suggestionsFailed ? [h('p', { class: 'warn' }, [t.studyFramesSuggestionsFailed, ' ', retrySide('frames')])] : []),
         h('div', { class: 'frame-groups' }, groups),
         ...(v.other.length ? [h('p', { class: 'hint' }, [t.studyFramesOther]), h('p', { class: 'chips' }, v.other.map(chip))] : []),
         h('p', {}, [v.design_text]),
@@ -340,7 +425,7 @@ export function workPage(app: App, key: string): HTMLElement {
 
   // ── 候选数字（模型从摘要读出、未经核对；永不进结果行、永不汇总）────────────────────
   /** 每条候选的盲复录草稿与「看过数字」标记（按作品键 + 序号，切语言不丢；不放进 draft.reExtract——那里的每一条都会变成对结果行的提交） */
-  const cands = candDrafts.get(workId) ?? {}
+  const cands = candDrafts.get(workId) ?? saved?.cands ?? {}
   candDrafts.set(workId, cands)
   function candidatesSection(): HTMLElement {
     const status = h('p', { class: 'muted', 'aria-live': 'polite' }, ['…'])
@@ -351,7 +436,7 @@ export function workPage(app: App, key: string): HTMLElement {
       return [`${f(c.value)}${c.ci_low !== null ? ` [${f(c.ci_low)}, ${f(c.ci_high)}]` : ''}`, c.n !== null ? `n = ${c.n}` : null, c.p_value !== null ? `p = ${c.p_value}` : null].filter(Boolean).join(' · ')
     }
     void Promise.all([loadCandidates(config.exportPath), loadNeighbors(config.exportPath, workId)]).then(([cs, nb]) => {
-      if (cs.status === 'failed') { status.className = 'warn'; status.textContent = t.candFailed; return }
+      if (cs.status === 'failed') { status.className = 'warn'; set(status, [t.candFailed, ' ', retrySide('candidates')]); return }
       const mine = cs.works.get(workId) ?? []
       status.textContent = mine.length === 0 ? t.candNone : ''
       const redraws: Array<() => void> = []
@@ -376,6 +461,7 @@ export function workPage(app: App, key: string): HTMLElement {
             h('span', { class: 'votes' }, [start, peek]),
             panel,
           ])
+          save()
         }
         draw()
         redraws.push(draw)
@@ -425,6 +511,8 @@ export function workPage(app: App, key: string): HTMLElement {
           const store = candDrafts.get(id) ?? {}
           candDrafts.set(id, store)
           ;(cs.works.get(id) ?? []).forEach((_, j) => { (store[j] ??= emptyCand()).peeked = true })
+          // 邻居的「看过」也存下：到它的页面、或刷新之后同样算数
+          if (id !== workId) writeSaved(id, drafts.get(id) ?? readSaved(id).draft, store)
         }
         for (const d of redraws) d()
       })
@@ -468,7 +556,7 @@ export function workPage(app: App, key: string): HTMLElement {
     // 取消只清掉输入；「看过数字」的标记留着
     const cancel = button(t.cancel, () => { cands[i] = { ...emptyCand(), peeked: re.peeked }; redraw() })
     if (re.result) set(resultBox, [
-      h('p', { class: re.result.match ? 'ok' : 'warn', 'data-result': re.result.match ? 'match' : 'diff' }, [re.result.match ? t.candMatchOk : fmt(t.candMatchDiff, { fields: re.result.diffs.join(', ') })]),
+      h('p', { class: re.result.match ? 'ok' : 'warn', 'data-result': re.result.match ? 'match' : 'diff' }, [re.result.match ? t.candMatchOk : fmt(t.candMatchDiff, { fields: diffText(re.result.diffs) })]),
       re.peeked ? h('p', { class: 'warn' }, [t.candNoFill]) : h('p', {}, [fill]),
       re.filled ? h('p', { class: 'ok' }, [t.candFilled]) : null,
     ])
@@ -501,7 +589,7 @@ export function workPage(app: App, key: string): HTMLElement {
     // 账本里的模型建议（导出的旁路文件）：异步取这一篇所在的那一片；标明「不计票」，点一下只填输入框
     const ledger = h('div', { class: 'ledger-suggestions', 'aria-live': 'polite' }, [h('p', { class: 'muted' }, ['…'])])
     void loadSuggestions(config.exportPath, workId).then((state) => {
-      if (state.status === 'failed') { ledger.replaceChildren(h('p', { class: 'warn' }, [t.modelLedgerFailed])); return }
+      if (state.status === 'failed') { ledger.replaceChildren(h('p', { class: 'warn' }, [t.modelLedgerFailed, ' ', retrySide('model')])); return }
       const models = state.models
       if (models.length === 0) { ledger.replaceChildren(h('p', { class: 'muted' }, [t.modelLedgerNone])); return }
       ledger.replaceChildren(...models.flatMap((mo) => [
@@ -537,21 +625,31 @@ export function workPage(app: App, key: string): HTMLElement {
     const live = (raw: string) => {
       const key = normalizeTag(raw)
       if (!raw.trim()) { tagLive.replaceChildren(); return }
-      if (!key) { tagLive.textContent = t.tagInvalid; return }
+      // 归一不出键有两种原因，分开说：太长，或去掉符号之后什么都不剩
+      if (!key) { tagLive.textContent = raw.trim().length > TAG_MAX_LENGTH ? fmt(t.tagTooLong, { max: TAG_MAX_LENGTH }) : t.tagInvalid; return }
       const n = app.data?.tags.get(key)?.works.size ?? 0
       const parts = [fmt(t.normalisedAs, { key }), n > 0 ? fmt(t.sameKeyCount, { n }) : t.sameKeyNone]
+      // 这篇已经带着这个标签（任何状态，含待定）：说出来，免得不知情地再加一条
+      const mine = work?.tags.find((x) => (normalizeTag(x.tag_key) ?? x.tag_key) === key)
+      const minePending = !mine && (work?.pending ?? []).some((d) => d.subject === `tag:${key}` && hasSupporter(d))
+      if (mine || minePending) parts.push(fmt(t.tagAlreadyOnWork, { state: mine ? m.workTagState[mine.state] : m.communityState.pending }))
       const words = key.split(' ').filter((w) => facetWords.has(w) || facetWords.has(w.replace(/-/g, '_')))
       if (facetWords.has(key) || facetWords.has(key.replace(/ /g, '_'))) parts.push(fmt(t.facetWord, { word: raw.trim() }))
       else if (words.length) parts.push(fmt(t.facetWord, { word: words[0]! }))
       tagLive.textContent = parts.join(' · ')
     }
-    newTagBox = input('', live, { placeholder: t.newTagPlaceholder, 'aria-label': t.newTag, 'data-focus': 'newtag' })
+    // 「再取一次」之前敲了一半的标签：接着放回输入框，下面的提示也跟着写出来
+    const carried = carriedTagText.get(workId) ?? ''
+    carriedTagText.delete(workId)
+    const tagBox = input(carried, live, { placeholder: t.newTagPlaceholder, 'aria-label': t.newTag, 'data-focus': 'newtag' })
+    newTagBox = tagBox
+    if (carried) live(carried)
     const add = () => {
-      const raw = newTagBox.value.trim()
+      const raw = tagBox.value.trim()
       const key = normalizeTag(raw)
       if (!key) return
       if (!draft.newTags.some((x) => normalizeTag(x) === key)) draft.newTags.push(raw)
-      newTagBox.value = ''; live(''); drawTags(); update()
+      tagBox.value = ''; live(''); drawTags(); update()
     }
     proposeTag = (raw: string) => {
       const key = normalizeTag(raw)
@@ -561,12 +659,12 @@ export function workPage(app: App, key: string): HTMLElement {
       else draft.newTags.push(raw.trim())
       drawTags(); update()
     }
-    newTagBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add() } })
+    tagBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add() } })
     drawTags()
     const q1 = h('fieldset', { class: 'q' }, [
       h('legend', {}, [t.q1]), h('p', { class: 'hint' }, [t.q1Hint]),
       tagList,
-      h('div', { class: 'row' }, [newTagBox, button(t.addTag, add)]),
+      h('div', { class: 'row' }, [tagBox, button(t.addTag, add)]),
       tagLive,
     ])
 
@@ -584,7 +682,8 @@ export function workPage(app: App, key: string): HTMLElement {
     drawDesign(); drawLocator()
     const otherFacets = Object.entries(vocab.facets).filter(([k]) => k !== 'design').map(([k, f]) => field(
       f.label[locale] ?? f.label.en ?? k,
-      select([{ value: '', label: t.facetUnset }, ...f.values.map((v) => ({ value: v, label: v.replace(/_/g, ' ') }))], draft.facets[k] ?? '', (v) => { draft.facets[k] = v || null; update() }),
+      // 选项用界面语言写（页面词典里的 `fv_<值>`）；词表新加的值还没有译名时，退回值本身
+      select([{ value: '', label: t.facetUnset }, ...f.values.map((v) => ({ value: v, label: tr[`fv_${v}`] ?? v.replace(/_/g, ' ') }))], draft.facets[k] ?? '', (v) => { draft.facets[k] = v || null; update() }),
     ))
     const q2 = h('fieldset', { class: 'q' }, [
       h('legend', {}, [t.q2]), h('p', { class: 'hint' }, [t.q2Hint]),

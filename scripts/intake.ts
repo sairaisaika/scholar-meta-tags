@@ -23,7 +23,7 @@ import {
   REPO_ROOT, appendAssertions, appendWork, findWork, loadActors, loadAssertions, loadBlocklist, loadConfig, loadRoles, loadVocab, loadWorks, monthFile, paths, policyOf, rememberActor,
 } from './lib/store.js'
 import type { WorkSnapshot } from './lib/store.js'
-import { runMain } from './lib/cli.js'
+import { runMain, showHelp } from './lib/cli.js'
 
 export const LABELS = { annotation: 'annotation', ingested: 'ingested', rejected: 'rejected', held: 'held', deferred: 'deferred', retry: 'retry' } as const
 
@@ -223,7 +223,14 @@ export async function runIntake(deps: IntakeDeps): Promise<IntakeRun> {
 
 const removeAll = (all: EvidenceAnnotation[], items: readonly EvidenceAnnotation[]) => { for (const a of items) { const i = all.indexOf(a); if (i >= 0) all.splice(i, 1) } }
 
+const USAGE = `用法：pnpm intake [--dry]
+  扫待处理的标注 issue：鉴权、校验、补名片、追加到账本、提交推送、回评、打标签并关闭。要出网（GitHub 与外部索引）。
+  --dry   只打印，不提交不推送、不回评
+  读的环境变量：GH_TOKEN、GH_REPO（owner/repo，两个都必须有）、OPENALEX_API_KEY（可选）、TRIGGER_ISSUE / TRIGGER_COMMENT（工作流给的）
+  --help  只打印这段用法，什么都不做`
+
 export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env): Promise<number> {
+  if (showHelp(argv, USAGE)) return 0
   const dry = argv.includes('--dry')
   const token = env.GH_TOKEN ?? env.GITHUB_TOKEN
   const repo = env.GH_REPO ?? env.GITHUB_REPOSITORY

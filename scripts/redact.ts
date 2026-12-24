@@ -4,11 +4,11 @@
  * 如实声明：公开 issue 与 git 历史里的登录名抹不掉——这一步只管 `data/`。
  */
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import type { EvidenceAnnotation } from 'scholar-meta'
 import { REPO_ROOT, listFiles, paths, readJsonl, sha256, writeJsonl } from './lib/store.js'
 import type { ActorRow } from './lib/store.js'
-import { runMain } from './lib/cli.js'
+import { argValue, runMain, showHelp } from './lib/cli.js'
 
 export const redactedId = (id: string, salt: string) => `redacted:${sha256(`${id}${salt}`).slice(0, 12)}`
 
@@ -53,10 +53,20 @@ export function redact(id: string, salt: string, root: string = REPO_ROOT, now: 
   return { replaced, files, actorRowsRemoved, to }
 }
 
+const USAGE = `用法：pnpm redact gh:<数字 id> [--root <目录>]      （要先设环境变量 REDACT_SALT，如 REDACT_SALT=<盐> pnpm redact gh:123）
+  抹名：账本里这个账号换成加盐哈希的代号（同一个人仍是同一个代号，裁决不变），删掉它的登录名快照，
+  标准答案里它标的行同样换掉，并在 data/REDACTIONS.md 记一行日期与条数（不记登录名）。
+  公开 issue 与 git 历史里的登录名抹不掉。
+  读的环境变量：REDACT_SALT（必须有，不进仓；同一个盐才能让同一个人得到同一个代号）
+  --help  只打印这段用法，什么都不做`
+
 export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env): Promise<number> {
+  if (showHelp(argv, USAGE)) return 0
   const id = argv.find((a) => a.startsWith('gh:'))
-  if (!id) { console.error('用法：pnpm redact gh:<数字 id>（环境变量 REDACT_SALT）'); return 2 }
-  const r = redact(id, env.REDACT_SALT ?? '')
+  if (!id || !/^gh:\d+$/.test(id)) { console.error(`账号要写成 gh:<数字 id>。\n${USAGE}`); return 2 }
+  if (!env.REDACT_SALT) { console.error(`没有设环境变量 REDACT_SALT（抹名用的盐），什么都没改。\n${USAGE}`); return 2 }
+  const root = argValue(argv, '--root') ? resolve(argValue(argv, '--root')!) : REPO_ROOT
+  const r = redact(id, env.REDACT_SALT ?? '', root)
   console.log(`已抹名：${r.replaced} 条断言 → ${r.to}；actors 删 ${r.actorRowsRemoved} 行；改了 ${r.files.length} 个文件。公开 issue 与 git 历史里的登录名抹不掉。`)
   return 0
 }

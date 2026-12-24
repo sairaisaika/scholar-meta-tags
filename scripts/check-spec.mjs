@@ -16,6 +16,13 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 import { join, relative, resolve, sep } from 'node:path'
 
 const args = process.argv.slice(2)
+// --help / -h：只打印用法，不检查、不写追溯表
+if (args.includes('--help') || args.includes('-h')) {
+  console.log(`用法：pnpm check:spec [--root <目录>]   规格追溯闸：场景 ↔ 测试标记对不上、spec/TRACE.md 不是当前的，退出码 1；只读
+      pnpm spec [--root <目录>]         同一道闸，另外重新生成 spec/TRACE.md（等于 node scripts/check-spec.mjs --write）
+  --help  只打印这段用法，什么都不做`)
+  process.exit(0)
+}
 const argValue = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined }
 const root = resolve(argValue('--root') ?? process.cwd())
 const write = args.includes('--write')

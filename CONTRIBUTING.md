@@ -10,16 +10,22 @@
 | 提交一个模型给一批论文打的标签 | 开 PR，在 `imports/` 加贡献包（格式见 [imports/README.md](imports/README.md)） | 不计，目前只作质量评估的对象 |
 | 改词表、裁决参数、脚本或页面 | 开 PR | — |
 
-不要手改 `data/assertions/`：账本只追加，旧行被改或被删会被 `check` 拦下。改主意就再提交一条。
+不要手改 `data/assertions/`：账本只追加，旧行被改或被删会被 `check` 工作流拦下（它跑的是 `pnpm check --append-only <基准提交>`；单跑 `pnpm check` 不查只追加）。改主意就再提交一条。
 
 ## 提交之前
 
 ```bash
 pnpm install
 pnpm typecheck && pnpm test && pnpm check
+pnpm check --append-only origin/main            # 只追加：旧行不许改、不许删（不带这个参数不查；只写 --append-only 不给基准是用法错误）
 pnpm export && pnpm check --export export/v1
+pnpm bulk --dry-run   # 动了 imports/ 时：验包（坏条目逐条列出；包里有邮箱也在这里拦）
+pnpm tag --check      # 改了词表、置信门槛或引擎版本时：打标签器的包要能逐字节重算，否则先 pnpm tag
 pnpm site:test        # 改了页面时
+pnpm site:build && pnpm site:serve   # 想在本机看页面时（打印本机地址；没有导出就先 pnpm export）
 ```
+
+命令带 `--help` 只打印用法（参数与环境变量），不做事；`pnpm site:test` 这样连着跑几步的也一样，一步都不跑。例外只有 `pnpm test`、`pnpm test:scale`、`pnpm typecheck`：它们把参数原样交给测试器与编译器。
 
 ## 先写行为，再写测试，再写实现
 

@@ -26,7 +26,7 @@ import { REPO_ROOT, appendWork, canonical, listFiles, loadConfig, loadVocab, loa
 import type { Vocab, WorkSnapshot } from './lib/store.js'
 import { snapshotOf } from './sample.js'
 import type { Seeds } from './sample.js'
-import { argValue, runMain } from './lib/cli.js'
+import { argValue, runMain, showHelp } from './lib/cli.js'
 
 export const TAGGER_ID = 'smt-vocabulary'
 /** 「读名片的哪些字段」这条规则的版本：改 `taggerInputOf` 就加一（版本号随之变，旧包不再参与重算） */
@@ -261,7 +261,15 @@ export async function runHarvest(deps: HarvestDeps): Promise<{ complete: boolean
   return { complete, seen, added, pages }
 }
 
+const USAGE = `用法：pnpm tag [--min-works <n>] [--root <目录>]   出包：用仓里的名片与 vocab/tags.json 重新生成本仓打标签器的贡献包（换掉 imports/ 里它的旧文件）
+      pnpm tag --check                         可复现检查：imports/ 里它的包必须与从仓里重算的逐字节相同，否则退出码 1；只读
+      pnpm tag --harvest <n>                   先按 config/seeds.json 每个主题取 n 篇名片（要出网），再出包
+  --min-works  打出标签的作品少于这个数就不写文件、退出码 1
+  读的环境变量：OPENALEX_API_KEY（可选，只有 --harvest 用）
+  --help  只打印这段用法，什么都不做`
+
 export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env): Promise<number> {
+  if (showHelp(argv, USAGE)) return 0
   const root = argValue(argv, '--root') ?? REPO_ROOT
   const output = (line: string) => { if (env.GITHUB_OUTPUT && existsSync(env.GITHUB_OUTPUT)) appendFileSync(env.GITHUB_OUTPUT, `${line}\n`) }
   if (argv.includes('--check')) {

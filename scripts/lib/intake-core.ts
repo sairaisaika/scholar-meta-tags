@@ -14,7 +14,7 @@ import type {
   EvidenceAnnotation, EvidenceAnnotationKind, EvidenceAnnotationOp, EvidenceAnnotationPayload, EvidenceCommunityDecision, EvidenceDirection,
   EvidenceIntakeIssueCode, EvidenceRowContextInput, EvidenceRowEffectInput, EvidenceTrustTier,
 } from 'scholar-meta'
-import { annotationId } from './store.js'
+import { annotationId, isWorkKey } from './store.js'
 import type { SmtConfig, FacetVocab } from './store.js'
 import type { Permission } from './github.js'
 
@@ -213,7 +213,9 @@ const text = (v: unknown): v is string => typeof v === 'string' && v.trim().leng
 
 /** 表单声明的作品键（不校验其余部分）；认不出 ⇒ null */
 export function submissionWorkKey(raw: unknown): string | null {
-  return isRecord(raw) && raw.form === FORM_ID ? workKeyOf(parseWorkRef(raw.work_id)) : null
+  if (!isRecord(raw) || raw.form !== FORM_ID) return null
+  const key = workKeyOf(parseWorkRef(raw.work_id))
+  return key && isWorkKey(key) ? key : null
 }
 const OPS: Record<EvidenceAnnotationKind, readonly EvidenceAnnotationOp[]> = {
   tag: ['add', 'remove'], facet: ['add', 'remove'], row: ['add', 'remove'], review: ['endorse', 'dispute', 'unsure'],
@@ -233,7 +235,8 @@ export function validateSubmission(raw: unknown, actor: Actor, ctx: IntakeContex
   if (!isRecord(raw) || raw.form !== FORM_ID || !Array.isArray(raw.items)) { reject(-1, null, 'bad_form'); return out }
   const ref = parseWorkRef(raw.work_id)
   const workId = workKeyOf(ref)
-  if (!workId) { reject(-1, null, 'work_unresolved'); return out }
+  // 引擎认得出、结构闸却不认的键（文献库编号 0）不收：收下就会写进只追加的账本，之后结构闸每次都报、这一行又删不得
+  if (!workId || !isWorkKey(workId)) { reject(-1, null, 'work_unresolved'); return out }
   if (ctx.work_id && ctx.work_id !== workId) { reject(-1, null, 'work_unresolved', '命令只能评这条 issue 声明的那篇'); return out }
   out.work_id = workId
   const items = raw.items as unknown[]

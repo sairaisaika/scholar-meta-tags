@@ -79,12 +79,20 @@ ul.frames li, ul.issue-list li { padding: 4px 0; }
 .pending-first { border-left: 3px solid var(--pending); padding-left: 8px; }
 .title { font-size: 1.25rem; margin: 4px 0; }
 .abstract { white-space: pre-wrap; }
-.scroll { overflow: auto; }
+.scroll { overflow: auto; max-width: 100%; }
+/* 卡片里的长串（作品键、链接、JSON）可以在任意处折行，不把页面撑宽 */
+.card { overflow-wrap: anywhere; min-width: 0; }
+/* 页首的标题与键：一个很长、中间没有空格的词（长的标签键、没有名片的作品键）也要能折行，不把整页横向撑开 */
+.page-head { min-width: 0; }
+.page-head h2, .page-head p, .page-head code { overflow-wrap: anywhere; }
+.two > *, .frame-groups > * { min-width: 0; }
 table.knobs { border-collapse: collapse; width: 100%; }
 table.knobs th, table.knobs td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
-dl.kv dt { font-weight: 600; }
-dl.kv dd { margin: 0; }
+/* 键值表：键那一列最多占四成，值那一列可以缩到零再折行——嵌套几层也不把页面撑宽 */
+dl.kv { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+dl.kv dt { font-weight: 600; overflow-wrap: anywhere; }
+dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 720px) { dl.kv { grid-template-columns: minmax(0, 1fr); } dl.kv dd { padding-left: 12px; } }
 
 /* 研究框架：模型建议用虚线（不计票），社区确认用实色 */
 .chip.frame-model { border-style: dashed; border-color: var(--line); background: var(--model); }
@@ -93,6 +101,12 @@ dl.kv dd { margin: 0; }
 .frame-map { border-collapse: collapse; font-size: 0.85rem; margin: 8px 0; }
 .frame-map th, .frame-map td { border: 1px solid var(--line); padding: 2px 6px; text-align: center; }
 .frame-map caption { text-align: left; color: var(--muted, inherit); padding-bottom: 4px; }
+/* 矩阵表比屏幕宽时在自己的框里横向滚动；行标题不压成一字一行 */
+.frame-map-box { overflow-x: auto; }
+.frame-map th[scope="row"] { text-align: left; min-width: 7em; }
+.frame-map th[scope="col"] { min-width: 3.5em; }
+.row-face { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.row-hidden { font-style: italic; }
 
 /* 按组投票：芯片后面跟投票按钮，一行一个 */
 .frame-group .chips { flex-direction: column; align-items: flex-start; }

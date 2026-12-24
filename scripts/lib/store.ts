@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, appendFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { normalizeDoi } from 'scholar-meta'
 import type { EvidenceAnnotation, EvidenceCommunityPolicy, EvidenceConcept, EvidenceTagBinding, EvidenceWorkCard } from 'scholar-meta'
 
 /** 仓库根：脚本目录的上一级（测试可以传别的根） */
@@ -171,6 +172,35 @@ export function listFiles(dir: string, filter: (name: string) => boolean = () =>
   }
   return out
 }
+
+/**
+ * 作品键的形状：三种前缀之一，而且值是引擎归一后的写法——
+ * `doi:<小写 DOI>`（`10.<4–9 位数字>/…`）、`openalex:W<数字>`、`pmid:<不带前导零的数字，最多 9 位>`。
+ * 账本、标准答案、模型参考标注、名片与贡献包用同一条：同一篇论文只有一个写法，值写歪的键也不会混进来。
+ */
+export function isWorkKey(key: unknown): key is string {
+  if (typeof key !== 'string') return false
+  const i = key.indexOf(':')
+  const value = key.slice(i + 1)
+  switch (key.slice(0, Math.max(0, i))) {
+    case 'doi': return normalizeDoi(value) === value
+    case 'openalex': return /^W\d+$/.test(value)
+    case 'pmid': return /^[1-9]\d{0,8}$/.test(value)
+    default: return false
+  }
+}
+
+/** 找第一个像邮箱的片段。只在每个 `@` 两侧的有限窗口里匹配，长文件也是线性时间（整段跑正则在长串单词字符上会平方级回溯） */
+export function findEmail(content: string): string | null {
+  for (let i = content.indexOf('@'); i >= 0; i = content.indexOf('@', i + 1)) {
+    const left = /[\w.+-]+$/.exec(content.slice(Math.max(0, i - 64), i))
+    const right = /^[\w-]+\.[\w.]+/.exec(content.slice(i + 1, i + 1 + 255))
+    if (left && right) return `${left[0]}@${right[0]}`
+  }
+  return null
+}
+/** 报告里印邮箱时只留首字母与域名（报告本身是公开的） */
+export const maskEmail = (email: string): string => email.replace(/^(.).*(@.*)$/, '$1…$2')
 
 // ── 数据 ─────────────────────────────────────────────────────────────────────────
 

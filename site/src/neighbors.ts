@@ -57,7 +57,7 @@ export function inflateNeighborRow(row: NeighborRow, concepts: readonly Evidence
 /** `failed` ＝ 没取成（网络、服务器错误、超时）：不是「没有」，页面要如实说，也不记住这次失败 */
 export type NeighborState = { status: 'ok'; row: NeighborRow | null } | { status: 'failed' }
 
-/** 一篇作品的同议题：只取它所在的那一片（与作品分片同一种分法）。404 ⇒ 没有；取不成 ⇒ failed */
+/** 一篇作品的同议题：只取它所在的那一片（与作品分片同一种分法）。404 且索引 `neighbors.json` 没列这一片 ⇒ 没有；取不成，或索引列着、服务器却没有 ⇒ failed */
 export function loadNeighbors(base: string, workId: string): Promise<NeighborState> {
   return cachedSideFile<NeighborState & { status: 'ok' }>(`neighbors:${workId}`, async () => sideUrl(base, `neighbors/${await shardOf(workId)}.jsonl`), (text) => {
     for (const line of text.split('\n')) {
@@ -69,5 +69,5 @@ export function loadNeighbors(base: string, workId: string): Promise<NeighborSta
       return isRow(v) ? { status: 'ok', row: v } : { status: 'failed' }
     }
     return { status: 'ok', row: null }
-  }, { status: 'ok', row: null })
+  }, { status: 'ok', row: null }, {}, async () => ({ url: sideUrl(base, 'neighbors.json'), path: `neighbors/${await shardOf(workId)}.jsonl` }))
 }

@@ -1,14 +1,15 @@
 /**
- * 入口：输入框（parseWorkRef）、本地 PDF、打样书架。
- * DOI / W 编号 / PMID 先查本站导出；没有 ⇒ 用户点「向 OpenAlex 查询」才出网。链接 / 标题 ⇒ 用户点「搜候选」才出网。
+ * 入口：输入框（引擎的 parseWorkRef，外加 work-ref.ts 里的两处补丁）、本地 PDF、打样书架。
+ * DOI / W 编号 / PMID 先查本站导出；没有 ⇒ 用户点「向 OpenAlex 查询」才出网。标题 ⇒ 先在本站已有的作品里按标题找；链接 / 标题 ⇒ 用户点「搜候选」才出网。
  */
-import { parseWorkRef, workKeyOf, presentWorkCard, type EvidenceWorkRef, type EvidenceWorkCard } from 'scholar-meta'
+import { workKeyOf, presentWorkCard, type EvidenceWorkRef, type EvidenceWorkCard } from 'scholar-meta'
 import type { OpenAlexWorkHit } from 'scholar-meta/openalex'
 import { type App, exportGap, openalex, routeTag, routeWork } from '../app.js'
 import { findWork } from '../data.js'
 import { button, h, input } from '../dom.js'
 import { fmt } from '../i18n.js'
 import { scanPdf } from '../pdf.js'
+import { findByTitle, resolveTypedRef } from '../work-ref.js'
 
 /**
  * 导出还在加载时查的那一条：加载完（页面重画时）接着查，不用用户再点一次。
@@ -47,10 +48,12 @@ export function homePage(app: App): HTMLElement {
 
   function lookup(raw: string, lead?: HTMLElement) {
     waitingLookup = null
-    const ref = parseWorkRef(raw)
+    const typed = resolveTypedRef(raw, (k) => !!findWork(app.data, k) || app.cards.has(k))
     const out: Node[] = lead ? [lead] : []
-    if (!ref) { out.push(h('p', { class: 'warn' }, [t.notRecognised])); result.replaceChildren(...out); return }
+    if (!typed) { out.push(h('p', { class: 'warn' }, [t.notRecognised])); result.replaceChildren(...out); return }
+    const ref = typed.ref
     out.push(h('p', { class: 'muted' }, [fmt(t.recognisedAs, { kind: t[`kind_${ref.kind}`], value: ref.value })]))
+    if (typed.dropped) out.push(h('p', { class: 'hint', 'data-doi-tail': typed.dropped }, [fmt(t.doiTailDropped, { tail: typed.dropped })]))
     const key = workKeyOf(ref)
     if (key) {
       const local = findWork(app.data, key) ?? (app.cards.has(key) ? app.cards.get(key) : null)
@@ -67,6 +70,19 @@ export function homePage(app: App): HTMLElement {
         else out.push(h('p', {}, [t.notInExport]), ...askOpenAlexBlock(app, ref, key))
       }
     } else {
+      if (ref.kind !== 'url') {
+        // 标题：先在本站已有的作品里找（不出网）；导出还没到就等它到了再找一遍
+        const hits = app.data ? findByTitle(app.data.exp.works, ref.value) : []
+        if (hits.length) {
+          out.push(h('div', { 'data-local-hits': String(hits.length) }, [
+            h('p', { class: 'ok' }, [t.localTitleHits]),
+            h('ul', { class: 'hits' }, hits.map((w) => h('li', {}, [h('a', { href: routeWork(w.work_id) }, [w.card?.title ?? w.work_id]), h('small', { class: 'muted' }, [[w.card?.year ? String(w.card.year) : null, w.work_id].filter(Boolean).join(' · ')])]))),
+          ]))
+        } else if (exportGap(app) === 'loading') {
+          waitingLookup = { raw, typed: raw }
+          out.push(h('p', { class: 'muted', 'data-lookup': 'loading' }, [t.localTitleLoading]))
+        }
+      }
       out.push(h('p', {}, [ref.kind === 'url' ? t.urlHint : t.titleHint]), candidatesBlock(app, ref))
     }
     result.replaceChildren(...out)
@@ -126,7 +142,8 @@ function candidatesBlock(app: App, ref: EvidenceWorkRef): HTMLElement {
     if (hits.length === 0) { list.replaceChildren(h('p', {}, [t.candidatesNone])); return }
     list.replaceChildren(h('h3', {}, [t.candidatesTitle]), h('ul', { class: 'hits' }, hits.map((hit) => candidateRow(app, hit))))
   }, { class: 'primary', 'data-focus': 'search' })
-  return h('div', {}, [h('p', { class: 'row' }, [search]), h('small', { class: 'hint privacy' }, [t.openAlexPrivacy]), list])
+  // 这里发出去的是用户贴的文字或链接，不是编号：说明照实写
+  return h('div', {}, [h('p', { class: 'row' }, [search]), h('small', { class: 'hint privacy' }, [t.openAlexSearchPrivacy]), list])
 }
 
 function candidateRow(app: App, hit: OpenAlexWorkHit): HTMLElement {

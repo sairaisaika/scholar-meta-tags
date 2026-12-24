@@ -41,6 +41,10 @@ export interface Draft {
   effect: { metric: EvidenceEffectMetric | ''; value: string; ci_low: string; ci_high: string; n: string; p_value: string; higher_is_better: 'true' | 'false' | ''; hibReason: string }
   context: { comparison: string; population: string; timepoint: string; unit: string; analysis: string; kind: RowKind | '' }
   reExtract: Record<string, ReExtractDraft>
+  /** 这一页上「显示原值」点开过的结果行（行号 → true）：看过就是看过，之后对这一行的复录一律记 peeked，取消复录、藏回去都不清 */
+  rowsSeen: Record<string, boolean>
+  /** 此刻正显示着原值的结果行（只管显示；记不记 peeked 看 `rowsSeen`） */
+  rowsShown: Record<string, boolean>
 }
 
 export function emptyDraft(): Draft {
@@ -49,8 +53,50 @@ export function emptyDraft(): Draft {
     outcome: '', direction: '', locator: '', quote: '', numbers: false,
     effect: { metric: '', value: '', ci_low: '', ci_high: '', n: '', p_value: '', higher_is_better: '', hibReason: '' },
     context: { comparison: '', population: '', timepoint: '', unit: 'participant', analysis: 'as_reported', kind: '' },
-    reExtract: {},
+    reExtract: {}, rowsSeen: {}, rowsShown: {},
   }
+}
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
+/** 按模板取回同名、同类型的字段；别的一概不要（存的东西可能是旧版本写的，或被人改过） */
+function conform<T extends Record<string, unknown>>(template: T, raw: unknown): T {
+  const out: Record<string, unknown> = { ...template }
+  if (!isObj(raw)) return out as T
+  for (const [k, v] of Object.entries(template)) if (typeof raw[k] === typeof v && v !== null && !isObj(v) && !Array.isArray(v)) out[k] = raw[k]
+  return out as T
+}
+const flags = (raw: unknown): Record<string, boolean> => Object.fromEntries(Object.entries(isObj(raw) ? raw : {}).filter(([, v]) => v === true)) as Record<string, boolean>
+
+/** 存下来的盲复录草稿读回来（形状不对的字段回缺省） */
+export function reviveReExtract(raw: unknown): ReExtractDraft {
+  const re = conform(emptyReExtract() as unknown as Record<string, unknown>, raw) as unknown as ReExtractDraft
+  const result = isObj(raw) ? raw.result : null
+  re.result = isObj(result) && typeof result.match === 'boolean' && Array.isArray(result.diffs) && result.diffs.every((x) => typeof x === 'string')
+    ? { match: result.match, diffs: result.diffs as string[] } : null
+  return re
+}
+
+/**
+ * 存在浏览器这个标签页里的草稿读回来（刷新页面不丢草稿）。只认形状对的字段，其余回空草稿的缺省；
+ * 「看过原值」的标记跟着一起回来——刷新不能把看过变成没看过。
+ */
+export function reviveDraft(raw: unknown): Draft {
+  const empty = emptyDraft()
+  if (!isObj(raw)) return empty
+  const d = conform(empty as unknown as Record<string, unknown>, raw) as unknown as Draft
+  d.newTags = Array.isArray(raw.newTags) ? raw.newTags.filter((x): x is string => typeof x === 'string') : []
+  d.design = typeof raw.design === 'string' ? raw.design : null
+  d.effect = conform(empty.effect, raw.effect)
+  d.context = conform(empty.context, raw.context)
+  d.facets = Object.fromEntries(Object.entries(isObj(raw.facets) ? raw.facets : {}).filter(([, v]) => typeof v === 'string')) as Record<string, string>
+  d.votes = {}
+  for (const [subject, v] of Object.entries(isObj(raw.votes) ? raw.votes : {})) {
+    if (isObj(v) && (v.op === 'endorse' || v.op === 'dispute' || v.op === 'unsure')) d.votes[subject] = { op: v.op, reason: typeof v.reason === 'string' ? v.reason : '' }
+  }
+  d.reExtract = Object.fromEntries(Object.entries(isObj(raw.reExtract) ? raw.reExtract : {}).filter(([, v]) => isObj(v)).map(([id, v]) => [id, reviveReExtract(v)]))
+  d.rowsSeen = flags(raw.rowsSeen)
+  d.rowsShown = flags(raw.rowsShown)
+  return d
 }
 
 export function emptyReExtract(): ReExtractDraft {
@@ -152,6 +198,7 @@ export function formIssues(d: Draft, t: Record<string, string>): FormIssue[] {
   const out: FormIssue[] = []
   const effect = d.numbers ? effectOf(d.effect) : null
   const rowStarted = d.outcome.trim() || effect || d.direction
+  // 研究设计缺位置与结果行缺位置是两回事：各说各的，不共用一句
   if (d.design && !d.designLocator.trim()) out.push({ field: 'designLocator', text: t.locatorRequired! })
   if (rowStarted) {
     if (!d.outcome.trim()) out.push({ field: 'outcome', text: t.outcomeRequired! })
@@ -160,7 +207,7 @@ export function formIssues(d: Draft, t: Record<string, string>): FormIssue[] {
       if (d.effect.higher_is_better === '') out.push({ field: 'hib', text: t.hibRequired! })
       if (!d.context.comparison.trim() || !d.context.timepoint.trim()) out.push({ field: 'context', text: t.contextRequired! })
     }
-    if (!d.locator.trim()) out.push({ field: 'locator', text: t.locatorRequired! })
+    if (!d.locator.trim()) out.push({ field: 'locator', text: t.rowLocatorRequired! })
   }
   for (const [subject, v] of Object.entries(d.votes)) {
     if (v.op === 'dispute' && v.reason.trim().length < 10) out.push({ field: `vote:${subject}`, text: t.disputeReason! })
@@ -207,11 +254,13 @@ export function buildItems(d: Draft, rowId: string, t: Record<string, string>): 
   for (const [id, re] of Object.entries(d.reExtract)) {
     if (!re.result) continue
     const re_extraction = { effect: effectOf(re), direction: re.direction || null }
+    // 在复录面板里点过「显示原值」，或在这一页上别处看过这一行的原值：都是看过
+    const peeked = re.peeked || d.rowsSeen[id] === true
     if (re.result.match) {
-      items.push({ kind: 'review', op: 'endorse', subject: `row:${id}`, payload: { kind: 'review', reason: null, re_extraction, peeked: re.peeked } })
+      items.push({ kind: 'review', op: 'endorse', subject: `row:${id}`, payload: { kind: 'review', reason: null, re_extraction, peeked } })
     } else {
       const fields = re.result.diffs.join(', ')
-      items.push({ kind: 'review', op: 'dispute', subject: `row:${id}`, payload: { kind: 'review', reason: (t.reExtractReason ?? 'differs: {fields}').replace('{fields}', fields), re_extraction, peeked: re.peeked } })
+      items.push({ kind: 'review', op: 'dispute', subject: `row:${id}`, payload: { kind: 'review', reason: (t.reExtractReason ?? 'differs: {fields}').replace('{fields}', fields), re_extraction, peeked } })
     }
   }
   return items

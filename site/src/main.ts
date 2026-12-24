@@ -10,6 +10,7 @@ import { fmt, TEXT, type Locale } from './i18n.js'
 import { aboutPage } from './pages/about.js'
 import { homePage, leaveHome } from './pages/home.js'
 import { tagPage } from './pages/tag.js'
+import { tagKeyOfRoute } from './tag-ref.js'
 import { workPage } from './pages/work.js'
 
 const store = {
@@ -47,7 +48,8 @@ function route(): Route {
   if (m) {
     let key = m[2]!
     try { key = decodeURIComponent(key) } catch { /* 原样 */ }
-    return m[1] === 'w' ? { name: 'work', key } : { name: 'tag', key }
+    // 标签键与入库时同一套归一：地址里写成大写或夹着多余空格，打开的是同一个标签
+    return m[1] === 'w' ? { name: 'work', key } : { name: 'tag', key: tagKeyOfRoute(key) }
   }
   if (hash === '/about') return { name: 'about' }
   return { name: 'home' }

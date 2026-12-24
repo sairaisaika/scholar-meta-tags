@@ -1,7 +1,9 @@
 /**
  * 结构闸（退出码非零即失败，打印清单）：
  *   · 词表：概念 id 唯一、`broader` 无环且深度 ≤ 3、被引概念存在、`deprecated` 必带 `replaced_by`、`facets.design.values` 与引擎 `EVIDENCE_STUDY_DESIGNS` 完全相同；
- *   · JSONL 每行可解析且是对象；断言的 `by.id` 形如 `gh:\d+`、`redacted:<12 hex>` 或模型 id；
+ *   · JSONL 每行可解析且是对象；断言的 `by.id` 形如 `gh:\d+`、`redacted:<12 hex>` 或模型 id；同一个断言编号在账本里只出现一次；
+ *     作品键（断言、标准答案、模型参考标注、名片）是引擎归一后的写法：`doi:<小写 DOI>`、`openalex:W<数字>`、`pmid:<数字>`；
+ *     `data/actors.jsonl` 每行的账号是 `gh:<数字>`、带登录名；
  *   · 不存邮箱（正则 `[\w.+-]+@[\w-]+\.[\w.]+` 扫 data/ vocab/ config/ imports/ 与导出）；文件 < 50 MB；名片 `abstract === null`；
  *   · `--export <dir>`：用引擎 `readCommunityExport` 读回并要求 issues 为空，另核对每个分片的 sha256 与字节数；
  *     模型建议旁路文件（`suggestions.json` 与各片）的哈希、条数，并与账本里的模型标签断言对账。
@@ -9,29 +11,21 @@
  *   · 模型参考标注 `data/model-reference/*.jsonl`：`by` 必须是 `model:<id>`、标签必须在受控词表里（人标的进 `data/gold/`，那里的 `by` 必须是 `gh:<数字>`——两边互不混入）。
  *   · 标准答案 `data/gold/*.jsonl`：作品键、标签数组（每个都能归一）、可选的研究设计（引擎词表内）、`by` 是账号 id；
  *   · `--append-only <git 引用>`：只追加闸——那个提交里的每个断言文件，现在的内容必须以它为字节前缀、文件不能消失。
- *     唯一例外是抹名：同一范围内 `data/REDACTIONS.md` 有新增内容时，允许某行只把 `by.id` 从 `gh:<数字>` 换成 `redacted:<12 hex>`。
+ *     唯一例外是抹名：同一范围内 `data/REDACTIONS.md` 有新增内容时，允许某行只把 `by.id` 从 `gh:<数字>` 换成 `redacted:<12 hex>`；
+ *     换掉的旧行数不能超过新增记录里写的条数（每行「N 条断言」，加起来），记录读不出条数也判失败。
  *     引用解析不了：全 0（新分支）⇒ 如实说没比；否则判失败（基准不在历史里，多半是被强推过）。
- * 用法：`pnpm check [--export export/v1] [--append-only <ref>] [--root <dir>]`
+ * 用法：`pnpm check [--export export/v1] [--append-only <ref>] [--root <dir>]`（`--help` 打印用法；`--append-only` 不带值是用法错误，退出码 2）
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { EVIDENCE_STUDY_DESIGNS, EVIDENCE_TRUST_TIERS, checkConceptHierarchy, normalizeTag, readCommunityExport } from 'scholar-meta'
 import type { EvidenceAnnotation, EvidenceConcept } from 'scholar-meta'
-import { MODEL_ANNOTATOR, REPO_ROOT, listFiles, loadAssertions, loadBlocklist, loadVocab, loadWorks, paths, readJsonl, sha256, workShard } from './lib/store.js'
+import { MODEL_ANNOTATOR, REPO_ROOT, findEmail, isWorkKey, listFiles, loadAssertions, loadBlocklist, loadVocab, loadWorks, maskEmail, paths, readJsonl, sha256, workShard } from './lib/store.js'
 import type { GoldRow, ReferenceRow, Vocab, WorkSnapshot } from './lib/store.js'
 import { buildCandidates, candidatesHash, loadCandidates } from './lib/candidates.js'
-import { argValue, runMain } from './lib/cli.js'
+import { argValue, argValueStrict, runMain, showHelp } from './lib/cli.js'
 
-/** 找第一个像邮箱的片段。只在每个 `@` 两侧的有限窗口里匹配，长文件也是线性时间（整段跑正则在长串单词字符上会平方级回溯） */
-export function findEmail(content: string): string | null {
-  for (let i = content.indexOf('@'); i >= 0; i = content.indexOf('@', i + 1)) {
-    const left = /[\w.+-]+$/.exec(content.slice(Math.max(0, i - 64), i))
-    const right = /^[\w-]+\.[\w.]+/.exec(content.slice(i + 1, i + 1 + 255))
-    if (left && right) return `${left[0]}@${right[0]}`
-  }
-  return null
-}
 export const MAX_FILE_BYTES = 50 * 1024 * 1024
 const BY_ID = /^(gh:\d+|redacted:[0-9a-f]{12})$/
 const MODEL_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/
@@ -86,14 +80,14 @@ export function checkAnnotation(a: EvidenceAnnotation, where: string): Problem[]
   else if (!BY_ID.test(a.by.id)) out.push({ where, what: `by.id must look like gh:<digits> or redacted:<12 hex>: ${a.by.id}` })
   if (!(EVIDENCE_TRUST_TIERS as readonly string[]).includes(a.by.tier)) out.push({ where, what: `unknown tier ${String(a.by.tier)}` })
   if (typeof a.id !== 'string' || !/^a_[0-9a-f]{20}$/.test(a.id)) out.push({ where, what: `bad assertion id ${String(a.id)}` })
-  if (typeof a.work_id !== 'string' || !/^(doi|openalex|pmid):/.test(a.work_id)) out.push({ where, what: `bad work_id ${String(a.work_id)}` })
+  if (!isWorkKey(a.work_id)) out.push({ where, what: `bad work_id ${String(a.work_id)}` })
   return out
 }
 
 /** 标准答案的一行 */
 export function checkGoldRow(g: GoldRow, where: string): Problem[] {
   const out: Problem[] = []
-  if (!g || typeof g.work_id !== 'string' || !/^(doi|openalex|pmid):/.test(g.work_id)) { out.push({ where, what: `bad gold work_id ${String(g?.work_id)}` }); return out }
+  if (!g || !isWorkKey(g.work_id)) { out.push({ where, what: `bad gold work_id ${String(g?.work_id)}` }); return out }
   if (!Array.isArray(g.tags) || g.tags.some((t) => typeof t !== 'string' || normalizeTag(t) === null)) out.push({ where, what: 'gold tags must be an array of valid tags (an empty array means: none of them)' })
   if (g.design !== undefined && g.design !== null && !(EVIDENCE_STUDY_DESIGNS as readonly string[]).includes(g.design)) out.push({ where, what: `gold design not in the engine vocabulary: ${String(g.design)}` })
   if (typeof g.by !== 'string' || !BY_ID.test(g.by)) out.push({ where, what: `gold by must look like gh:<digits>: ${String(g.by)}` })
@@ -107,7 +101,7 @@ export function checkGoldRow(g: GoldRow, where: string): Problem[] {
  */
 export function checkReferenceRow(r: ReferenceRow, where: string, vocabulary?: ReadonlySet<string>): Problem[] {
   const out: Problem[] = []
-  if (!r || typeof r.work_id !== 'string' || !/^(doi|openalex|pmid):/.test(r.work_id)) { out.push({ where, what: `bad model-reference work_id ${String(r?.work_id)}` }); return out }
+  if (!r || !isWorkKey(r.work_id)) { out.push({ where, what: `bad model-reference work_id ${String(r?.work_id)}` }); return out }
   if (!Array.isArray(r.tags) || r.tags.some((t) => typeof t !== 'string' || normalizeTag(t) === null)) out.push({ where, what: 'model-reference tags must be an array of valid tags' })
   else if (vocabulary) for (const t of r.tags) if (!vocabulary.has(normalizeTag(t)!)) out.push({ where, what: `model-reference tag is not in vocab/tags.json: ${t}` })
   if (typeof r.by !== 'string' || !MODEL_ANNOTATOR.test(r.by)) out.push({ where, what: `model-reference by must look like model:<id> (human labels belong in data/gold): ${String(r.by)}` })
@@ -162,6 +156,11 @@ export function checkAppendOnly(root: string, base: string, git: GitRead = realG
   // 声明 ＝ 抹名记录多了至少一行非空内容（只加空白不算）
   const added = baseRed !== null && curRed.length >= baseRed.length && curRed.subarray(0, baseRed.length).equals(baseRed) ? curRed.subarray(baseRed.length).toString('utf8') : baseRed === null ? curRed.toString('utf8') : ''
   const redactionDeclared = added.trim() !== ''
+  // 记录的每一行写着「N 条断言」：新加的各行加起来，是这次声明换掉的行数的上限
+  const addedLines = added.split('\n').filter((l) => l.trim() !== '')
+  const counts = addedLines.map((l) => /[：:]\s*(\d+)\s*条/.exec(l)?.[1] ?? null)
+  const declaredLines = counts.reduce((n, c) => n + (c === null ? 0 : Number(c)), 0)
+  let redactedLines = 0
   const problems: Problem[] = []
   const mapping = new Map<string, string>()   // gh id → redacted id
   const reverse = new Map<string, string>()   // redacted id → gh id
@@ -177,20 +176,21 @@ export function checkAppendOnly(root: string, base: string, git: GitRead = realG
     if (now.length >= before.length && now.subarray(0, before.length).equals(before)) continue
     const b = linesOf(now)
     if (b.length < a.length) { problems.push({ where: path, what: `lines were removed (${a.length} → ${b.length}); the ledger is append-only` }); continue }
+    // 每个文件最多报 5 行，但整份都走完：换成代号的行要数全，才能与记录对账
     let reported = 0
-    for (let i = 0; i < a.length && reported < 5; i++) {
+    const report = (line: number, what: string) => { if (reported++ < 5) problems.push({ where: `${path}:${line}`, what }) }
+    for (let i = 0; i < a.length; i++) {
       if (a[i] === b[i]) continue
       const r = redactionDeclared ? redactionOf(a[i]!, b[i]!) : null
       if (!r) {
-        problems.push({ where: `${path}:${i + 1}`, what: redactionDeclared ? 'line changed beyond a redaction of by.id' : 'existing line was changed (only a redaction recorded in data/REDACTIONS.md may do that)' })
-        reported++
+        report(i + 1, redactionDeclared ? 'line changed beyond a redaction of by.id' : 'existing line was changed (only a redaction recorded in data/REDACTIONS.md may do that)')
         continue
       }
+      redactedLines++
       const to = mapping.get(r.from)
       const from = reverse.get(r.to)
       if ((to !== undefined && to !== r.to) || (from !== undefined && from !== r.from)) {
-        problems.push({ where: `${path}:${i + 1}`, what: 'inconsistent redaction: one account must map to exactly one redacted id, and one redacted id to one account' })
-        reported++
+        report(i + 1, 'inconsistent redaction: one account must map to exactly one redacted id, and one redacted id to one account')
         continue
       }
       mapping.set(r.from, r.to)
@@ -205,6 +205,12 @@ export function checkAppendOnly(root: string, base: string, git: GitRead = realG
       for (const line of linesOf(readFileSync(file))) { const id = byIdOf(line); if (id && mapping.has(id)) left.add(id) }
     }
     for (const id of left) problems.push({ where: id, what: 'partial redaction: some lines of this account still carry the original id' })
+  }
+  // 与记录对账：换成代号的旧行不能比新记录写的条数多（多出来的就是搭着这次声明夹带的、没声明的抹名）。
+  // 少是可以的：这个账号在基准之后才写进来的行也算在记录里，却不在基准里。
+  if (redactedLines > 0) {
+    if (counts.some((c) => c === null)) problems.push({ where: 'data/REDACTIONS.md', what: 'a new entry has no line count (expected "- <date>：<N> 条断言、<M> 行登录名快照"), so the redaction cannot be reconciled' })
+    else if (redactedLines > declaredLines) problems.push({ where: 'data/REDACTIONS.md', what: `${redactedLines} existing lines were redacted, but the new entries in data/REDACTIONS.md record only ${declaredLines} (an undeclared redaction?)` })
   }
   return { compared: true, files: files.length, problems }
 }
@@ -230,6 +236,11 @@ export function checkTagVocabulary(tags: Vocab['tags']): Problem[] {
 }
 
 /** 全仓检查（data / vocab / config） */
+/** JSON 文件解析后再写出来的样子：原文里用转义（`\u0040`）写的字符在这里是它本来的字。不是合法 JSON ⇒ 空串（别的检查会报） */
+function decodedJson(content: string): string {
+  try { return JSON.stringify(JSON.parse(content)) ?? '' } catch { return '' }
+}
+
 export function checkRepo(root: string = REPO_ROOT): Problem[] {
   const out: Problem[] = []
   const p = paths(root)
@@ -240,18 +251,38 @@ export function checkRepo(root: string = REPO_ROOT): Problem[] {
   out.push(...loadCandidates(root, new Set(loadWorks(root).keys())).problems.map((x) => ({ where: `${x.file}${x.where ? ` ${x.where}` : ''}`, what: `candidate: ${x.code}` })))
 
   const tagKeys = new Set(Object.keys(vocab.tags.tags))
+  const seenIds = new Map<string, string>()
   const dataFiles = [...listFiles(join(root, 'data')), ...listFiles(join(root, 'vocab')), ...listFiles(join(root, 'config')), ...listFiles(join(root, 'imports'))]
   for (const f of dataFiles) {
     const size = statSync(f).size
     if (size >= MAX_FILE_BYTES) out.push({ where: rel(f), what: `file is ${(size / 1024 / 1024).toFixed(1)} MB (limit 50 MB)` })
     const content = readFileSync(f, 'utf8')
-    const email = findEmail(content)
-    if (email) out.push({ where: rel(f), what: `looks like an email address: ${email.replace(/^(.).*(@.*)$/, '$1…$2')}` })
+    const email = findEmail(content) ?? (f.endsWith('.json') ? findEmail(decodedJson(content)) : null)
+    if (email) out.push({ where: rel(f), what: `looks like an email address: ${maskEmail(email)}` })
     if (f.startsWith(p.assertions) && f.endsWith('.jsonl') && !ASSERTION_FILE.test(rel(f).split('\\').join('/'))) out.push({ where: rel(f), what: 'unexpected file under data/assertions (expected <yyyy>/<mm>.jsonl or <yyyy>/<mm>-NNN.jsonl)' })
     if (f.endsWith('.jsonl')) {
       const r = readJsonl(f)
       for (const b of r.bad) out.push({ where: `${rel(f)}:${b.line}`, what: `unparsable JSONL line (${b.error})` })
-      if (f.startsWith(p.assertions)) for (const row of r.rows) out.push(...checkAnnotation(row.value as EvidenceAnnotation, `${rel(f)}:${row.line}`))
+      if (f.startsWith(p.assertions)) {
+        for (const row of r.rows) {
+          const where = `${rel(f)}:${row.line}`
+          out.push(...checkAnnotation(row.value as EvidenceAnnotation, where))
+          // 同一个断言编号只能出现一次：原样再追加一遍的行过得了只追加闸，读的时候却会被当成两条
+          const id = (row.value as { id?: unknown } | null)?.id
+          if (typeof id !== 'string') continue
+          const first = seenIds.get(id)
+          if (first) out.push({ where, what: `duplicate assertion id ${id} (first seen at ${first})` })
+          else seenIds.set(id, where)
+        }
+      }
+      // 登录名快照：账号只能是 gh:<数字 id>（抹名时整行删掉，所以这里不该有代号），登录名是字符串
+      if (f === p.actors) {
+        for (const row of r.rows) {
+          const a = row.value as { id?: unknown; login?: unknown } | null
+          if (typeof a?.id !== 'string' || !/^gh:\d+$/.test(a.id)) out.push({ where: `${rel(f)}:${row.line}`, what: `actor id must look like gh:<digits>: ${String(a?.id)}` })
+          else if (typeof a.login !== 'string' || a.login === '') out.push({ where: `${rel(f)}:${row.line}`, what: 'actor row needs a login' })
+        }
+      }
       if (f.startsWith(join(root, 'data', 'gold'))) for (const row of r.rows) out.push(...checkGoldRow(row.value as GoldRow, `${rel(f)}:${row.line}`))
       if (f.startsWith(join(root, 'data', 'model-reference'))) for (const row of r.rows) out.push(...checkReferenceRow(row.value as ReferenceRow, `${rel(f)}:${row.line}`, tagKeys))
       if (f.startsWith(p.works)) {
@@ -259,6 +290,7 @@ export function checkRepo(root: string = REPO_ROOT): Problem[] {
           const w = row.value as WorkSnapshot
           if (w.card && w.card.abstract !== null) out.push({ where: `${rel(f)}:${row.line}`, what: 'card.abstract must be null' })
           if (typeof w.work_id !== 'string') out.push({ where: `${rel(f)}:${row.line}`, what: 'work snapshot without work_id' })
+          else if (!isWorkKey(w.work_id)) out.push({ where: `${rel(f)}:${row.line}`, what: `bad work_id ${w.work_id}` })
         }
       }
     }
@@ -411,14 +443,25 @@ export function checkExport(dir: string, root?: string): Problem[] {
   return out
 }
 
+const USAGE = `用法：pnpm check [--append-only <git 引用>] [--export <导出目录>] [--root <目录>]
+  结构闸：词表、账本、名片、标准答案、贡献包目录里有没有不成形的行、邮箱、过大的文件。只读。有问题退出码 1。
+  --append-only <git 引用>  再查只追加：那个提交里的每个断言文件，现在必须原样还在开头（唯一例外是 data/REDACTIONS.md 里记着的抹名）。
+                            不带这个参数就不查只追加——提交前写 pnpm check --append-only origin/main
+  --export <导出目录>       再查一份导出：清单与分片的字节数、校验码、行数对得上，用引擎读回零问题，旁路文件与账本对得上。
+                            清单里的规则参数与统计数有没有被改，这里不查——那要 pnpm replay --against <导出目录>
+  贡献包的内容这里不验（只扫邮箱与大小）——验包用 pnpm bulk --dry-run
+  --help  只打印这段用法，什么都不做`
+
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
+  if (showHelp(argv, USAGE)) return 0
   const root = argValue(argv, '--root') ? resolve(argValue(argv, '--root')!) : REPO_ROOT
   const problems = checkRepo(root)
   const exportDir = argValue(argv, '--export')
   if (exportDir) problems.push(...checkExport(resolve(root, exportDir), root))
-  const base = argValue(argv, '--append-only')
+  const base = argValueStrict(argv, '--append-only')
+  if (base === null) { console.error(`--append-only 后面要写基准（一个 git 引用，比如 origin/main）；没给基准，这次什么都没查。\n${USAGE}`); return 2 }
   let appendNote = ''
-  if (base !== undefined && base !== null) {
+  if (base !== undefined) {
     const r = checkAppendOnly(root, base)
     problems.push(...r.problems)
     appendNote = r.compared ? `；只追加：与 ${base.slice(0, 12)} 比过 ${r.files} 个断言文件` : r.problems.length === 0 ? '；只追加：没有基准可比（这次没比，不是通过）' : ''

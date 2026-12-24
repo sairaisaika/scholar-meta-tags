@@ -16,7 +16,7 @@ import { REPO_ROOT, ledgerOf, loadActors, loadAssertions, loadBlocklist, loadCon
 import type { Ledger } from './lib/store.js'
 import { evaluateQuality } from './lib/quality-core.js'
 import type { QualityReport } from './lib/quality-core.js'
-import { argValue, runMain } from './lib/cli.js'
+import { argValue, runMain, showHelp } from './lib/cli.js'
 
 export interface ExportOptions {
   root?: string
@@ -110,7 +110,14 @@ export function selfCheck(files: ExportFiles): Array<{ code: string; path: strin
   return issues
 }
 
+const USAGE = `用法：pnpm export [--out export/v1] [--maintainers a,b] [--root <目录>]
+  从账本与名片重算公开文件，写到 --out（缺省 export/v1，整个目录换成新的），再用引擎读回自检；有问题退出码 1。
+  --maintainers  维护者的登录名，逗号分隔；不给就读环境变量 SMT_MAINTAINERS，再不然按 config/roles.json 反查
+  读的环境变量：SMT_MAINTAINERS（可选）、GITHUB_REPOSITORY（可选，写进清单的仓库地址）
+  --help  只打印这段用法，什么都不做`
+
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
+  if (showHelp(argv, USAGE)) return 0
   const maint = argValue(argv, '--maintainers')
   const { files, outDir, issues } = runExport({
     ...(argValue(argv, '--root') ? { root: resolve(argValue(argv, '--root')!) } : {}),

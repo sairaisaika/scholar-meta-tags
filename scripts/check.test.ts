@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import type { EvidenceConcept } from 'scholar-meta'
 import { REPO_ROOT, listFiles } from './lib/store.js'
 import { card, fakeOpenAlex, makeTempRepo } from './lib/test-fixtures.js'
-import { checkAnnotation, checkConcepts, checkExport, checkFacets, checkRepo } from './check.js'
+import { checkAnnotation, checkConcepts, checkExport, checkFacets, checkGoldRow, checkReferenceRow, checkRepo } from './check.js'
 import { runExport } from './export.js'
 import { runSample } from './sample.js'
 
@@ -42,7 +42,7 @@ test('词表：id 重复、broader 指向不存在、成环、深度 > 3、depre
 
 // @spec SMT-LEDGER-005
 test('断言：by.id 形状；模型断言要 model_version', () => {
-  const base = { id: 'a_0123456789abcdef0123', at: '', work_id: 'doi:10.1/x', kind: 'tag', op: 'add', subject: 'tag:x', payload: { kind: 'tag', tag: 'x' }, note: null, source: {}, supersedes: null } as const
+  const base = { id: 'a_0123456789abcdef0123', at: '', work_id: 'doi:10.1000/x', kind: 'tag', op: 'add', subject: 'tag:x', payload: { kind: 'tag', tag: 'x' }, note: null, source: {}, supersedes: null } as const
   assert.deepEqual(checkAnnotation({ ...base, by: { kind: 'person', id: 'gh:12', tier: 'contributor' } }, 'f:1'), [])
   assert.deepEqual(checkAnnotation({ ...base, by: { kind: 'person', id: 'redacted:0123456789ab', tier: 'contributor' } }, 'f:1'), [])
   assert.equal(checkAnnotation({ ...base, by: { kind: 'person', id: 'octocat', tier: 'contributor' } }, 'f:1').length, 1)
@@ -105,4 +105,55 @@ test('导出的作品分片被同长度改了一个字节 ⇒ 结构闸只报这
     writeFileSync(file, original)
     assert.deepEqual(checkExport(outDir, root), [])
   }
+})
+
+// @spec SMT-LEDGER-008
+test('作品键：前缀对、值不成形的行被指出（账本、标准答案、模型参考标注、名片）；引擎归一后的写法通过', () => {
+  const person = { kind: 'person', id: 'gh:12', tier: 'contributor' } as const
+  const base = { id: 'a_0123456789abcdef0123', at: '', kind: 'tag', op: 'add', subject: 'tag:x', payload: { kind: 'tag', tag: 'x' }, note: null, source: {}, supersedes: null, by: person } as const
+  const good = ['doi:10.1177/10870547251344731', 'doi:10.1000/a.1', 'openalex:W4411385005', 'pmid:40524599']
+  const bad = ['pmid:abc', 'pmid:40524599x', 'pmid:007', 'doi:not-a-doi', 'doi:10.1177/ABC', 'DOI:10.1177/abc', 'openalex:12345', 'openalex:w123', 'isbn:999', 'onsite:42', '10.1177/abc', '']
+  for (const key of good) {
+    assert.deepEqual(checkAnnotation({ ...base, work_id: key }, 'f:1'), [], key)
+    assert.deepEqual(checkGoldRow({ work_id: key, tags: [], by: 'gh:1', at: '2026-11-01T00:00:00Z' }, 'g:1'), [], key)
+    assert.deepEqual(checkReferenceRow({ work_id: key, tags: [], by: 'model:reader', at: '2026-11-01T00:00:00Z' }, 'r:1'), [], key)
+  }
+  for (const key of bad) {
+    assert.deepEqual(checkAnnotation({ ...base, work_id: key }, 'f:1').map((p) => p.what), [`bad work_id ${key}`], key)
+    assert.equal(checkGoldRow({ work_id: key, tags: [], by: 'gh:1', at: '2026-11-01T00:00:00Z' }, 'g:1').length, 1, key)
+    assert.equal(checkReferenceRow({ work_id: key, tags: [], by: 'model:reader', at: '2026-11-01T00:00:00Z' }, 'r:1').length, 1, key)
+  }
+  // 名片行：以前只看 work_id 是不是字符串，现在与断言同一条规则
+  const root = makeTempRepo()
+  const snap = (work_id: string) => JSON.stringify({ work_id, aliases: [], card: null, snapshot_at: '', snapshot_source: 'openalex' })
+  writeFileSync(join(root, 'data', 'works', '00.jsonl'), `${snap('doi:10.1000/a.1')}\n${snap('isbn:999')}\n${snap('pmid:abc')}\n`)
+  assert.deepEqual(checkRepo(root).map((p) => [p.where, p.what]), [['data/works/00.jsonl:2', 'bad work_id isbn:999'], ['data/works/00.jsonl:3', 'bad work_id pmid:abc']])
+})
+
+// @spec SMT-LEDGER-009
+test('账本里同一个断言编号出现两次、登录名快照里的账号不是 gh:<数字>：结构闸指出', () => {
+  const root = makeTempRepo()
+  mkdirSync(join(root, 'data', 'assertions', '2026'), { recursive: true })
+  const row = (id: string) => JSON.stringify({ id, at: '2026-11-01T00:00:00Z', work_id: 'doi:10.1000/a.1', kind: 'tag', op: 'add', subject: 'tag:x', by: { kind: 'person', id: 'gh:1', tier: 'contributor' }, payload: { kind: 'tag', tag: 'x' }, note: null, source: {}, supersedes: null })
+  const a = row('a_0123456789abcdef0123')
+  const b = row('a_0123456789abcdef0124')
+  writeFileSync(join(root, 'data', 'assertions', '2026', '11.jsonl'), `${a}\n${b}\n`)
+  writeFileSync(join(root, 'data', 'actors.jsonl'), `${JSON.stringify({ id: 'gh:1', login: 'someone', seen_at: '2026-11-01T00:00:00Z' })}\n`)
+  assert.deepEqual(checkRepo(root), [])
+  // 同一行原样再追加一次（同一个文件里、另一个月的文件里都算）
+  writeFileSync(join(root, 'data', 'assertions', '2026', '11.jsonl'), `${a}\n${b}\n${b}\n`)
+  writeFileSync(join(root, 'data', 'assertions', '2026', '12.jsonl'), `${a}\n`)
+  assert.deepEqual(checkRepo(root).map((p) => [p.where, p.what]), [
+    ['data/assertions/2026/11.jsonl:3', 'duplicate assertion id a_0123456789abcdef0124 (first seen at data/assertions/2026/11.jsonl:2)'],
+    ['data/assertions/2026/12.jsonl:1', 'duplicate assertion id a_0123456789abcdef0123 (first seen at data/assertions/2026/11.jsonl:1)'],
+  ])
+  writeFileSync(join(root, 'data', 'assertions', '2026', '11.jsonl'), `${a}\n${b}\n`)
+  writeFileSync(join(root, 'data', 'assertions', '2026', '12.jsonl'), '')
+  // 登录名快照：账号只能是 gh:<数字>，登录名要是字符串
+  writeFileSync(join(root, 'data', 'actors.jsonl'), [{ id: 'gh:1', login: 'someone', seen_at: '' }, { id: 'octocat', login: 'octocat', seen_at: '' }, { id: 'gh:2', seen_at: '' }, { id: 'redacted:0123456789ab', login: 'x', seen_at: '' }].map((x) => JSON.stringify(x)).join('\n') + '\n')
+  assert.deepEqual(checkRepo(root).map((p) => [p.where, p.what]), [
+    ['data/actors.jsonl:2', 'actor id must look like gh:<digits>: octocat'],
+    ['data/actors.jsonl:3', 'actor row needs a login'],
+    ['data/actors.jsonl:4', 'actor id must look like gh:<digits>: redacted:0123456789ab'],
+  ])
 })

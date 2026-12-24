@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 83 个：已实现 83，计划 0。
+场景 116 个：已实现 116，计划 0。
 
 ## 读摘要：让模型判角色、找数字（`spec/abstract.feature`）
 
@@ -14,6 +14,14 @@
 | SMT-ABSTRACT-004 | 数字必须在摘要里原样出现，算出来的不收 | 已实现 | `scripts/abstracts.test.ts` |
 | SMT-ABSTRACT-005 | 候选数字自相矛盾的都报出来 | 已实现 | `scripts/candidates.test.ts` |
 | SMT-ABSTRACT-006 | 候选文件里的坏条目报出来，合法的照收 | 已实现 | `scripts/candidates.test.ts` ×2 |
+
+## 命令行：先能问用法，缺东西就明说（`spec/cli.feature`）
+
+| 编号 | 场景 | 状态 | 测试 |
+|---|---|---|---|
+| SMT-CLI-001 | 命令带上求助参数，只打印用法，什么都不做 | 已实现 | `scripts/cli.test.ts` ×3 |
+| SMT-CLI-002 | 只追加闸没给基准、抹名没给盐，都说清缺什么，不装作检查过 | 已实现 | `scripts/cli.test.ts` |
+| SMT-CLI-003 | 重放时指定的本地导出目录不对，按用法错误退出，不说成「已发布的拉不到」 | 已实现 | `scripts/replay.test.ts` |
 
 ## 导出：宿主读的那一份（`spec/export.feature`）
 
@@ -27,6 +35,11 @@
 | SMT-EXPORT-007 | 编辑审核并判过独立性的五行同格数字，导出的合成表里这一格可以汇总 | 已实现 | `scripts/synthesis.test.ts` |
 | SMT-EXPORT-008 | 少一行、有一行没审核、或有一篇没判独立性，这一格都不可以汇总 | 已实现 | `scripts/synthesis.test.ts` ×2 |
 | SMT-EXPORT-006 | 任何人拿账本重算一遍，都能得到与已发布导出相同的内容 | 已实现 | `scripts/replay.test.ts` |
+| SMT-EXPORT-009 | 没有可以比对的已发布导出时，重放如实说这次没比 | 已实现 | `scripts/replay.test.ts` |
+| SMT-EXPORT-010 | 清单里的规则参数或统计数被改过，拿账本重算时被报出来 | 已实现 | `scripts/replay.test.ts` |
+| SMT-EXPORT-011 | 研究设计两种取值票数相同时，显示哪个值与谁先提无关，并且不算已成立 | 已实现 | `scripts/rules-edge.test.ts` |
+| SMT-EXPORT-012 | 没有任何人支持的标签或结果行，不进维护者的队列，也不计入待定数 | 已实现 | `scripts/rules-edge.test.ts` |
+| SMT-EXPORT-013 | 盲复录的数字明显在容差内算一致，明显超出算不一致；恰好落在线上的不作保证 | 已实现 | `scripts/rules-edge.test.ts` |
 
 ## 仓库洁净：东西找得到、没有没人用的、说法只有一个（`spec/hygiene.feature`）
 
@@ -47,6 +60,12 @@
 |---|---|---|---|
 | SMT-IMPORT-001 | 包本身不成形就整包拒绝；个别条目不合规逐条报、其余照收 | 已实现 | `scripts/baseline.test.ts` |
 | SMT-IMPORT-002 | 同一个模型的两个包回答同一篇，后一个整包拒绝 | 已实现 | `scripts/tag.test.ts` |
+| SMT-IMPORT-004 | 不合规的条目逐条说出是哪一条、为什么；没收下的标签也点名 | 已实现 | `scripts/import.test.ts` |
+| SMT-IMPORT-005 | 整包拒绝时说清是哪里不对 | 已实现 | `scripts/import.test.ts` |
+| SMT-IMPORT-006 | 贡献包目录里扩展名不对的文件不会被悄悄跳过 | 已实现 | `scripts/import.test.ts` |
+| SMT-IMPORT-007 | 包里有邮箱，试运行就拦下 | 已实现 | `scripts/import.test.ts` |
+| SMT-IMPORT-008 | 作品键的值不成形的条目不收 | 已实现 | `scripts/import.test.ts` |
+| SMT-IMPORT-009 | 包里写的契约版本只作说明，入库时不核对 | 已实现 | `scripts/import.test.ts` |
 | SMT-IMPORT-003 | 每篇论文只算这个模型最后写进来的那一组回答 | 已实现 | `scripts/tag.test.ts` |
 
 ## 收标注：从一条 issue 到账本里的断言（`spec/intake.feature`）
@@ -58,6 +77,7 @@
 | SMT-INTAKE-003 | 层级来自仓库权限，名单只能往上升 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-004 | 只有编辑及以上能做绑定、独立性判断与偏倚评估 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-005 | 标签被归一；认不出的作品键、机器人账号、坏形状被拒 | 已实现 | `scripts/intake.test.ts` |
+| SMT-INTAKE-013 | 入库收下的作品键，结构闸一定认 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-006 | 贡献者不能自己给结果行盖「已审」「已核独立」的章 | 已实现 | `scripts/intake.test.ts` ×2 |
 | SMT-INTAKE-007 | 不能认可自己；不认可要写理由；贡献者认可结果行要带自己抄的数字 | 已实现 | `scripts/intake.test.ts` ×2 |
 | SMT-INTAKE-008 | 对模型建议可以直接表态；只来自名片关键词的标签要由人提出 | 已实现 | `scripts/intake.test.ts` |
@@ -76,7 +96,10 @@
 | SMT-LEDGER-004 | 断言目录里名字不合规的文件被指出 | 已实现 | `scripts/baseline.test.ts` |
 | SMT-LEDGER-005 | 模型的断言必须写明模型版本 | 已实现 | `scripts/check.test.ts` |
 | SMT-LEDGER-006 | 仓库里现有的全部数据通过结构闸 | 已实现 | `scripts/check.test.ts` |
+| SMT-LEDGER-008 | 作品键的值不成形，结构闸指出 | 已实现 | `scripts/check.test.ts` |
+| SMT-LEDGER-009 | 账本里同一条断言出现两次、登录名快照里的账号不成形，结构闸指出 | 已实现 | `scripts/check.test.ts` |
 | SMT-LEDGER-007 | 抹名把账号换成不可逆的代号，留下记录，裁决结果不变 | 已实现 | `scripts/baseline.test.ts`、`scripts/redact.test.ts` |
+| SMT-LEDGER-010 | 搭着一次声明夹带另一个没声明的抹名，只追加闸失败 | 已实现 | `scripts/baseline.test.ts` |
 
 ## 同议题邻居与模型建议的旁路文件（`spec/neighbor.feature`）
 
@@ -105,6 +128,7 @@
 | SMT-QUALITY-001 | 没有标准答案时结果是「没有」，不是零分 | 已实现 | `scripts/baseline.test.ts` |
 | SMT-QUALITY-002 | 还没有裁决的作品，不算进「社区已有裁决的作品」 | 已实现 | `scripts/tag.test.ts` |
 | SMT-QUALITY-003 | 模型对社区：只比裁决过的，未决与争议只计数 | 已实现 | `scripts/tag.test.ts` |
+| SMT-QUALITY-006 | 「按标签平均」只平均标准答案里出现过的标签，输出里明说 | 已实现 | `scripts/rules-edge.test.ts` |
 | SMT-QUALITY-004 | 模型参考标注分开存、分开评，输出写明不是人标的 | 已实现 | `scripts/tag.test.ts` |
 | SMT-QUALITY-005 | 两个账号总是互相认可，会被标出来 | 已实现 | `scripts/replay.test.ts` ×2 |
 
@@ -115,11 +139,18 @@
 | SMT-SITE-001 | 研究设计不预选，选了就要写原文位置 | 已实现 | `site/test/e2e.mjs` ×2 |
 | SMT-SITE-002 | 提交前告诉标注者：你这一条先是「待定」 | 已实现 | `site/test/e2e.mjs` |
 | SMT-SITE-003 | 切换语言不丢草稿 | 已实现 | `site/test/e2e.mjs` ×3 |
+| SMT-SITE-021 | 入库时会被整行拒掉的结果行，提交前就拦住，不说成「已忽略」了事 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-022 | 缺原文位置时，提示说清缺的是哪一栏 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-024 | 一次要提交的断言超过每个 issue 的上限时，提交前就拦住 | 已实现 | `site/test/e2e.mjs` |
+| SMT-SITE-028 | 几处文字：界面语言、已有的标签、太长的标签 | 已实现 | `site/test/e2e.mjs` ×4 |
 | SMT-SITE-004 | 模型建议单独展示，并标明不计票 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-005 | 对同一个标签的表态始终只算一票 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-006 | 复录时原值缺省不显示；看没看过原值都如实记下 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-007 | 候选数字缺省不显示；比对时只说一致，或只指出哪几项不同 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-008 | 候选森林图每项研究一行，没有汇总菱形 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-018 | 结果行的原值在这一页任何地方缺省都不显示；在哪里看过都记「看过」 | 已实现 | `site/test/e2e.mjs` ×4 |
+| SMT-SITE-030 | 只用键盘也能复录：逐字输入不丢焦点，按过的按钮焦点还在 | 已实现 | `site/test/e2e.mjs` ×4 |
+| SMT-SITE-031 | 复录比对之后再改数字，要提交的内容跟着变；刷新不丢复录里填的数 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-009 | 旁路文件没取到时，页面说「没取到」，不说「没有」 | 已实现 | `scripts/side-file.test.ts` ×2、`site/test/e2e.mjs` ×2 |
 | SMT-SITE-012 | 一部分作品数据没取到时，页面说明数据不全，并指出是哪一部分 | 已实现 | `site/test/e2e.mjs` ×7 |
 | SMT-SITE-013 | 数据还在加载时查一篇作品，页面说「加载中」，加载完自己给出结论 | 已实现 | `site/test/e2e.mjs` ×2 |
@@ -127,8 +158,15 @@
 | SMT-SITE-015 | 一部分作品数据取回来的不是数据，或篇数与清单对不上时，同样说明数据不全 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-016 | 加载中查过一篇之后改了输入或离开了首页，加载完不替标注者接着查 | 已实现 | `site/test/e2e.mjs` ×2 |
 | SMT-SITE-017 | 不知道一篇作品已有哪些结果行时，不让提交新抄的结果行 | 已实现 | `site/test/e2e.mjs` ×3 |
+| SMT-SITE-019 | 索引里列着、服务器上却没有的旁路分片，同样算没取到 | 已实现 | `scripts/side-file.test.ts`、`site/test/e2e.mjs` |
+| SMT-SITE-026 | 旁路文件没取到时可以就地再取一次；重取与刷新都不丢草稿 | 已实现 | `site/test/e2e.mjs` ×4 |
 | SMT-SITE-010 | 研究框架页写明：圈研究，不把数字合起来 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-011 | 还没有发布导出时，页面是空书架，不报错 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-020 | 出版社链接里跟在 DOI 后面的页面尾巴不算进 DOI | 已实现 | `scripts/site-lookup.test.ts` ×2、`site/test/e2e.mjs` ×3 |
+| SMT-SITE-027 | 贴标题时先在本站已有的作品里找；要发给外部索引的是什么写清楚 | 已实现 | `scripts/site-lookup.test.ts`、`site/test/e2e.mjs` ×2 |
+| SMT-SITE-029 | 按标签找作品只算社区说过的标签；地址里的标签不分大小写 | 已实现 | `scripts/rules-edge.test.ts`、`site/test/e2e.mjs` ×3 |
+| SMT-SITE-023 | 手机宽度下页面不被横向撑开 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-025 | 一条命令在本机把构建好的页面开起来 | 已实现 | `scripts/cli.test.ts`、`site/test/e2e.mjs` ×3 |
 
 ## 规格追溯闸（`spec/spec.feature`）
 

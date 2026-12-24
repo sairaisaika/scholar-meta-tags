@@ -15,7 +15,7 @@ import { REPO_ROOT, loadAssertions, loadBlocklist, loadConfig, loadGold, loadRef
 import { buildExport } from './lib/export-core.js'
 import { evaluateModels, evaluateQuality } from './lib/quality-core.js'
 import type { QualityReport } from './lib/quality-core.js'
-import { argValue, runMain } from './lib/cli.js'
+import { argValue, runMain, showHelp } from './lib/cli.js'
 
 /** 「模型建议对社区投票」一节：一个比例的分母（认可率是认可 + 否决，召回率是认可 + 漏给）少于这个数时不印这个比例。`quality.json` 里照样有算出来的数 */
 export const COMMUNITY_MIN_PAIRS = 20
@@ -32,7 +32,26 @@ export function qualityOf(root: string = REPO_ROOT): QualityReport {
   return evaluateQuality(assertions, loadGold(root).rows, works, loadReference(root).rows, loadBlocklist(root))
 }
 
+/**
+ * 「按标签平均的 F1」只对标准答案里出现过的标签取平均（引擎的定义）。下面逐个列出的标签里还会有只被模型给出、标准答案里没有的——
+ * 它们的 F1 是 0，但不参与这个平均。有这样的标签时加一句说明，免得读的人把整张表一起平均；没有时不加。
+ */
+export function macroNote(q: { per_tag: ReadonlyArray<{ support: number }> }, locale: 'zh' | 'en'): string | null {
+  const inGold = q.per_tag.filter((t) => t.support > 0).length
+  const extra = q.per_tag.length - inGold
+  if (extra === 0 || inGold === 0) return null
+  return locale === 'zh'
+    ? `（按标签平均只算标准答案里出现过的 ${inGold} 个标签；下面另有 ${extra} 个只有模型给出的标签，列出来供核对，不参与这个平均）`
+    : `(averaged over the ${inGold} tags that appear in the reference labels only; the ${extra} tag(s) below that only the model gave are listed for checking and are not part of this average)`
+}
+
+const USAGE = `用法：pnpm evaluate [--lang zh|en] [--root <目录>]
+  把每个模型的标签建议、社区裁决的结果与标准答案（data/gold/）对照，打印出来。只读，不写文件、不出网。
+  --lang  输出用中文（缺省）还是英文
+  --help  只打印这段用法，什么都不做`
+
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
+  if (showHelp(argv, USAGE)) return 0
   const root = argValue(argv, '--root') ?? REPO_ROOT
   const locale = argValue(argv, '--lang') === 'en' ? 'en' : 'zh'
   const report = qualityOf(root)
@@ -42,6 +61,8 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     console.log(`\n${m.id}${m.versions.length ? ` @ ${m.versions.join(', ')}` : ''}`)
     if (v.none_text) { console.log(`  ${v.none_text}`); continue }
     for (const line of [v.summary_text, v.coverage_text, v.macro_text]) if (line) console.log(`  ${line}`)
+    const note = macroNote(m.quality, locale)
+    if (v.macro_text && note) console.log(`  ${note}`)
     for (const t of v.tags.slice(0, 10)) console.log(`    ${t.text}`)
     if (v.tags.length > 10) console.log(`    … +${v.tags.length - 10}`)
   }
@@ -52,7 +73,11 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     const v = presentTagQuality(c.tags, { locale })
     if (v.none_text) console.log(`  ${v.none_text}`)
     else if (c.tags.works.with_predictions === 0) console.log(locale === 'zh' ? '  标准答案里的作品，社区还没有裁决出任何标签。' : '  No community tag decision yet on any reference work.')
-    else for (const line of [v.summary_text, v.coverage_text, v.macro_text]) if (line) console.log(`  ${line}`)
+    else {
+      for (const line of [v.summary_text, v.coverage_text, v.macro_text]) if (line) console.log(`  ${line}`)
+      const note = macroNote(c.tags, locale)
+      if (v.macro_text && note) console.log(`  ${note}`)
+    }
     const d = presentLabelAgreement(c.design, { locale })
     console.log(`  ${locale === 'zh' ? '研究设计' : 'Study design'}：${d.agreement_text ?? (locale === 'zh' ? '没有可比的作品（标准答案没写设计，或社区还没裁决）' : 'nothing to compare yet')}${d.kappa_text ? ` · ${d.kappa_text}` : ''}`)
   }

@@ -76,3 +76,37 @@ test('旁路文件：分片 ＝ sha256(作品键) 的前两位十六进制；地
   assert.equal(sideUrl('export/v1//', 'neighbors/0a.jsonl'), 'export/v1/neighbors/0a.jsonl')
   assert.equal(sideUrl('export/v1', 'candidates.json'), 'export/v1/candidates.json')
 })
+
+// @spec SMT-SITE-019
+test('旁路分片：服务器说没有（404）时对一下索引——索引列着这一片 ⇒ failed；没列，或没有索引 ⇒ 空；索引没取成 ⇒ failed', async () => {
+  const INDEX = JSON.stringify({ shards: [{ path: 'suggestions/0c.jsonl', works: 3 }, { path: '/suggestions/1d.jsonl', works: 1 }] })
+  const by = (table: Record<string, FetchOutcome>) => {
+    const urls: string[] = []
+    return { urls, env: { localFile: false, fetchText: async (url: string): Promise<FetchOutcome> => { urls.push(url); return table[url] ?? { kind: 'absent' } } } }
+  }
+  const ask = (key: string, shard: string, f: ReturnType<typeof by>, indexUrl: string) =>
+    cachedSideFile(key, () => `v1/suggestions/${shard}.jsonl`, parse, EMPTY, f.env, () => ({ url: indexUrl, path: `suggestions/${shard}.jsonl` }))
+  // 索引列着、服务器没有：部署不完整，不是「没有」
+  const listed = by({ 'a/suggestions.json': { kind: 'ok', text: INDEX } })
+  assert.deepEqual(await ask('i:listed', '0c', listed, 'a/suggestions.json'), { status: 'failed' })
+  // 索引里的路径多写了开头的斜杠也认
+  assert.deepEqual(await ask('i:listed-slash', '1d', listed, 'a/suggestions.json'), { status: 'failed' })
+  // 索引没列这一片：这一片里本来就没有作品
+  assert.equal(await ask('i:unlisted', 'ff', listed, 'a/suggestions.json'), EMPTY)
+  // 索引取成之后只取一次
+  assert.equal(listed.urls.filter((u) => u === 'a/suggestions.json').length, 1)
+  // 根本没有索引（老的导出、测试夹具）：照旧算没有
+  assert.equal(await ask('i:noindex', '0c', by({}), 'b/suggestions.json'), EMPTY)
+  // 索引没取成：说不准，不能说成没有；下一次再问会再取索引
+  const flaky = by({ 'c/suggestions.json': { kind: 'failed', why: 'error' } })
+  assert.deepEqual(await ask('i:flaky', '0c', flaky, 'c/suggestions.json'), { status: 'failed' })
+  await Promise.resolve()
+  assert.deepEqual(await ask('i:flaky', '0c', flaky, 'c/suggestions.json'), { status: 'failed' })
+  assert.equal(flaky.urls.filter((u) => u === 'c/suggestions.json').length, 2)
+  // 索引取回来不是索引（认证门户的网页之类）：同样说不准
+  assert.deepEqual(await ask('i:garbled', '0c', by({ 'd/suggestions.json': { kind: 'ok', text: '<html>' } }), 'd/suggestions.json'), { status: 'failed' })
+  // 分片取到了就不看索引
+  const present = by({ 'v1/suggestions/0c.jsonl': { kind: 'ok', text: 'a\n' } })
+  assert.deepEqual(await ask('i:present', '0c', present, 'e/suggestions.json'), { status: 'ok', rows: ['a'] })
+  assert.deepEqual(present.urls, ['v1/suggestions/0c.jsonl'])
+})

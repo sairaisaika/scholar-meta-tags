@@ -24,7 +24,7 @@ import {
 import type { CandidateFile } from './lib/candidates.js'
 import { runExport } from './export.js'
 import { REPO_ROOT, listFiles, loadVocab, loadWorks, sha256 } from './lib/store.js'
-import { argValue, runMain } from './lib/cli.js'
+import { argValue, runMain, showHelp } from './lib/cli.js'
 
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as unknown
 const write = (path: string, value: unknown) => writeFileSync(path, `${JSON.stringify(value, null, 1)}\n`, 'utf8')
@@ -244,7 +244,15 @@ export function build(root: string, dirArg: string) {
   return receipt
 }
 
+const USAGE = `用法：pnpm abstracts prepare <design|roles|effects> [--model <模型名>] [--batch 70] [--limit N] [--works ids.json] [--all] [--out <目录>] [--root <目录>]
+      pnpm abstracts audit <运行目录>     抽查：读的模型对参照，结果写进 audit.json
+      pnpm abstracts build <运行目录>     出包（design / roles → imports/，effects → data/model-candidates/），并删掉所有带摘要的文件
+      pnpm abstracts discard <运行目录>   放弃这次运行：删掉带摘要的文件，不出包
+  prepare 会出网（向外部索引临时取摘要），运行目录在 local/ 下，不进仓。
+  --help  只打印这段用法，什么都不做`
+
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
+  if (showHelp(argv, USAGE)) return 0
   const root = argValue(argv, '--root') ? resolve(argValue(argv, '--root')!) : REPO_ROOT
   const [cmd, arg] = argv
   try {
@@ -262,7 +270,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     if (cmd === 'discard' && arg) { console.log(JSON.stringify(discard(root, resolve(arg)), null, 1)); return 0 }
     if (cmd === 'build' && arg) { console.log(JSON.stringify(build(root, resolve(arg)), null, 1)); return 0 }
   } catch (e) { console.error(`❌ ${e instanceof Error ? e.message : String(e)}`); return 1 }
-  console.error('用法：pnpm abstracts prepare <design|roles|effects> [--limit N] | audit <目录> | build <目录> | discard <目录>')
+  console.error(USAGE)
   return 2
 }
 

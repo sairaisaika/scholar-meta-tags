@@ -13,7 +13,7 @@ import { createOpenAlex } from './lib/openalex.js'
 import type { OpenAlex } from './lib/openalex.js'
 import { REPO_ROOT, annotationId, appendAssertions, appendWork, loadAssertions, loadWorks, paths, readJson, writeJson } from './lib/store.js'
 import type { WorkSnapshot } from './lib/store.js'
-import { argValue, runMain } from './lib/cli.js'
+import { argValue, runMain, showHelp } from './lib/cli.js'
 
 export interface Seeds { filters?: string; topics: Array<{ id: string; name: string; take: number; recent: number }> }
 export const MAX_KEYWORDS = 5
@@ -109,7 +109,14 @@ export async function runSample(deps: SampleDeps): Promise<{ offline: boolean; w
 }
 
 /** 入口。退出码：0 ＝ 全部主题都问成了（写了，或书架没变）；1 ＝ 有主题没问成，这次一个文件都没写。`fetchImpl` 供测试注入 */
+const USAGE = `用法：pnpm sample [--root <目录>]
+  冷启动书架：按 config/seeds.json 的主题向外部索引取名片（不取摘要），写名片、模型层建议与 data/sample.json。要出网。
+  任何一个主题没问成 ⇒ 一个文件都不写，退出码 1。
+  读的环境变量：OPENALEX_API_KEY（可选）
+  --help  只打印这段用法，什么都不做`
+
 export async function main(argv: string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env, fetchImpl?: typeof fetch): Promise<number> {
+  if (showHelp(argv, USAGE)) return 0
   const root = argValue(argv, '--root') ?? REPO_ROOT
   const r = await runSample({ root, openalex: createOpenAlex({ apiKey: env.OPENALEX_API_KEY, log: (m, d) => console.error(m, d), ...(fetchImpl ? { fetch: fetchImpl } : {}) }) })
   return r.offline ? 1 : 0

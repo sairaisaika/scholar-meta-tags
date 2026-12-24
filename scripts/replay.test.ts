@@ -8,10 +8,11 @@ import { test } from 'node:test'
 import type { EvidenceAnnotation } from 'scholar-meta'
 import { FORM_ID, validateSubmission } from './lib/intake-core.js'
 import type { Actor } from './lib/intake-core.js'
-import { appendJsonl, loadConfig, loadVocab, monthFile } from './lib/store.js'
+import { appendJsonl, loadAssertions, loadConfig, loadVocab, monthFile } from './lib/store.js'
 import { W, fakeGitHub, makeTempRepo } from './lib/test-fixtures.js'
 import { runExport } from './export.js'
-import { REMOTE_ATTEMPTS, comparableManifest, mutualEndorsements, runReplay } from './replay.js'
+import { REMOTE_ATTEMPTS, comparableManifest, main as replayMain, mutualEndorsements, runReplay } from './replay.js'
+import { checkExport } from './check.js'
 
 // @spec SMT-EXPORT-006
 test('重放：与已发布导出一致 ⇒ 无差异；分片改了 ⇒ 报；manifest 只比内容', async () => {
@@ -52,6 +53,98 @@ test('重放：与已发布导出一致 ⇒ 无差异；分片改了 ⇒ 报；m
   const flaky = async (input: RequestInfo | URL) => { const u = String(input); const rel = u.slice('https://example.invalid/export/v1/'.length); if (rel === shard && n++ === 0) return new Response('', { status: 404 }); return new Response(readFileSync(join(published.outDir, rel), 'utf8'), { status: 200 }) }
   const healed = await runReplay({ root, pagesUrl: 'https://example.invalid/export/v1', fetch: flaky, sleep: async () => {}, log: () => {} })
   assert.deepEqual(healed.diffs.map((d) => d.path), [shard]) // 之前被改坏的那个分片仍然不一致；别的都一致
+})
+
+/** 一份有一条标注的账本，并导出到 <root>/published */
+function publishedRepo(): { root: string; outDir: string } {
+  const root = makeTempRepo()
+  const config = loadConfig(root)
+  const vocab = loadVocab(root)
+  const actor: Actor = { id: 'gh:1', login: 'u1', tier: 'contributor', type: 'User', created_at: '2020-01-01T00:00:00Z' }
+  const r = validateSubmission({ form: FORM_ID, work_id: W, items: [{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }] }, actor, { config, facets: vocab.facets, existing: [], now: new Date('2026-10-31T00:00:00Z'), source: { issue: 1, form: FORM_ID } })
+  appendJsonl(join(root, 'data', 'assertions', monthFile('2026-10-31T00:00:00Z').rel), r.accepted)
+  const published = runExport({ root, out: 'published', now: new Date('2026-10-01T00:00:00Z'), sourceCommit: 'old', repository: '', maintainers: [] })
+  return { root, outDir: published.outDir }
+}
+async function captured(run: () => Promise<number>): Promise<{ code: number; out: string; err: string }> {
+  const keep = { log: console.log, error: console.error }
+  const out: string[] = []
+  const err: string[] = []
+  console.log = (...a: unknown[]) => { out.push(a.join(' ')) }
+  console.error = (...a: unknown[]) => { err.push(a.join(' ')) }
+  try { return { code: await run(), out: out.join('\n'), err: err.join('\n') } } finally { console.log = keep.log; console.error = keep.error }
+}
+
+// @spec SMT-EXPORT-009
+test('重放：没有可比对的导出 ⇒ 明说这次没比，不说「一致」；指定了一份并且相同才说一致', async () => {
+  const { root } = publishedRepo()
+  // 库函数：没给比对对象 ⇒ compared 为 false（不是「零差异」）
+  const none = await runReplay({ root, log: () => {} })
+  assert.deepEqual([none.compared, none.unreachable, none.diffs], [false, false, []])
+  // 命令：环境里没有仓库地址、也没给 --against / --pages
+  const bare = await captured(() => replayMain(['--root', root], {}))
+  assert.equal(bare.code, 0)
+  assert.doesNotMatch(bare.out, /一致/)
+  assert.match(bare.out, /没有可以比对的导出：这次只重放、没有比对/)
+  assert.match(bare.out, /"compared": false/)
+  // 导出之后账本又多了一条、没有重新导出：不指定比对对象时同样只能说没比
+  const config = loadConfig(root)
+  const more = validateSubmission({ form: FORM_ID, work_id: W, items: [{ kind: 'review', op: 'endorse', subject: 'tag:adhd', payload: { kind: 'review', reason: null } }] }, { id: 'gh:2', login: 'u2', tier: 'contributor', type: 'User', created_at: '2020-01-01T00:00:00Z' }, { config, facets: loadVocab(root).facets, existing: loadAssertions(root).assertions, now: new Date('2026-11-02T00:00:00Z'), source: { issue: 2, form: FORM_ID } })
+  assert.equal(more.accepted.length, 1)
+  const stale = await captured(() => replayMain(['--root', root], {}))
+  assert.doesNotMatch(stale.out, /一致/)
+  // 指定了比对对象并且内容相同 ⇒ 才说一致
+  const same = await captured(() => replayMain(['--root', root, '--against', 'published'], {}))
+  assert.equal(same.code, 0)
+  assert.match(same.out, /✅ 重放一致/)
+  assert.match(same.out, /"compared": true/)
+  // 账本多了那一条之后，与旧导出比 ⇒ 不一致，退出码 1
+  appendJsonl(join(root, 'data', 'assertions', monthFile('2026-11-02T00:00:00Z').rel), more.accepted)
+  const differs = await captured(() => replayMain(['--root', root, '--against', 'published'], {}))
+  assert.equal(differs.code, 1)
+  assert.match(differs.err, /与拿来比对的导出不一致/)
+  // 已发布的那份拉不到：同样是「没比」
+  const down = await runReplay({ root, pagesUrl: 'https://example.invalid/export/v1', fetch: async () => new Response('', { status: 404 }), log: () => {} })
+  assert.deepEqual([down.compared, down.unreachable], [false, true])
+})
+
+// @spec SMT-CLI-003
+test('重放：--against 没写目录、或目录里没有 manifest.json ⇒ 用法错误（退出码 2），不重放、不说成「已发布导出拉不到」', async () => {
+  const { root } = publishedRepo()
+  for (const argv of [['--root', root, '--against'], ['--against', '--root', root]]) {
+    const r = await captured(() => replayMain(argv, {}))
+    assert.equal(r.code, 2, argv.join(' '))
+    assert.match(r.err, /--against 后面要写导出目录/)
+    assert.equal(r.out, '')
+  }
+  for (const dir of ['export/nope', 'data']) {
+    const r = await captured(() => replayMain(['--root', root, '--against', dir], { GH_REPO: 'nobody/nothing' }))
+    assert.equal(r.code, 2, dir)
+    assert.match(r.err, /--against 指的目录里没有 manifest\.json：/)
+    assert.ok(r.err.includes(join(root, dir)))
+    assert.doesNotMatch(`${r.out}${r.err}`, /已发布|一致|"replayed_at"/)
+  }
+  // 线上那份拉不到仍是「这次没比」，不是用法错误（命令对这种情形退出码 0，见上面「没有可比对的导出」那条）
+  const down = await runReplay({ root, pagesUrl: 'https://example.invalid/export/v1', fetch: async () => new Response('', { status: 404 }), sleep: async () => {}, log: () => {} })
+  assert.deepEqual([down.compared, down.unreachable, down.diffs], [false, true, []])
+})
+
+// @spec SMT-EXPORT-010
+test('清单里的规则参数或统计数被改：重放比对报出 manifest.json；结构闸只核清单与分片，照样通过', async () => {
+  const { root, outDir } = publishedRepo()
+  const file = join(outDir, 'manifest.json')
+  const original = readFileSync(file, 'utf8')
+  const manifest = JSON.parse(original) as { counts: Record<string, number>; policy: { quorum: Record<string, number> } }
+  assert.equal(typeof manifest.policy.quorum.confidence, 'number')
+  for (const tamper of [() => { manifest.counts.accepted = 999 }, () => { manifest.policy.quorum.confidence = 0.99 }]) {
+    tamper()
+    writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
+    assert.deepEqual(checkExport(outDir, root), []) // 结构闸不管清单里的这两样
+    const r = await runReplay({ root, against: 'published', log: () => {} })
+    assert.deepEqual(r.diffs.map((d) => d.path), ['manifest.json'])
+  }
+  writeFileSync(file, original)
+  assert.deepEqual((await runReplay({ root, against: 'published', log: () => {} })).diffs, [])
 })
 
 // @spec SMT-QUALITY-005
