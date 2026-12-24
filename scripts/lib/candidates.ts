@@ -52,7 +52,8 @@ export interface CandidatesExport {
 }
 export interface CandidateProblem { file: string; where: string; code: string }
 
-const MODEL_ID = /^[a-z][a-z0-9-]{1,40}$/
+/** 候选数字文件的模型 id：比仓库层的 `MODEL_ID` 窄（以字母开头、不许点与下划线、2–41 个字符），是另一条规则 */
+const CANDIDATE_MODEL_ID = /^[a-z][a-z0-9-]{1,40}$/
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$/
 const SHA = /^[0-9a-f]{64}$/
 const TEXT_MAX = 80
@@ -90,7 +91,7 @@ export function loadCandidates(root: string, knownWorks: ReadonlySet<string>): {
     try { raw = JSON.parse(readFileSync(path, 'utf8')) } catch { problems.push({ file, where: '', code: 'not_json' }); continue }
     const f = raw as Partial<CandidateFile>
     if (f.format !== CANDIDATES_FORMAT) { problems.push({ file, where: '', code: 'format' }); continue }
-    if (!f.model || !MODEL_ID.test(String(f.model.id)) || !VERSION.test(String(f.model.version))) { problems.push({ file, where: '', code: 'model' }); continue }
+    if (!f.model || !CANDIDATE_MODEL_ID.test(String(f.model.id)) || !VERSION.test(String(f.model.version))) { problems.push({ file, where: '', code: 'model' }); continue }
     if (!Array.isArray(f.items)) { problems.push({ file, where: '', code: 'items' }); continue }
     const seen = new Set<string>()
     const items: CandidateFile['items'] = []

@@ -18,7 +18,7 @@ import { checkAppendOnly, checkExport, checkGoldRow, checkNeighbors, checkRepo, 
 import { redact } from './redact.js'
 import { main as evaluateMain, qualityOf } from './evaluate.js'
 import { evaluateModels } from './lib/quality-core.js'
-import { runExport } from './export.js'
+import { runExport } from './lib/export-run.js'
 import { main as importMain, runImport } from './import.js'
 import { ROLES_MODEL, answerOfNote, currentModelTags } from './lib/export-core.js'
 import type { NeighborIndex } from './lib/export-core.js'

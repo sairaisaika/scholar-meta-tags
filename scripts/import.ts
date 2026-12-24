@@ -24,14 +24,12 @@ import { normalizeTag, parseWorkRef, validateTagContribution } from 'scholar-met
 import type { EvidenceAnnotation } from 'scholar-meta'
 import { createOpenAlex } from './lib/openalex.js'
 import type { OpenAlex } from './lib/openalex.js'
-import { REPO_ROOT, annotationId, appendAssertions, appendWork, canonical, findEmail, findWork, isWorkKey, listFiles, loadAssertions, loadConfig, loadWorks, maskEmail, sha256 } from './lib/store.js'
+import { MODEL_ID, REPO_ROOT, annotationId, appendAssertions, appendWork, canonical, cardSnapshot, findEmail, findWork, isWorkKey, listFiles, loadAssertions, loadConfig, loadWorks, maskEmail, sha256 } from './lib/store.js'
 import type { WorkSnapshot } from './lib/store.js'
 import { IMPORT_FORM, answerOfNote, workCanon } from './lib/export-core.js'
-import { TAGGER_ID, isOwnPackage } from './tag.js'
+import { TAGGER_ID, isOwnPackage } from './lib/tagger.js'
 import { argValue, runMain, showHelp } from './lib/cli.js'
 
-/** 模型 id 的形状（与结构闸对模型断言的要求一致） */
-export const MODEL_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/
 /** 贡献包的文件名（会写进断言的 note，所以不许有 `@`、空格之类） */
 export const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.json$/
 
@@ -281,8 +279,7 @@ export async function runImport(deps: ImportDeps = {}): Promise<{ packages: Pack
         const r = await deps.openalex.fetchCard(ref)
         if (r.kind === 'error') { log(`⚠️ 名片没问成（${workId}），先不存；下次再补`); continue }
         const c = r.kind === 'found' ? r.card : null
-        const aliases = c ? [c.id, c.doi ? `doi:${c.doi}` : null, c.pmid ? `pmid:${c.pmid}` : null].filter((k): k is string => !!k && k !== workId) : []
-        const snapshot: WorkSnapshot = { work_id: workId, aliases: [...new Set(aliases)].sort(), card: c, snapshot_at: now.toISOString(), snapshot_source: 'openalex' }
+        const snapshot: WorkSnapshot = cardSnapshot(workId, c, now.toISOString())
         const f = appendWork(snapshot, root)
         works.set(workId, snapshot)
         if (!files.includes(f)) files.push(f)

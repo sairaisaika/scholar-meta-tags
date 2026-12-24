@@ -10,6 +10,19 @@
  *   · `vocab/`、`config/`：词表与规则参数。
  * 断言 id ＝ `a_` + sha256(canonical({work_id, kind, op, subject, payload, by.id, source.issue, source.comment}))[:20]，
  * canonical ＝ 键排序的 JSON——同一事件重跑同 id，入库天然幂等。
+ *
+ * 目录（按文件里的先后）：
+ *   ① 路径、哈希、断言 id：`REPO_ROOT`、`paths`、`sha256`、`canonical`、`annotationId`；
+ *   ② 断言文件的分片与追加：`workShard`、`monthFile`、`monthParts`、`appendAssertions`；
+ *   ③ JSON / JSONL 的读写与找文件：`readJsonl`、`appendJsonl`、`writeJsonl`、`readJson`、`writeJson`、`listFiles`；
+ *   ④ 作品键的形状与邮箱：`isWorkKey`、`findEmail`、`maskEmail`；
+ *   ⑤ 账本：`loadAssertions`、`loadRecentAssertions`、`ledgerOf`；
+ *   ⑥ 标准答案与模型参考标注：`loadGold`、`MODEL_ID`（模型 id 的形状，唯一定义）、`MODEL_ANNOTATOR`、`loadReference`；
+ *   ⑦ 名片快照：`WorkSnapshot`、`cardSnapshot` 与 `snapshotOf`（快照的两种拼法，都只在这里）、`workKeyOfCard`、`Seeds`、
+ *      `loadWorks`、`findWork`、`appendWork`；
+ *   ⑧ 账号：`loadActors`、`rememberActor`；
+ *   ⑨ 配置与词表：`loadConfig`、`policyOf`、`loadRoles`、`loadBlocklist`、`loadVocab`。
+ * 这个文件不管规则怎么判（那在引擎与各个 `*-core.ts`），也不管命令的流程。
  */
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, appendFileSync, writeFileSync } from 'node:fs'
@@ -270,8 +283,15 @@ export function loadGold(root: string = REPO_ROOT): { rows: GoldRow[]; bad: Arra
   return { rows: [...latest.values()].sort((a, b) => (a.work_id < b.work_id ? -1 : a.work_id > b.work_id ? 1 : 0)), bad }
 }
 
-/** 模型参考标注的标注者：`model:<id>` */
-export const MODEL_ANNOTATOR = /^model:[a-z0-9][a-z0-9._-]{0,63}$/
+/**
+ * 模型 id 的形状（唯一的定义）：小写字母、数字、`.`、`_`、`-`，以字母或数字开头，最长 64 个字符。
+ * 结构闸对模型断言、贡献包入库对 `tagger.id` 用的都是这一条。候选数字文件的模型 id 是另一条更窄的规则
+ * （`candidates.ts` 的 `CANDIDATE_MODEL_ID`：以字母开头、不许点与下划线、2–41 个字符），产出不同，所以各留各的名字。
+ */
+export const MODEL_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/
+
+/** 模型参考标注的标注者：`model:<id>`（`<id>` 的形状就是上面那条） */
+export const MODEL_ANNOTATOR = new RegExp(`^model:${MODEL_ID.source.slice(1)}`)
 
 /** 模型参考标注的一行：不是人标的。`by` 形如 `model:<id>`，与标准答案（`gh:<数字>`）分开存、分开评 */
 export interface ReferenceRow { work_id: string; tags: string[]; by: string; at: string; note?: string | null }
@@ -305,6 +325,33 @@ export interface WorkSnapshot {
   snapshot_at: string
   snapshot_source: 'openalex'
 }
+
+/**
+ * 名片快照的拼法（入库与贡献包入库用）：作品键由调用方给，别名是名片的其他键（去掉与作品键相同的、去重、排序），
+ * 名片原样放进去（摘要在取名片的那一层已经置空）；没取到名片（`card` 为 null）时别名为空。
+ */
+export function cardSnapshot(workId: string, card: EvidenceWorkCard | null, at: string): WorkSnapshot {
+  const c = card
+  const aliases = c ? [c.id, c.doi ? `doi:${c.doi}` : null, c.pmid ? `pmid:${c.pmid}` : null].filter((k): k is string => !!k && k !== workId) : []
+  return { work_id: workId, aliases: [...new Set(aliases)].sort(), card: c, snapshot_at: at, snapshot_source: 'openalex' }
+}
+
+/** 名片的作品键：优先 DOI，其次 OpenAlex 编号 */
+export const workKeyOfCard = (c: EvidenceWorkCard): string | null => (c.doi ? `doi:${c.doi}` : c.id ? c.id : null)
+
+/**
+ * 一张名片 → 名片快照（摘要置空；别名是它的其他键）。没有可用的作品键 ⇒ null。冷启动书架与取名片用。
+ * 与上面 `cardSnapshot` 的差别：作品键从名片里取（不是调用方给），而且在这里把摘要置空。两份没有硬并成一份，各留各的名字。
+ */
+export function snapshotOf(card: EvidenceWorkCard, at: string): WorkSnapshot | null {
+  const workId = workKeyOfCard(card)
+  if (!workId) return null
+  const aliases = [card.id, card.doi ? `doi:${card.doi}` : null, card.pmid ? `pmid:${card.pmid}` : null].filter((k): k is string => !!k && k !== workId)
+  return { work_id: workId, aliases: [...new Set(aliases)].sort(), card: { ...card, abstract: null }, snapshot_at: at, snapshot_source: 'openalex' }
+}
+
+/** `config/seeds.json`：冷启动书架与取名片按哪些主题、各取几篇 */
+export interface Seeds { filters?: string; topics: Array<{ id: string; name: string; take: number; recent: number }> }
 
 /** 全部名片快照：作品键 → 快照（同键多条取最新） */
 export function loadWorks(root: string = REPO_ROOT): Map<string, WorkSnapshot> {

@@ -9,7 +9,7 @@ import type { EvidenceConcept } from 'scholar-meta'
 import { REPO_ROOT, listFiles } from './lib/store.js'
 import { card, fakeOpenAlex, makeTempRepo } from './lib/test-fixtures.js'
 import { checkAnnotation, checkConcepts, checkExport, checkFacets, checkGoldRow, checkReferenceRow, checkRepo } from './check.js'
-import { runExport } from './export.js'
+import { runExport } from './lib/export-run.js'
 import { runSample } from './sample.js'
 
 const concept = (id: string, over: Partial<EvidenceConcept> = {}): EvidenceConcept =>

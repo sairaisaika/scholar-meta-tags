@@ -12,7 +12,7 @@ import { EVIDENCE_STUDY_DESIGNS } from 'scholar-meta'
 import { FROZEN_T0 as T0, card, fakeOpenAlex, hashTree, makeFrozenRepo, matchSnapshot } from './lib/test-fixtures.js'
 import { annotationId, appendAssertions, appendWork, ledgerOf, loadAssertions } from './lib/store.js'
 import { runImport } from './import.js'
-import { TAGGER_ID } from './tag.js'
+import { TAGGER_ID } from './lib/tagger.js'
 
 const SNAP = join(dirname(fileURLToPath(import.meta.url)), 'import-bytes.snap.json')
 const W1 = 'doi:10.1000/one'

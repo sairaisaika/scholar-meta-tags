@@ -12,7 +12,7 @@ import type { EvidenceAnnotation } from 'scholar-meta'
 import { createGitHub } from './lib/github.js'
 import type { GitHub } from './lib/github.js'
 import { REPO_ROOT, listFiles, loadAssertions, sha256 } from './lib/store.js'
-import { runExport } from './export.js'
+import { runExport } from './lib/export-run.js'
 import { argValue, argValueStrict, runMain, showHelp } from './lib/cli.js'
 
 /** 远端单个文件最多读几次、首个间隔多少毫秒（之后线性加长） */

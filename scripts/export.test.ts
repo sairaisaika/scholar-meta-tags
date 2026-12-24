@@ -13,7 +13,7 @@ import { FORM_ID, parseIssueBody, validateSubmission } from './lib/intake-core.j
 import type { Actor, IntakeResult } from './lib/intake-core.js'
 import { appendJsonl, appendWork, loadConfig, loadVocab, monthFile, readJsonl, sha256, workShard } from './lib/store.js'
 import { W, card, makeTempRepo, reExtractItem, renderIssueBody, rowItem } from './lib/test-fixtures.js'
-import { runExport, selfCheck } from './export.js'
+import { runExport, selfCheck } from './lib/export-run.js'
 import { shardPath } from './lib/export-core.js'
 import { checkExport } from './check.js'
 

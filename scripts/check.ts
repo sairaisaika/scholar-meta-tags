@@ -21,14 +21,13 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { EVIDENCE_STUDY_DESIGNS, EVIDENCE_TRUST_TIERS, checkConceptHierarchy, normalizeTag, readCommunityExport } from 'scholar-meta'
 import type { EvidenceAnnotation, EvidenceConcept } from 'scholar-meta'
-import { MODEL_ANNOTATOR, REPO_ROOT, findEmail, isWorkKey, listFiles, loadAssertions, loadBlocklist, loadVocab, loadWorks, maskEmail, paths, readJsonl, sha256, workShard } from './lib/store.js'
+import { MODEL_ANNOTATOR, MODEL_ID, REPO_ROOT, findEmail, isWorkKey, listFiles, loadAssertions, loadBlocklist, loadVocab, loadWorks, maskEmail, paths, readJsonl, sha256, workShard } from './lib/store.js'
 import type { GoldRow, ReferenceRow, Vocab, WorkSnapshot } from './lib/store.js'
 import { buildCandidates, candidatesHash, loadCandidates } from './lib/candidates.js'
 import { argValue, argValueStrict, runMain, showHelp } from './lib/cli.js'
 
 export const MAX_FILE_BYTES = 50 * 1024 * 1024
 const BY_ID = /^(gh:\d+|redacted:[0-9a-f]{12})$/
-const MODEL_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/
 /** 断言文件只能叫 `data/assertions/<yyyy>/<mm>.jsonl` 或 `<mm>-NNN.jsonl`（别的名字读得到却容易躲过检查） */
 const ASSERTION_FILE = /^data\/assertions\/\d{4}\/(0[1-9]|1[0-2])(-\d{3})?\.jsonl$/
 

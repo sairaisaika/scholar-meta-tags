@@ -338,8 +338,8 @@ const SHARED_RULES = 'scripts/lib/shared-rules.ts'
 /** 超过上限的函数：`文件#函数名` → 登记时的行数。只许删、只许改小；搬家时可以换键或拆开，合计不许涨。 */
 const LONG_FUNCTIONS: Record<string, number> = {
   'scripts/evaluate.ts#main': 90,
-  'scripts/import.ts#runImport': 190,
-  'scripts/intake.ts#runIntake': 174,
+  'scripts/import.ts#runImport': 189,
+  'scripts/intake.ts#runIntake': 173,
   'scripts/lib/export-core.ts#buildExport': 157,
   'scripts/lib/github.ts#createGitHub': 90,
   'scripts/lib/intake-core.ts#buildItem': 88,
@@ -352,14 +352,19 @@ const LONG_FUNCTIONS: Record<string, number> = {
 }
 
 /** 超长函数的合计上限：个数与行数之和。只许改小。 */
-const LONG_FUNCTIONS_TOTAL = { count: 12, lines: 1964 }
+const LONG_FUNCTIONS_TOTAL = { count: 12, lines: 1962 }
 
-/** 命令文件之间的引入：`引入方 → 被引方`。只许删。 */
-const COMMAND_IMPORTS: string[] = [
-  'scripts/abstracts.ts → scripts/export.ts',
-  'scripts/import.ts → scripts/tag.ts',
-  'scripts/replay.ts → scripts/export.ts',
-  'scripts/tag.ts → scripts/sample.ts',
+/** 命令文件之间的引入：`引入方 → 被引方`。已经清零，钉为零：几个命令都要用的东西放 scripts/lib/。 */
+const COMMAND_IMPORTS: string[] = []
+
+/**
+ * 只许定义一处的规则：认它的写法、它住在哪个文件、在那里出现几次。在带注释的原文里找（正则字面量去注释时会被抹掉），
+ * 所以注释里也不要把这些写法原样抄一遍。别的文件里出现一次、或住处多出一次，都失败。
+ */
+const SINGLE_DEFINITIONS: Array<{ rule: string; pattern: RegExp; home: string; times: number }> = [
+  { rule: '模型 id 的形状', pattern: /\[a-z0-9\]\[a-z0-9\._-\]\{0,63\}/g, home: 'scripts/lib/store.ts', times: 1 },
+  // 两次：入库的拼法（cardSnapshot）与冷启动书架的拼法（snapshotOf，摘要置空、作品键从名片里取），并排放着、各留各的名字
+  { rule: '名片快照里其他键的拼法', pattern: /\.pmid \? `pmid:\$\{/g, home: 'scripts/lib/store.ts', times: 2 },
 ]
 
 /** 各文件里超过宽度上限的行数。只许删、只许改小；搬家时可以换键或拆开，合计不许涨。 */
@@ -368,21 +373,23 @@ const WIDE_LINES: Record<string, number> = {
   'scripts/check-spec.mjs': 3,
   'scripts/check.ts': 30,
   'scripts/evaluate.ts': 17,
-  'scripts/export.ts': 5,
-  'scripts/import.ts': 9,
+  'scripts/export.ts': 1,
+  'scripts/import.ts': 8,
   'scripts/intake.ts': 6,
   'scripts/lib/abstract-runs.ts': 21,
   'scripts/lib/candidates.ts': 3,
   'scripts/lib/export-core.ts': 24,
+  'scripts/lib/export-run.ts': 4,
   'scripts/lib/github.ts': 1,
   'scripts/lib/intake-core.ts': 24,
   'scripts/lib/openalex.ts': 2,
   'scripts/lib/quality-core.ts': 13,
   'scripts/lib/store.ts': 2,
+  'scripts/lib/tagger.ts': 5,
   'scripts/redact.ts': 1,
   'scripts/replay.ts': 5,
   'scripts/sample.ts': 2,
-  'scripts/tag.ts': 12,
+  'scripts/tag.ts': 7,
   'site/build.ts': 1,
   'site/serve.mjs': 2,
   'site/src/candidates.ts': 3,
@@ -400,7 +407,7 @@ const WIDE_LINES: Record<string, number> = {
 }
 
 /** 超宽行的合计上限。只许改小。 */
-const WIDE_LINES_TOTAL = 328
+const WIDE_LINES_TOTAL = 327
 
 interface FunctionSpan { name: string; line: number; lines: number }
 
@@ -672,6 +679,20 @@ function libCommandImports(sources: Sources): string[] {
   return [...new Set(pairs)].sort()
 }
 
+/** 只许定义一处的规则在一批文件里的现状：不在住处的、住处次数不对的，都报出来 */
+function singleDefinitionProblems(sources: Sources, rules: typeof SINGLE_DEFINITIONS): string[] {
+  const problems: string[] = []
+  for (const { rule, pattern, home, times } of rules) {
+    for (const [file, text] of sources) {
+      const n = (text.match(pattern) ?? []).length
+      if (file === home) { if (n !== times) problems.push(`「${rule}」在 ${home} 里应当出现 ${times} 次，现在 ${n} 次`) }
+      else if (n > 0) problems.push(`「${rule}」只许定义在 ${home}，${file} 里又写了 ${n} 次（改成从那里引入）`)
+    }
+    if (!sources.has(home)) problems.push(`「${rule}」的住处 ${home} 不在了`)
+  }
+  return problems
+}
+
 /** 现状对照「只许删」的清单 */
 function shrinkOnly(actual: readonly string[], allowed: readonly string[], what: string): string[] {
   return [
@@ -824,6 +845,27 @@ test('命令互引：命令文件引入同层的另一个命令文件，不在�
     ['scripts/export.ts', ''], ['scripts/redact.ts', 'import { runExport } from \'./lib/relay.js\'\nvoid runExport\n'],
     ['scripts/lib/relay.ts', 'export { runExport } from \'../export.js\'\nimport type { X } from \'../redact.js\'\nimport { REPO_ROOT } from \'./store.js\'\nvoid (await import(`../export.js`))\n'],
   ])), ['scripts/lib/relay.ts → scripts/export.ts', 'scripts/lib/relay.ts → scripts/redact.ts'])
+})
+
+// @spec SMT-HYGIENE-014
+test('同一条规则只定义一处：模型 id 的形状、名片快照的拼法只住在仓库层，别处从那里引入', () => {
+  assert.deepEqual(singleDefinitionProblems(SOURCE, SINGLE_DEFINITIONS), [])
+  // 假如别的文件又写了一遍，或住处多写了一遍：失败并点出规则与文件
+  const again = '\nconst MODEL = /^[a-z0-9][a-z0-9._-]{0,63}$/\n'
+  assert.deepEqual(singleDefinitionProblems(new Map([...SOURCE, ['scripts/extra.ts', again]]), SINGLE_DEFINITIONS), [
+    '「模型 id 的形状」只许定义在 scripts/lib/store.ts，scripts/extra.ts 里又写了 1 次（改成从那里引入）',
+  ])
+  assert.deepEqual(singleDefinitionProblems(new Map([...SOURCE, ['scripts/lib/store.ts', SOURCE.get('scripts/lib/store.ts')! + again]]), SINGLE_DEFINITIONS), [
+    '「模型 id 的形状」在 scripts/lib/store.ts 里应当出现 1 次，现在 2 次',
+  ])
+  const alias = '\nconst other = (c: { pmid: string | null }) => (c.pmid ? `pmid:${c.pmid}` : null)\n'
+  assert.deepEqual(singleDefinitionProblems(new Map([...SOURCE, ['scripts/intake.ts', SOURCE.get('scripts/intake.ts')! + alias]]), SINGLE_DEFINITIONS), [
+    '「名片快照里其他键的拼法」只许定义在 scripts/lib/store.ts，scripts/intake.ts 里又写了 1 次（改成从那里引入）',
+  ])
+  // 住处整个没了：检查不能悄悄落空
+  assert.deepEqual(singleDefinitionProblems(new Map(), [{ rule: 'x', pattern: /x/g, home: 'a.ts', times: 1 }]), ['「x」的住处 a.ts 不在了'])
+  // 形状不同的另一条规则（候选数字文件的模型 id 更窄）不算同一条
+  assert.equal(singleDefinitionProblems(new Map([['scripts/lib/store.ts', SOURCE.get('scripts/lib/store.ts')!], ['scripts/lib/x.ts', 'const M = /^[a-z][a-z0-9-]{1,40}$/\n']]), SINGLE_DEFINITIONS).length, 0)
 })
 
 // @spec SMT-HYGIENE-011

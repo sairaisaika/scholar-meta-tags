@@ -4,7 +4,7 @@
  */
 import { resolve } from 'node:path'
 import { FROZEN_DAY, FROZEN_T0, FROZEN_WORKS, buildFrozenLedger } from '../../scripts/lib/test-fixtures.js'
-import { runExport } from '../../scripts/export.js'
+import { runExport } from '../../scripts/lib/export-run.js'
 
 const out = process.argv[2]
 if (!out) { console.error('用法：node --import tsx site/test/frozen-export.ts <输出目录>'); process.exit(2) }

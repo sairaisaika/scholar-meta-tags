@@ -20,7 +20,7 @@ import {
 } from './lib/intake-core.js'
 import type { Actor, IntakeResult, Submission } from './lib/intake-core.js'
 import {
-  REPO_ROOT, appendAssertions, appendWork, findWork, loadActors, loadAssertions, loadBlocklist, loadConfig, loadRoles, loadVocab, loadWorks, monthFile, paths, policyOf, rememberActor,
+  REPO_ROOT, appendAssertions, appendWork, cardSnapshot, findWork, loadActors, loadAssertions, loadBlocklist, loadConfig, loadRoles, loadVocab, loadWorks, monthFile, paths, policyOf, rememberActor,
 } from './lib/store.js'
 import type { WorkSnapshot } from './lib/store.js'
 import { runMain, showHelp } from './lib/cli.js'
@@ -172,8 +172,7 @@ export async function runIntake(deps: IntakeDeps): Promise<IntakeRun> {
         continue
       }
       const c = card.kind === 'found' ? card.card : null
-      const aliases = c ? [c.id, c.doi ? `doi:${c.doi}` : null, c.pmid ? `pmid:${c.pmid}` : null].filter((k): k is string => !!k && k !== workId) : []
-      snapshot = { work_id: workId, aliases: [...new Set(aliases)].sort(), card: c, snapshot_at: t0.toISOString(), snapshot_source: 'openalex' }
+      snapshot = cardSnapshot(workId, c, t0.toISOString())
     }
 
     // ⑤ 写入 + 提交推送

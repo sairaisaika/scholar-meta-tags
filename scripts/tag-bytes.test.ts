@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { FROZEN_CONFIG, FROZEN_TAGS, FROZEN_WORKS, buildFrozenLedger, card, matchSnapshot } from './lib/test-fixtures.js'
-import { TAGGER_ID, TAGGER_RULES, enginePin, expectedPackages, isOwnPackage, packageName, serializePackage, taggerInputOf, taggerVersion, vocabularyEntries } from './tag.js'
+import { TAGGER_ID, TAGGER_RULES, enginePin, expectedPackages, isOwnPackage, packageName, serializePackage, taggerInputOf, taggerVersion, vocabularyEntries } from './lib/tagger.js'
 
 const SNAP = join(dirname(fileURLToPath(import.meta.url)), 'tag-bytes.snap.json')
 const ENGINE = 'https://example.org/scholar-meta-9.9.9.tgz'

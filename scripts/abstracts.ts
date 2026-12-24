@@ -22,7 +22,7 @@ import {
   rolesPackage, scoreDesign, scoreEffects, scoreRoles, vocabText, type AbstractKind, type RunItem, type TagPackage,
 } from './lib/abstract-runs.js'
 import type { CandidateFile } from './lib/candidates.js'
-import { runExport } from './export.js'
+import { runExport } from './lib/export-run.js'
 import { REPO_ROOT, listFiles, loadVocab, loadWorks, sha256 } from './lib/store.js'
 import { argValue, runMain, showHelp } from './lib/cli.js'
 
