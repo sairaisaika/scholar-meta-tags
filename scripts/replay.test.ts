@@ -10,8 +10,8 @@ import { FORM_ID, validateSubmission } from './lib/intake-core.js'
 import type { Actor } from './lib/intake-core.js'
 import { appendJsonl, loadAssertions, loadConfig, loadVocab, monthFile } from './lib/store.js'
 import { W, fakeGitHub, makeTempRepo } from './lib/test-fixtures.js'
-import { runExport } from './lib/export-run.js'
-import { REMOTE_ATTEMPTS, comparableManifest, main as replayMain, mutualEndorsements, runReplay } from './replay.js'
+import { comparableManifest, runExport } from './lib/export-run.js'
+import { REMOTE_ATTEMPTS, main as replayMain, mutualEndorsements, runReplay } from './replay.js'
 import { checkExport } from './check.js'
 
 // @spec SMT-EXPORT-006

@@ -36,6 +36,8 @@ pnpm site:build && pnpm site:serve   # 想在本机看页面时（打印本机�
 
 贡献包入库的规则单独放在 `scripts/lib/import-core.ts`（自己不读写文件）：验形、与账本里当前的回答比、生成要写的记录、备注那一串的拼与读都在那里，格式已经写进只追加的账本，改一处就会让同一个包再入库时写出不一样的行。`scripts/import.ts` 只管包从哪里读、写到哪、补名片、打印；要接一种新的包来源，在命令那边把它读成「名字加内容」交给规则库。备注的读法另有登记在册的一处：结构闸（`scripts/check.ts`）对着账本另数一遍时自己写的那份，出现几次钉在 `scripts/repo-hygiene.test.ts` 的 `SINGLE_DEFINITIONS` 里——改备注的格式时两处一起改。
 
+导出分三个文件：每个文件里放什么在 `scripts/lib/export-core.ts`（`buildExport` 只管先后，每一步是一个有名字的函数），同议题旁路文件怎么算、怎么编码在 `scripts/lib/export-neighbors.ts`，读仓库、写出、自检在 `scripts/lib/export-run.ts`。导出目录里有哪些文件登记在 `export-run.ts` 的导出文件清单（`EXPORT_FILES`）里：一行写明路径、怎么写出（带不带缩进、末尾换行都在这一行）、重放时怎么比（不写就是逐字节比）。要加一个导出文件，就在清单里加一行——写出与重放比对都照它走，不用再去别处登记；测试核对导出目录与清单一一对应。对象键的书写顺序、排序用的比较函数、分片路径都是输出的一部分，改它们就是改导出的字节（`scripts/export-bytes.test.ts` 的快照会红）。结构闸读回导出时认哪些文件是它自己另写的一份（`scripts/check.ts`），加了导出文件要它核对的话那里也要加。
+
 | 测试 | 钉什么 | 快照 |
 |---|---|---|
 | `scripts/export-bytes.test.ts` | 冻结夹具仓在固定时刻的导出：每个文件的字节数与 sha256 | `scripts/export-bytes.snap.json` |

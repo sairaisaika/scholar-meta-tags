@@ -12,7 +12,8 @@ import type { EvidenceAnnotation } from 'scholar-meta'
 import { createGitHub } from './lib/github.js'
 import type { GitHub } from './lib/github.js'
 import { REPO_ROOT, listFiles, loadAssertions, sha256 } from './lib/store.js'
-import { runExport } from './lib/export-run.js'
+import { EXPORT_FILES, comparable, runExport } from './lib/export-run.js'
+import type { ExportFileEntry } from './lib/export-run.js'
 import { argValue, argValueStrict, runMain, showHelp } from './lib/cli.js'
 
 /** 远端单个文件最多读几次、首个间隔多少毫秒（之后线性加长） */
@@ -21,31 +22,16 @@ export const REMOTE_RETRY_MS = 3000
 
 export interface FileDiff { path: string; local: string | null; remote: string | null }
 
-/** manifest 去掉与内容无关、每次或每个环境都可能不同的几项再比：生成时间、提交、仓库地址与维护者名单（后两项来自运行环境） */
-export function comparableManifest(text: string): string {
-  const m = JSON.parse(text) as Record<string, unknown>
-  delete m.generated_at
-  delete m.source_commit
-  delete m.repository
-  delete m.maintainers
-  return JSON.stringify(m)
-}
-
-/** 按文件决定比什么：manifest 去掉时间与提交；queues 去掉按时刻算的 stale_pending；其余逐字节 */
-export function comparable(path: string, text: string): string {
-  if (path === 'manifest.json') return comparableManifest(text)
-  if (path === 'queues.json') { const q = JSON.parse(text) as Record<string, unknown>; delete q.stale_pending; return JSON.stringify(q) }
-  return text
-}
-
-/** 本地导出目录 vs 远端读取函数（远端缺的文件 remote 为 null） */
-export async function diffExports(localDir: string, remote: (path: string) => Promise<string | null>): Promise<FileDiff[]> {
+/** 本地导出目录 vs 远端读取函数（远端缺的文件 remote 为 null）。每个文件比什么照导出文件清单（`scripts/lib/export-run.ts`） */
+export async function diffExports(
+  localDir: string, remote: (path: string) => Promise<string | null>, entries: readonly ExportFileEntry[] = EXPORT_FILES,
+): Promise<FileDiff[]> {
   const diffs: FileDiff[] = []
   const files = listFiles(localDir).map((f) => f.slice(localDir.length + 1))
   for (const path of files) {
     const localText = readFileSync(join(localDir, path), 'utf8')
     const remoteText = await remote(path)
-    const norm = (t: string | null) => (t === null ? null : sha256(comparable(path, t)))
+    const norm = (t: string | null) => (t === null ? null : sha256(comparable(path, t, entries)))
     const a = norm(localText)
     const b = norm(remoteText)
     if (a !== b) diffs.push({ path, local: a, remote: b })

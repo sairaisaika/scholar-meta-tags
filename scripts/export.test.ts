@@ -5,18 +5,20 @@
  */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join, sep } from 'node:path'
 import { test } from 'node:test'
 import { readCommunityExport, createCommunityPorts } from 'scholar-meta'
 import type { EvidenceAnnotation, EvidenceCommunityWork } from 'scholar-meta'
 import { FORM_ID, parseIssueBody, validateSubmission } from './lib/intake-core.js'
 import type { Actor, IntakeResult } from './lib/intake-core.js'
-import { appendJsonl, appendWork, loadConfig, loadVocab, monthFile, readJsonl, sha256, workShard } from './lib/store.js'
-import { W, card, makeTempRepo, reExtractItem, renderIssueBody, rowItem } from './lib/test-fixtures.js'
-import { runExport, selfCheck } from './lib/export-run.js'
+import { appendJsonl, appendWork, listFiles, loadConfig, loadVocab, monthFile, readJsonl, sha256, workShard } from './lib/store.js'
+import { W, buildFrozenLedger, card, makeTempRepo, reExtractItem, renderIssueBody, rowItem } from './lib/test-fixtures.js'
+import { EXPORT_FILES, runExport, selfCheck, writeExport } from './lib/export-run.js'
+import type { ExportFileEntry } from './lib/export-run.js'
 import { shardPath } from './lib/export-core.js'
 import { checkExport } from './check.js'
+import { diffExports } from './replay.js'
 
 const W2 = 'doi:10.1000/second'
 const now = new Date('2026-10-31T09:00:00Z')
@@ -271,4 +273,66 @@ test('自检：清单里的篇数与读回的篇数对不上 ⇒ 报 count_misma
   assert.deepEqual(selfCheck(files), [])
   const tampered = { ...files, manifest: { ...files.manifest, counts: { ...files.manifest.counts, works: files.manifest.counts.works + 1 } } }
   assert.deepEqual(selfCheck(tampered), [{ code: 'count_mismatch', path: 'manifest.counts.works' }])
+})
+
+/** 导出目录与清单对不上的地方：目录里有清单上没有的文件；清单上不是可选的一行没有写出来（分片的行看目录在不在） */
+function exportListingProblems(outDir: string, entries: readonly ExportFileEntry[] = EXPORT_FILES): string[] {
+  const found = listFiles(outDir).map((f) => f.slice(outDir.length + 1).split(sep).join('/'))
+  const listed = (path: string) => entries.some((e) => ('dir' in e ? path.startsWith(`${e.dir}/`) && path.endsWith('.jsonl') : e.path === path))
+  const written = (e: ExportFileEntry) => ('dir' in e ? existsSync(join(outDir, e.dir)) : e.optional === true || found.includes(e.path))
+  return [
+    ...found.filter((path) => !listed(path)).map((path) => `导出目录里有清单上没有的文件：${path}`),
+    ...entries.filter((e) => !written(e)).map((e) => `清单上的 ${'dir' in e ? `${e.dir}/` : e.path} 没有写出来`),
+  ]
+}
+
+// @spec SMT-HYGIENE-018
+test('导出文件清单：导出目录里的文件与清单一一对应——多一个清单上没有的、少一个不是可选的，都点出来；可选的没写不算', async () => {
+  const root = await buildFrozenLedger()
+  const { outDir } = runExport({ root, out: 'export/v1', now, sourceCommit: null, repository: '', maintainers: [] })
+  assert.deepEqual(exportListingProblems(outDir), [])
+  // 夹具仓里每一行都有内容可写：单个文件的行（含可选的）都在，分片的行各有自己的目录
+  for (const e of EXPORT_FILES) assert.ok(existsSync(join(outDir, 'path' in e ? e.path : e.dir)), 'path' in e ? e.path : e.dir)
+  const optional = EXPORT_FILES.flatMap((e) => ('path' in e && e.optional ? [e.path] : []))
+  assert.deepEqual(optional, ['ledger.json', 'quality.json', 'candidates.json'])
+  writeFileSync(join(outDir, 'stray.json'), '{}\n')
+  writeFileSync(join(outDir, 'works', 'notes.txt'), 'x\n')
+  mkdirSync(join(outDir, 'extra'))
+  writeFileSync(join(outDir, 'extra', 'a.jsonl'), '')
+  assert.deepEqual(exportListingProblems(outDir), ['导出目录里有清单上没有的文件：extra/a.jsonl', '导出目录里有清单上没有的文件：stray.json', '导出目录里有清单上没有的文件：works/notes.txt'])
+  for (const f of ['stray.json', 'works/notes.txt', 'extra']) rmSync(join(outDir, f), { recursive: true })
+  for (const f of optional) rmSync(join(outDir, f))
+  assert.deepEqual(exportListingProblems(outDir), [])
+  rmSync(join(outDir, 'frames.json'))
+  rmSync(join(outDir, 'neighbors'), { recursive: true })
+  assert.deepEqual(exportListingProblems(outDir), ['清单上的 frames.json 没有写出来', '清单上的 neighbors/ 没有写出来'])
+  // 空仓：分片目录是空的，照样算写出来了
+  assert.deepEqual(exportListingProblems(runExport({ root: makeTempRepo(), out: 'export/v1', now, sourceCommit: null }).outDir), [])
+})
+
+// @spec SMT-HYGIENE-019
+test('导出文件清单：加一行，写出与重放比对都按这一行走；清单上没说怎么比的逐字节比', async () => {
+  const root = repoWithOneWork()
+  const { files } = exportOf(root)
+  const stamp: ExportFileEntry = {
+    path: 'stamp.json',
+    text: (f) => `${JSON.stringify({ works: f.manifest.counts.works, at: f.manifest.generated_at })}\n`,
+    comparable: (text) => { const j = JSON.parse(text) as Record<string, unknown>; delete j.at; return JSON.stringify(j) },
+  }
+  const entries = [...EXPORT_FILES, stamp]
+  const a = join(root, 'out', 'a')
+  const b = join(root, 'out', 'b')
+  writeExport(a, files, {}, entries)
+  writeExport(b, { ...files, manifest: { ...files.manifest, generated_at: '2031-01-01T00:00:00.000Z' } }, {}, entries)
+  assert.equal(readFileSync(join(a, 'stamp.json'), 'utf8'), `{"works":1,"at":"${now.toISOString()}"}\n`)
+  assert.equal(readFileSync(join(b, 'stamp.json'), 'utf8'), '{"works":1,"at":"2031-01-01T00:00:00.000Z"}\n')
+  assert.deepEqual(exportListingProblems(a, entries), [])
+  assert.deepEqual(exportListingProblems(a), ['导出目录里有清单上没有的文件：stamp.json'])
+  const readB = async (path: string) => (existsSync(join(b, path)) ? readFileSync(join(b, path), 'utf8') : null)
+  // 按这一行说的办法比：两份只差时刻，不算差异；不认这一行（清单上没有它）就逐字节比，差异只有它
+  assert.deepEqual(await diffExports(a, readB, entries), [])
+  assert.deepEqual((await diffExports(a, readB)).map((d) => d.path), ['stamp.json'])
+  // 清单上的行原样写出：不带这一行时，别的文件一个字节不差
+  writeExport(b, files, {})
+  assert.deepEqual((await diffExports(a, readB, entries)).map((d) => `${d.path}:${d.remote}`), ['stamp.json:null'])
 })

@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 125 个：已实现 125，计划 0。
+场景 127 个：已实现 127，计划 0。
 
 ## 读摘要：让模型判角色、找数字（`spec/abstract.feature`）
 
@@ -60,6 +60,8 @@
 | SMT-HYGIENE-013 | 超宽的行只减不增 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-014 | 同一条规则只定义一处 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-015 | 贡献包入库的规则与读写分开，换一种来源不用改规则 | 已实现 | `scripts/import-core.test.ts` ×3 |
+| SMT-HYGIENE-018 | 导出目录里的文件与导出文件清单一一对应 | 已实现 | `scripts/export.test.ts` |
+| SMT-HYGIENE-019 | 加一个导出文件只在清单里加一行 | 已实现 | `scripts/export.test.ts` |
 | SMT-HYGIENE-016 | 浏览器测试的一段失败，不拖垮别的段 | 已实现 | `scripts/site-test.test.ts` ×4 |
 | SMT-HYGIENE-017 | 浏览器测试不按界面文字找元素 | 已实现 | `scripts/site-test.test.ts` ×5 |
 

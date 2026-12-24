@@ -1,6 +1,6 @@
 /**
  * 同议题旁路文件（`neighbors/<hh>.jsonl`）的读取与还原。
- * 导出端用紧凑编码写（scripts/lib/export-core.ts 的 `compactNeighborhood`），这里还原成引擎的 `EvidenceFrameNeighborhood`，
+ * 导出端用紧凑编码写（scripts/lib/export-neighbors.ts 的 `compactNeighborhood`），这里还原成引擎的 `EvidenceFrameNeighborhood`，
  * 再交给引擎的 `presentFrameNeighborhood`。还原只补回编码时省掉的东西（五组的级别、经由概念的名字、地图的零格子），不改语义。
  */
 import {

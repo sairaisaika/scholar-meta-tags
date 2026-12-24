@@ -9,7 +9,7 @@ import { test } from 'node:test'
 import { alignStudyFrames, studyFrameFromCommunity } from 'scholar-meta'
 import type { EvidenceCommunityWork, EvidenceConcept } from 'scholar-meta'
 import { checkNeighbors } from './check.js'
-import { NEIGHBOR_LIMIT, buildNeighbors, serializeNeighbors } from './lib/export-core.js'
+import { NEIGHBOR_LIMIT, buildNeighbors, serializeNeighbors } from './lib/export-neighbors.js'
 import type { SuggestionFiles } from './lib/export-core.js'
 import { inflateNeighborRow } from '../site/src/neighbors.js'
 
