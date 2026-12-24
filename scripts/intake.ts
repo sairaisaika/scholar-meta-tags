@@ -4,6 +4,8 @@
  * → git 提交推送（失败退避重试，仍失败标 `retry`）→ 回评（裁决表）→ 标签与关闭。输出 `changed=true|false` 到 `$GITHUB_OUTPUT`。
  * 环境：`GH_TOKEN`、`GH_REPO`（owner/repo）、`OPENALEX_API_KEY`（可选）、`TRIGGER_ISSUE` / `TRIGGER_COMMENT`（事件给的）。
  * 本地试跑：`pnpm intake --dry`（不提交不推、不回评，只打印）。
+ * 这个文件管流程：读状态 → 排队 → 处理一条（`processIssue`，回一个带标签的结果）→ 按结果收尾（`announce` 与 `EXIT_RULES`）。
+ * 不管规则：一条提交收不收、拒收说什么，都在 `lib/intake-core.ts`。
  */
 import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -18,7 +20,7 @@ import type { GitRunner } from './lib/git.js'
 import {
   COMMAND_FORM_ID, DEFERRED_TEXT, FORM_ID, HOLD_TEXT, NO_PAYLOAD_TEXT, RETRY_TEXT, commandToItems, parseCommand, parseIssueBody, renderReceipt, submissionWorkKey, tierFor, validateSubmission,
 } from './lib/intake-core.js'
-import type { Actor, IntakeResult, Submission } from './lib/intake-core.js'
+import type { Actor, IntakeContext, IntakeResult, Submission } from './lib/intake-core.js'
 import {
   REPO_ROOT, appendAssertions, appendWork, cardSnapshot, findWork, loadActors, loadAssertions, loadBlocklist, loadConfig, loadRoles, loadVocab, loadWorks, monthFile, paths, policyOf, rememberActor,
 } from './lib/store.js'
@@ -46,7 +48,92 @@ export interface IntakeRun { changed: boolean; processed: number[]; skipped: Arr
 
 const has = (issue: GhIssue, label: string) => issue.labels.some((l) => l.name === label)
 
+/** 待处理的一条 issue；`commandsOnly` ＝ 已经处理过正文、这次只看触发运行的那条评论 */
+interface QueueEntry { issue: GhIssue; commandsOnly: boolean }
+/** 一个人在这条 issue 上的一次提交（正文或一条评论命令）与它的校验结果 */
+interface Voice { actor: Actor; result: IntakeResult }
+
+/**
+ * 一次运行里只读一次、各条 issue 共用的东西。`all`（账本加上本次运行已收下的断言）、`works`、`actors`、`run` 随处理往里加；
+ * `now` 是整次运行唯一的那个递增时钟。
+ */
+interface IntakeState {
+  deps: IntakeDeps
+  root: string
+  log: (s: string) => void
+  now: () => Date
+  gh: GitHub
+  config: ReturnType<typeof loadConfig>
+  policy: ReturnType<typeof policyOf>
+  blocklist: ReturnType<typeof loadBlocklist>
+  vocab: ReturnType<typeof loadVocab>
+  works: ReturnType<typeof loadWorks>
+  actors: ReturnType<typeof loadActors>
+  all: EvidenceAnnotation[]
+  run: IntakeRun
+  resolveActor: (login: string) => Promise<Actor | null>
+  say: (n: number, body: string) => Promise<void>
+  label: (n: number, add: string[], remove: string[]) => Promise<void>
+}
+
+/**
+ * 处理一条 issue 的结果，九种出口各一个标签。带着收尾要用的东西；`accepted` 是这条 issue 这次收下、已经放进 `all` 的断言。
+ * 怎么收尾不在这里定：回评、标签、关闭见 `announce`，撤不撤回、停不停、记成处理过还是跳过见 `EXIT_RULES`。
+ */
+type IssueOutcome =
+  | { exit: 'author_not_found' }
+  | { exit: 'no_payload'; code: 'no_payload' | 'bad_json' }
+  | { exit: 'work_unresolved' }
+  | { exit: 'work_rejected'; author: Actor; body: IntakeResult }
+  | { exit: 'held'; accepted: EvidenceAnnotation[] }
+  | { exit: 'nothing_new' }
+  | { exit: 'deferred'; accepted: EvidenceAnnotation[] }
+  | { exit: 'retry' }
+  | { exit: 'done'; author: Actor; workId: string; results: Voice[]; accepted: EvidenceAnnotation[]; duplicates: number; heldCommenters: string[] }
+type Exit = IssueOutcome['exit']
+
+/** 一种出口收尾时的三件事。`rollback` 只有带着 `accepted` 的出口才写得成 true */
+type ExitRule<K extends Exit> = {
+  /** 把这条 issue 这次收下的断言从本次运行的内存里撤掉（后面的 issue 评不到它） */
+  rollback: Extract<IssueOutcome, { exit: K }> extends { accepted: EvidenceAnnotation[] } ? boolean : false
+  /** 后面的 issue 不再处理 */
+  stop: boolean
+  /** 记进运行结果的哪一栏 */
+  record: 'processed' | 'skipped'
+}
+
+/**
+ * 九种出口各自怎么收尾，照现状登记：撤回的只有搁置与延后两种——别的出口（包括推送失败）都不撤，不要统一成都撤；
+ * 停下的只有推送失败（推不上去，后面的也推不上去）。加一种出口而不在这里登记，类型检查不过。
+ */
+export const EXIT_RULES: { [K in Exit]: ExitRule<K> } = {
+  author_not_found: { rollback: false, stop: false, record: 'skipped' },
+  no_payload: { rollback: false, stop: false, record: 'skipped' },
+  work_unresolved: { rollback: false, stop: false, record: 'skipped' },
+  work_rejected: { rollback: false, stop: false, record: 'processed' },
+  held: { rollback: true, stop: false, record: 'skipped' },
+  nothing_new: { rollback: false, stop: false, record: 'skipped' },
+  deferred: { rollback: true, stop: false, record: 'skipped' },
+  retry: { rollback: false, stop: true, record: 'skipped' },
+  done: { rollback: false, stop: false, record: 'processed' },
+}
+
 export async function runIntake(deps: IntakeDeps): Promise<IntakeRun> {
+  const state = openState(deps)
+  for (const entry of await buildQueue(state)) {
+    const outcome = await processIssue(state, entry)
+    const rule = EXIT_RULES[outcome.exit]
+    await announce(state, entry, outcome)
+    if (rule.rollback && 'accepted' in outcome) removeAll(state.all, outcome.accepted)
+    if (rule.record === 'processed') state.run.processed.push(entry.issue.number)
+    else state.run.skipped.push({ issue: entry.issue.number, reason: outcome.exit === 'no_payload' ? outcome.code : outcome.exit })
+    if (rule.stop) break
+  }
+  return state.run
+}
+
+/** 读状态：配置、词表、名片、账本各读一次；备好递增时钟与对 issue 说话、打标签的两个动作（试运行时只打印） */
+function openState(deps: IntakeDeps): IntakeState {
   const root = deps.root ?? REPO_ROOT
   const log = deps.log ?? ((s: string) => console.log(s))
   const clock = deps.now ?? (() => new Date())
@@ -65,14 +152,6 @@ export async function runIntake(deps: IntakeDeps): Promise<IntakeRun> {
   if (bad.length > 0) throw new Error(`断言文件有坏行：${bad.map((b) => `${b.file}:${b.line}`).join(', ')}`)
   const run: IntakeRun = { changed: false, processed: [], skipped: [] }
 
-  // 待处理：open + annotation − ingested − rejected；外加触发这次运行的那条（可能已关闭：只处理评论命令）
-  const open = (await gh.listIssues({ labels: LABELS.annotation, state: 'open' })).filter((i) => !has(i, LABELS.ingested) && !has(i, LABELS.rejected))
-  const queue: Array<{ issue: GhIssue; commandsOnly: boolean }> = open.map((issue) => ({ issue, commandsOnly: false }))
-  if (deps.triggerIssue && !open.some((i) => i.number === deps.triggerIssue)) {
-    const t = await gh.getIssue(deps.triggerIssue)
-    if (t && has(t, LABELS.annotation) && !t.pull_request) queue.push({ issue: t, commandsOnly: true })
-  }
-
   const actorCache = new Map<string, Actor | null>()
   const resolveActor = async (login: string): Promise<Actor | null> => {
     if (actorCache.has(login)) return actorCache.get(login)!
@@ -90,134 +169,184 @@ export async function runIntake(deps: IntakeDeps): Promise<IntakeRun> {
     await gh.addLabels(n, add)
     for (const l of remove) await gh.removeLabel(n, l)
   }
+  return { deps, root, log, now, gh, config, policy, blocklist, vocab, works, actors, all, run, resolveActor, say, label }
+}
 
-  for (const { issue, commandsOnly } of queue) {
-    const n = issue.number
-    const t0 = now()
-    const author = await resolveActor(issue.user.login)
-    if (!author) { run.skipped.push({ issue: n, reason: 'author_not_found' }); continue }
-    const parsed = parseIssueBody(issue.body)
-    if (!parsed.ok) {
-      if (!commandsOnly) { await say(n, NO_PAYLOAD_TEXT); await label(n, [LABELS.rejected], []); if (!deps.dry) await gh.close(n, 'not_planned') }
-      run.skipped.push({ issue: n, reason: parsed.code })
-      continue
-    }
-    const submission = parsed.raw as Submission
-    const context = (source: { issue: number; comment?: number | null; form: string }, at: Date, work_id?: string | null) =>
-      ({ config, facets: vocab.facets, existing: all, now: at, source, ...(work_id ? { work_id } : {}) })
+/** 排队。待处理：open + annotation − ingested − rejected；外加触发这次运行的那条（可能已关闭：只处理评论命令） */
+async function buildQueue({ gh, deps }: IntakeState): Promise<QueueEntry[]> {
+  const open = (await gh.listIssues({ labels: LABELS.annotation, state: 'open' })).filter((i) => !has(i, LABELS.ingested) && !has(i, LABELS.rejected))
+  const queue: QueueEntry[] = open.map((issue) => ({ issue, commandsOnly: false }))
+  if (deps.triggerIssue && !open.some((i) => i.number === deps.triggerIssue)) {
+    const t = await gh.getIssue(deps.triggerIssue)
+    if (t && has(t, LABELS.annotation) && !t.pull_request) queue.push({ issue: t, commandsOnly: true })
+  }
+  return queue
+}
 
-    // ① 表单正文
-    const results: Array<{ actor: Actor; result: IntakeResult }> = []
-    let body: IntakeResult | null = null
-    if (!commandsOnly) {
-      body = validateSubmission(submission, author, context({ issue: n, form: FORM_ID }, t0))
-      results.push({ actor: author, result: body })
-      all.push(...body.accepted) // 评论命令要能评到正文刚提出的对象
-    }
-    const workId = body?.work_id ?? submissionWorkKey(submission)
-    if (!workId) {
-      if (!body) { run.skipped.push({ issue: n, reason: 'work_unresolved' }); continue }
-      await say(n, renderReceipt({ result: body, decisions: [], actorLogin: author.login }))
-      await label(n, [LABELS.rejected], [LABELS.held, LABELS.deferred, LABELS.retry])
-      if (!deps.dry) await gh.close(n, 'not_planned')
-      run.processed.push(n)
-      continue
-    }
+type ContextOf = (source: { issue: number; comment?: number | null; form: string }, at: Date, work_id?: string | null) => IntakeContext
 
-    // ② 评论命令（commandsOnly 时只看触发的那条，免得每次运行重复回评）
-    const comments = await gh.listComments(n)
-    let approved = false
-    const heldCommenters: string[] = []
-    for (const c of comments as GhComment[]) {
-      if (commandsOnly && deps.triggerComment && c.id !== deps.triggerComment) continue
-      const cmd = parseCommand(c.body)
-      if (!cmd) continue
-      const commenter = await resolveActor(c.user.login)
-      if (!commenter || commenter.type.toLowerCase() === 'bot') continue
-      if (cmd.cmd === 'approve') { if (commenter.tier === 'maintainer') approved = true; continue }
-      if ((cmd.cmd === 'accept' || cmd.cmd === 'reject' || cmd.cmd === 'bind') && commenter.tier === 'contributor') continue
-      const items = commandToItems(cmd, submission)
-      const at = now()
-      const raw = items.ok ? { form: FORM_ID, work_id: workId, items: items.items } : { form: FORM_ID, work_id: workId, items: [{ kind: 'review', op: 'endorse', subject: '?', payload: {} }] }
-      const r = validateSubmission(raw, commenter, context({ issue: n, comment: c.id, form: COMMAND_FORM_ID }, at, workId))
-      if (r.held) { heldCommenters.push(commenter.login); continue }
-      results.push({ actor: commenter, result: r })
-      // 同一次运行里后面的命令要能看到前面的
-      all.push(...r.accepted)
-    }
-    for (const r of results) for (const a of r.result.accepted) if (!all.includes(a)) all.push(a)
+/** 处理一条：校验正文与评论命令、补名片、写入并推送。对 issue 一句话都不说——那是收尾的事；收下的断言已经放进 `s.all`。 */
+async function processIssue(s: IntakeState, entry: QueueEntry): Promise<IssueOutcome> {
+  const { issue, commandsOnly } = entry
+  const n = issue.number
+  const t0 = s.now()
+  const author = await s.resolveActor(issue.user.login)
+  if (!author) return { exit: 'author_not_found' }
+  const parsed = parseIssueBody(issue.body)
+  if (!parsed.ok) return { exit: 'no_payload', code: parsed.code }
+  const submission = parsed.raw as Submission
+  const context: ContextOf = (source, at, work_id) =>
+    ({ config: s.config, facets: s.vocab.facets, existing: s.all, now: at, source, ...(work_id ? { work_id } : {}) })
 
-    // ③ 账号太新：搁置等 /approve
-    if (body?.held && !approved) {
-      if (!has(issue, LABELS.held)) { await say(n, HOLD_TEXT(config.abuse.min_account_age_days)); await label(n, [LABELS.held], []) }
-      for (const r of results) removeAll(all, r.result.accepted)
-      run.skipped.push({ issue: n, reason: 'held' })
-      continue
-    }
+  // ① 表单正文
+  const results: Voice[] = []
+  let body: IntakeResult | null = null
+  if (!commandsOnly) {
+    body = validateSubmission(submission, author, context({ issue: n, form: FORM_ID }, t0))
+    results.push({ actor: author, result: body })
+    s.all.push(...body.accepted) // 评论命令要能评到正文刚提出的对象
+  }
+  const workId = body?.work_id ?? submissionWorkKey(submission)
+  if (!workId) return body ? { exit: 'work_rejected', author, body } : { exit: 'work_unresolved' }
 
-    const accepted: EvidenceAnnotation[] = results.flatMap((r) => r.result.accepted)
-    const rejectedCount = results.reduce((s, r) => s + r.result.rejected.length, 0)
-    const duplicates = results.reduce((s, r) => s + r.result.duplicates, 0)
-    if (commandsOnly && accepted.length === 0 && rejectedCount === 0) { run.skipped.push({ issue: n, reason: 'nothing_new' }); continue }
+  // ② 评论命令
+  const { approved, heldCommenters } = await readCommands(s, entry, { submission, workId, results, context })
+  for (const r of results) for (const a of r.result.accepted) if (!s.all.includes(a)) s.all.push(a)
+  const accepted: EvidenceAnnotation[] = results.flatMap((r) => r.result.accepted)
 
-    // ④ 名片：没有快照的作品问一次 OpenAlex；问不成 ⇒ deferred（外部源失败 ≠ 论文不存在）
-    let snapshot: WorkSnapshot | null = null
-    if (accepted.length > 0 && !findWork(works, workId)) {
-      const ref = parseWorkRef(workId)!
-      const card = await deps.openalex.fetchCard(ref)
-      if (card.kind === 'error') {
-        if (!has(issue, LABELS.deferred)) { await say(n, DEFERRED_TEXT); await label(n, [LABELS.deferred], []) }
-        removeAll(all, accepted)
-        run.skipped.push({ issue: n, reason: 'deferred' })
-        continue
+  // ③ 账号太新：搁置等 /approve
+  if (body?.held && !approved) return { exit: 'held', accepted }
+
+  const rejectedCount = results.reduce((sum, r) => sum + r.result.rejected.length, 0)
+  const duplicates = results.reduce((sum, r) => sum + r.result.duplicates, 0)
+  if (commandsOnly && accepted.length === 0 && rejectedCount === 0) return { exit: 'nothing_new' }
+
+  // ④ 名片
+  const snapshot = await snapshotFor(s, workId, accepted, t0)
+  if (snapshot === 'unreachable') return { exit: 'deferred', accepted }
+
+  // ⑤ 写入 + 提交推送
+  if (!(await writeAndPush(s, n, { results, accepted, snapshot, t0 }))) return { exit: 'retry' }
+  return { exit: 'done', author, workId, results, accepted, duplicates, heldCommenters }
+}
+
+/** ② 评论命令（commandsOnly 时只看触发的那条，免得每次运行重复回评）。收下的往 `results` 与 `s.all` 里加 */
+async function readCommands(
+  s: IntakeState, { issue, commandsOnly }: QueueEntry, input: { submission: Submission; workId: string; results: Voice[]; context: ContextOf },
+): Promise<{ approved: boolean; heldCommenters: string[] }> {
+  const { submission, workId, results, context } = input
+  const n = issue.number
+  const comments = await s.gh.listComments(n)
+  let approved = false
+  const heldCommenters: string[] = []
+  for (const c of comments as GhComment[]) {
+    if (commandsOnly && s.deps.triggerComment && c.id !== s.deps.triggerComment) continue
+    const cmd = parseCommand(c.body)
+    if (!cmd) continue
+    const commenter = await s.resolveActor(c.user.login)
+    if (!commenter || commenter.type.toLowerCase() === 'bot') continue
+    if (cmd.cmd === 'approve') { if (commenter.tier === 'maintainer') approved = true; continue }
+    if ((cmd.cmd === 'accept' || cmd.cmd === 'reject' || cmd.cmd === 'bind') && commenter.tier === 'contributor') continue
+    const items = commandToItems(cmd, submission)
+    const at = s.now()
+    const raw = items.ok ? { form: FORM_ID, work_id: workId, items: items.items } : { form: FORM_ID, work_id: workId, items: [{ kind: 'review', op: 'endorse', subject: '?', payload: {} }] }
+    const r = validateSubmission(raw, commenter, context({ issue: n, comment: c.id, form: COMMAND_FORM_ID }, at, workId))
+    if (r.held) { heldCommenters.push(commenter.login); continue }
+    results.push({ actor: commenter, result: r })
+    // 同一次运行里后面的命令要能看到前面的
+    s.all.push(...r.accepted)
+  }
+  return { approved, heldCommenters }
+}
+
+/** ④ 名片：没有快照的作品问一次 OpenAlex；问不成 ⇒ `'unreachable'`（外部源失败 ≠ 论文不存在）；用不着补 ⇒ null */
+async function snapshotFor(s: IntakeState, workId: string, accepted: readonly EvidenceAnnotation[], t0: Date): Promise<WorkSnapshot | null | 'unreachable'> {
+  if (accepted.length > 0 && !findWork(s.works, workId)) {
+    const ref = parseWorkRef(workId)!
+    const card = await s.deps.openalex.fetchCard(ref)
+    if (card.kind === 'error') return 'unreachable'
+    const c = card.kind === 'found' ? card.card : null
+    return cardSnapshot(workId, c, t0.toISOString())
+  }
+  return null
+}
+
+/** ⑤ 写入 + 提交推送。推不上去回 false（已经写进文件的不撤）；试运行只打印 */
+async function writeAndPush(
+  s: IntakeState, n: number, w: { results: Voice[]; accepted: EvidenceAnnotation[]; snapshot: WorkSnapshot | null; t0: Date },
+): Promise<boolean> {
+  const { deps, root, log, works, actors, run } = s
+  const { results, accepted, snapshot, t0 } = w
+  const p = paths(root)
+  const touched: string[] = []
+  if (accepted.length > 0 && !deps.dry) {
+    const file = appendAssertions(accepted, t0, root)
+    if (file) touched.push(file)
+    if (snapshot) { touched.push(appendWork(snapshot, root)); works.set(snapshot.work_id, snapshot) }
+    for (const r of results) if (rememberActor(actors, r.actor.id, r.actor.login, t0.toISOString(), root)) touched.push(p.actors)
+    if (deps.git) {
+      try {
+        const r = await commitAndPush({ git: deps.git, paths: [...new Set(touched)], message: `ingest: issue #${n}`, ...(deps.sleep ? { sleep: deps.sleep } : {}) })
+        if (r.pushed) run.changed = true
+      } catch (e) {
+        log(`push failed for #${n}: ${e instanceof Error ? e.message : String(e)}`)
+        return false
       }
-      const c = card.kind === 'found' ? card.card : null
-      snapshot = cardSnapshot(workId, c, t0.toISOString())
-    }
-
-    // ⑤ 写入 + 提交推送
-    const p = paths(root)
-    const touched: string[] = []
-    if (accepted.length > 0 && !deps.dry) {
-      const file = appendAssertions(accepted, t0, root)
-      if (file) touched.push(file)
-      if (snapshot) { touched.push(appendWork(snapshot, root)); works.set(snapshot.work_id, snapshot) }
-      for (const r of results) if (rememberActor(actors, r.actor.id, r.actor.login, t0.toISOString(), root)) touched.push(p.actors)
-      if (deps.git) {
-        try {
-          const r = await commitAndPush({ git: deps.git, paths: [...new Set(touched)], message: `ingest: issue #${n}`, ...(deps.sleep ? { sleep: deps.sleep } : {}) })
-          if (r.pushed) run.changed = true
-        } catch (e) {
-          log(`push failed for #${n}: ${e instanceof Error ? e.message : String(e)}`)
-          if (!has(issue, LABELS.retry)) { await say(n, RETRY_TEXT); await label(n, [LABELS.retry], []) }
-          run.skipped.push({ issue: n, reason: 'retry' })
-          break // 推不上去，后面的也推不上去
-        }
-      } else {
-        run.changed = true
-      }
-    } else if (accepted.length > 0) {
-      log(`[dry] would append ${accepted.length} assertions for #${n}`)
+    } else {
       run.changed = true
     }
-
-    // ⑥ 回执 + 标签 + 关闭
-    const decisions = resolveAnnotations(all.filter((a) => a.work_id === workId), policy, { blocklist })
-    const merged: IntakeResult = {
-      work_id: workId, held: false, duplicates,
-      accepted, rejected: results.flatMap((r) => r.result.rejected), ignored: results.flatMap((r) => r.result.ignored),
-    }
-    let receipt = renderReceipt({ result: merged, decisions, actorLogin: [...new Set(results.map((r) => r.actor.login))].join(' @') || author.login })
-    if (heldCommenters.length > 0) receipt += `\n\n账号太新、这次没计入的评论者 / Commenters held (account too new)：${heldCommenters.map((l) => `@${l}`).join(' ')}`
-    await say(n, receipt)
-    if (!commandsOnly) {
-      const ok = accepted.length > 0 || duplicates > 0
-      await label(n, [ok ? LABELS.ingested : LABELS.rejected], [LABELS.held, LABELS.deferred, LABELS.retry].filter((l) => has(issue, l)))
-      if (!deps.dry) await gh.close(n, ok ? 'completed' : 'not_planned')
-    }
-    run.processed.push(n)
+  } else if (accepted.length > 0) {
+    log(`[dry] would append ${accepted.length} assertions for #${n}`)
+    run.changed = true
   }
-  return run
+  return true
+}
+
+/** 按结果收尾里对 issue 说与做的那一半：回评、标签、关闭。每种出口一支，少写一种类型检查不过 */
+async function announce(s: IntakeState, { issue, commandsOnly }: QueueEntry, o: IssueOutcome): Promise<void> {
+  const { deps, gh, say, label, config } = s
+  const n = issue.number
+  switch (o.exit) {
+    case 'author_not_found': case 'work_unresolved': case 'nothing_new': return
+    case 'no_payload':
+      if (!commandsOnly) { await say(n, NO_PAYLOAD_TEXT); await label(n, [LABELS.rejected], []); if (!deps.dry) await gh.close(n, 'not_planned') }
+      return
+    case 'work_rejected':
+      await say(n, renderReceipt({ result: o.body, decisions: [], actorLogin: o.author.login }))
+      await label(n, [LABELS.rejected], [LABELS.held, LABELS.deferred, LABELS.retry])
+      if (!deps.dry) await gh.close(n, 'not_planned')
+      return
+    case 'held':
+      if (!has(issue, LABELS.held)) { await say(n, HOLD_TEXT(config.abuse.min_account_age_days)); await label(n, [LABELS.held], []) }
+      return
+    case 'deferred':
+      if (!has(issue, LABELS.deferred)) { await say(n, DEFERRED_TEXT); await label(n, [LABELS.deferred], []) }
+      return
+    case 'retry':
+      if (!has(issue, LABELS.retry)) { await say(n, RETRY_TEXT); await label(n, [LABELS.retry], []) }
+      return
+    case 'done': return announceDone(s, { issue, commandsOnly }, o)
+  }
+}
+
+/** ⑥ 回执 + 标签 + 关闭 */
+async function announceDone(s: IntakeState, { issue, commandsOnly }: QueueEntry, o: Extract<IssueOutcome, { exit: 'done' }>): Promise<void> {
+  const { deps, gh, say, label, all, policy, blocklist } = s
+  const { author, workId, results, accepted, duplicates, heldCommenters } = o
+  const n = issue.number
+  const decisions = resolveAnnotations(all.filter((a) => a.work_id === workId), policy, { blocklist })
+  const merged: IntakeResult = {
+    work_id: workId, held: false, duplicates,
+    accepted, rejected: results.flatMap((r) => r.result.rejected), ignored: results.flatMap((r) => r.result.ignored),
+  }
+  let receipt = renderReceipt({ result: merged, decisions, actorLogin: [...new Set(results.map((r) => r.actor.login))].join(' @') || author.login })
+  if (heldCommenters.length > 0) receipt += `\n\n账号太新、这次没计入的评论者 / Commenters held (account too new)：${heldCommenters.map((l) => `@${l}`).join(' ')}`
+  await say(n, receipt)
+  if (!commandsOnly) {
+    const ok = accepted.length > 0 || duplicates > 0
+    await label(n, [ok ? LABELS.ingested : LABELS.rejected], [LABELS.held, LABELS.deferred, LABELS.retry].filter((l) => has(issue, l)))
+    if (!deps.dry) await gh.close(n, ok ? 'completed' : 'not_planned')
+  }
 }
 
 const removeAll = (all: EvidenceAnnotation[], items: readonly EvidenceAnnotation[]) => { for (const a of items) { const i = all.indexOf(a); if (i >= 0) all.splice(i, 1) } }

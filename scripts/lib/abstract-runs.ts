@@ -9,11 +9,9 @@
  */
 import type { EvidenceConcept } from 'scholar-meta'
 import { CANDIDATE_LIMIT, CANDIDATE_METRICS, estimateIssues, type CandidateEstimate, type CandidateFile } from './candidates.js'
+import type { NeighborRow } from './export-neighbors.js'
 import { sha256 } from './store.js'
 
-export const ABSTRACT_KINDS = ['design', 'roles', 'effects'] as const
-export type AbstractKind = (typeof ABSTRACT_KINDS)[number]
-export const MODEL_IDS: Record<AbstractKind, string> = { design: 'smt-abstract-design', roles: 'smt-abstract-roles', effects: 'smt-abstract-effects' }
 /** 短于这个长度的摘要当作没有（提示词里同一个数） */
 export const MIN_ABSTRACT = 100
 export const AUDIT_SIZE = 40
@@ -218,3 +216,59 @@ export function scoreEffects(ans: Record<string, unknown>, ref: Record<string, u
   }
   return { reference_estimates: refN, found, every_number_identical: `${allSame}/${refN}`, among_found: Object.fromEntries(F.map((f) => [f, `${ok[f] ?? 0}/${found}`])), model_extras: extra }
 }
+
+// ── 任务表 ──────────────────────────────────────────────────────────────────────
+
+/** 出包时手上有的全部东西；每种任务的装包函数各取所需 */
+export interface PackInput {
+  answers: Record<string, unknown>; abstracts: Record<string, string>; hashes: Record<string, string>
+  vocab: string; version: string; contract: string
+}
+
+/**
+ * 回答装成什么。两种去处，各有各的文件形状，用标签分开、不硬凑成一个签名：
+ *   · `package`：贡献包，写进 `imports/<模型 id>-<版本>-001.json`；
+ *   · `candidates`：候选数字文件，写进 `data/model-candidates/<模型 id>-<版本>.json`。
+ */
+export type AbstractPacking =
+  | { into: 'package'; build: (input: PackInput) => { pkg: TagPackage; report: BuildReport } }
+  | { into: 'candidates'; build: (input: PackInput) => { file: CandidateFile; report: BuildReport } }
+
+/** 一种读摘要的任务。提示词在 `prompts/abstract-<任务名>.txt`，任务名就是下面表里的键 */
+export interface AbstractTask {
+  /** 出的包、回执里记的模型 id */
+  modelId: string
+  /** 读的模型要不要词表清单（`vocab.txt`） */
+  vocab: boolean
+  /** 选哪些作品去读：有名片的全部，或从同议题分组里按行挑 */
+  select: { from: 'cards' } | { from: 'neighbors'; pick: (row: NeighborRow) => readonly string[] }
+  pack: AbstractPacking
+  /** 抽查：读的模型的回答对参照的回答 */
+  score: (answers: Record<string, unknown>, reference: Record<string, unknown>) => Record<string, unknown>
+}
+
+/**
+ * 读摘要的任务表：加一种任务 ＝ 在这里加一行（再放一份提示词）。流程（`scripts/abstracts.ts`）只照这张表走，不按任务名分支。
+ * 行的先后就是用法里列出来的先后。
+ */
+const TASKS = {
+  design: {
+    modelId: 'smt-abstract-design', vocab: false, select: { from: 'cards' }, score: scoreDesign,
+    pack: { into: 'package', build: (i) => designPackage(i.answers, i.hashes, i.version, i.contract) },
+  },
+  roles: {
+    modelId: 'smt-abstract-roles', vocab: true, score: scoreRoles,
+    select: { from: 'neighbors', pick: (r) => (r.seed.slots.intervention.length > 0 ? [r.work_id] : []) },
+    pack: { into: 'package', build: (i) => rolesPackage(i.answers, i.vocab, i.hashes, i.version, i.contract) },
+  },
+  effects: {
+    modelId: 'smt-abstract-effects', vocab: true, score: scoreEffects,
+    select: { from: 'neighbors', pick: (r) => r.queue.filter((q) => q !== r.work_id) },
+    pack: { into: 'candidates', build: (i) => effectsFile(i.answers, i.abstracts, i.hashes, i.version, i.vocab) },
+  },
+} satisfies Record<string, AbstractTask>
+
+export type AbstractKind = keyof typeof TASKS
+export const ABSTRACT_TASKS: Record<AbstractKind, AbstractTask> = TASKS
+export const ABSTRACT_KINDS = Object.keys(ABSTRACT_TASKS) as AbstractKind[]
+export const MODEL_IDS = Object.fromEntries(ABSTRACT_KINDS.map((kind) => [kind, ABSTRACT_TASKS[kind].modelId])) as Record<AbstractKind, string>

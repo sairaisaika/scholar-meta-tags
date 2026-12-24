@@ -337,10 +337,7 @@ const SHARED_RULES = 'scripts/lib/shared-rules.ts'
 
 /** 超过上限的函数：`文件#函数名` → 登记时的行数。只许删、只许改小；搬家时可以换键或拆开，合计不许涨。 */
 const LONG_FUNCTIONS: Record<string, number> = {
-  'scripts/evaluate.ts#main': 90,
-  'scripts/intake.ts#runIntake': 173,
   'scripts/lib/github.ts#createGitHub': 90,
-  'scripts/lib/intake-core.ts#buildItem': 88,
   'scripts/lib/openalex.ts#createOpenAlex': 85,
   'site/src/pages/home.ts#homePage': 88,
   'site/src/pages/work.ts#workPage': 695,
@@ -350,7 +347,7 @@ const LONG_FUNCTIONS: Record<string, number> = {
 }
 
 /** 超长函数的合计上限：个数与行数之和。只许改小。 */
-const LONG_FUNCTIONS_TOTAL = { count: 10, lines: 1616 }
+const LONG_FUNCTIONS_TOTAL = { count: 7, lines: 1265 }
 
 /** 命令文件之间的引入：`引入方 → 被引方`。已经清零，钉为零：几个命令都要用的东西放 scripts/lib/。 */
 const COMMAND_IMPORTS: string[] = []
@@ -367,11 +364,14 @@ const SINGLE_DEFINITIONS: Array<{ rule: string; pattern: RegExp; home: string; t
   // 这是有名字的第二处（独立核对），次数钉死——格式要改，两处一起改；它改不改成从规则库引，留给维护者定。
   { rule: '备注里回答指纹的读法', pattern: /answer=\(\[0-9a-f\]\{12\}\)/g, home: 'scripts/lib/import-core.ts', times: 1, recount: { file: 'scripts/lib/check-export.ts', times: 1 } },
   { rule: '贡献包断言的来源标记', pattern: /'import\/1'/g, home: 'scripts/lib/import-core.ts', times: 1, recount: { file: 'scripts/lib/check-export.ts', times: 2 } },
+  // 入库端与页面都要守这个数：定义只在共享常量文件里；别处拿理由的长度去比一个写死的数，也算又定义了一遍
+  { rule: '异议理由最短字数', pattern: /MIN_DISPUTE_REASON\s*=\s*\d+|reason(?:\.trim\(\))?\.length\s*<=?\s*\d+/g, home: SHARED_RULES, times: 1 },
+  { rule: '评议的表态清单', pattern: /'endorse',\s*'dispute',\s*'unsure'|'endorse'\s*\|\s*'dispute'\s*\|\s*'unsure'/g, home: SHARED_RULES, times: 1 },
 ]
 
 /** 各文件里超过宽度上限的行数。只许删、只许改小；搬家时可以换键或拆开，合计不许涨。 */
 const WIDE_LINES: Record<string, number> = {
-  'scripts/abstracts.ts': 11,
+  'scripts/abstracts.ts': 10,
   'scripts/check-spec.mjs': 3,
   'scripts/evaluate.ts': 17,
   'scripts/export.ts': 1,
@@ -388,7 +388,7 @@ const WIDE_LINES: Record<string, number> = {
   'scripts/lib/export-run.ts': 4,
   'scripts/lib/import-core.ts': 5,
   'scripts/lib/github.ts': 1,
-  'scripts/lib/intake-core.ts': 24,
+  'scripts/lib/intake-core.ts': 23,
   'scripts/lib/openalex.ts': 2,
   'scripts/lib/quality-core.ts': 13,
   'scripts/lib/store.ts': 2,
@@ -414,7 +414,7 @@ const WIDE_LINES: Record<string, number> = {
 }
 
 /** 超宽行的合计上限。只许改小。 */
-const WIDE_LINES_TOTAL = 316
+const WIDE_LINES_TOTAL = 314
 
 interface FunctionSpan { name: string; line: number; lines: number }
 

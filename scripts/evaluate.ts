@@ -50,12 +50,11 @@ const USAGE = `用法：pnpm evaluate [--lang zh|en] [--root <目录>]
   --lang  输出用中文（缺省）还是英文
   --help  只打印这段用法，什么都不做`
 
-export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
-  if (showHelp(argv, USAGE)) return 0
-  const root = argValue(argv, '--root') ?? REPO_ROOT
-  const locale = argValue(argv, '--lang') === 'en' ? 'en' : 'zh'
-  const report = qualityOf(root)
-  console.log(locale === 'zh' ? `标准答案：${report.gold.works} 篇，${report.gold.annotators} 位标注人` : `Reference labels: ${report.gold.works} works by ${report.gold.annotators} annotator(s)`)
+type Locale = 'zh' | 'en'
+const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 1000) / 10}%`)
+
+/** 每个模型的建议对标准答案 */
+function printModels(report: QualityReport, locale: Locale): void {
   for (const m of report.models) {
     const v = presentTagQuality(m.quality, { locale })
     console.log(`\n${m.id}${m.versions.length ? ` @ ${m.versions.join(', ')}` : ''}`)
@@ -67,46 +66,51 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     if (v.tags.length > 10) console.log(`    … +${v.tags.length - 10}`)
   }
   if (report.models.length === 0) console.log(locale === 'zh' ? '账本里还没有模型建议。' : 'No model suggestions in the ledger yet.')
-  if (report.consensus) {
-    const c = report.consensus
-    console.log(locale === 'zh' ? `\n社区裁决对标准答案（标准答案里已有标签裁决的作品 ${c.works} 篇）` : `\nCommunity decisions vs reference labels (${c.works} reference works with a tag decision)`)
-    const v = presentTagQuality(c.tags, { locale })
-    if (v.none_text) console.log(`  ${v.none_text}`)
-    else if (c.tags.works.with_predictions === 0) console.log(locale === 'zh' ? '  标准答案里的作品，社区还没有裁决出任何标签。' : '  No community tag decision yet on any reference work.')
-    else {
-      for (const line of [v.summary_text, v.coverage_text, v.macro_text]) if (line) console.log(`  ${line}`)
-      const note = macroNote(c.tags, locale)
-      if (v.macro_text && note) console.log(`  ${note}`)
-    }
-    const d = presentLabelAgreement(c.design, { locale })
-    console.log(`  ${locale === 'zh' ? '研究设计' : 'Study design'}：${d.agreement_text ?? (locale === 'zh' ? '没有可比的作品（标准答案没写设计，或社区还没裁决）' : 'nothing to compare yet')}${d.kappa_text ? ` · ${d.kappa_text}` : ''}`)
+}
+
+/** 社区裁决对标准答案（标准答案覆盖到的作品里有裁决时才有这一节） */
+function printConsensus(report: QualityReport, locale: Locale): void {
+  if (!report.consensus) return
+  const c = report.consensus
+  console.log(locale === 'zh' ? `\n社区裁决对标准答案（标准答案里已有标签裁决的作品 ${c.works} 篇）` : `\nCommunity decisions vs reference labels (${c.works} reference works with a tag decision)`)
+  const v = presentTagQuality(c.tags, { locale })
+  if (v.none_text) console.log(`  ${v.none_text}`)
+  else if (c.tags.works.with_predictions === 0) console.log(locale === 'zh' ? '  标准答案里的作品，社区还没有裁决出任何标签。' : '  No community tag decision yet on any reference work.')
+  else {
+    for (const line of [v.summary_text, v.coverage_text, v.macro_text]) if (line) console.log(`  ${line}`)
+    const note = macroNote(c.tags, locale)
+    if (v.macro_text && note) console.log(`  ${note}`)
   }
-  // 模型建议对社区投票裁决：不需要标准答案，有人投票就有数
-  {
-    const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 1000) / 10}%`)
-    const c = report.community
-    console.log(locale === 'zh' ? `\n模型建议对社区投票（社区裁决过标签的作品 ${c.works} 篇）` : `\nModel suggestions vs community votes (${c.works} works with a community tag decision)`)
-    if (c.works === 0) console.log(locale === 'zh' ? '  社区还没有裁决出任何标签，暂时没有数。' : '  No community tag decision yet — nothing to compare.')
-    else for (const m of c.models) {
-      const a = m.agreement
-      console.log(`  ${m.id}${m.versions.length ? ` @ ${m.versions.join(', ')}` : ''}`)
-      console.log(locale === 'zh'
-        ? `    被认可 ${a.pairs.agreed} · 被否决 ${a.pairs.rejected} · 社区认定而模型没给 ${a.pairs.missed} · 还没人裁决 ${a.pairs.undecided}`
-        : `    accepted ${a.pairs.agreed} · rejected ${a.pairs.rejected} · accepted by the community but not suggested ${a.pairs.missed} · not decided yet ${a.pairs.undecided}`)
-      // 每个比例各看自己的分母：分母太小时比例没有意义（1 篇上 2 个都对就是 100%），只给「—」和原因
-      const rate = (x: number | null, n: number) => (n < COMMUNITY_MIN_PAIRS ? (locale === 'zh' ? `—（只有 ${n} 对，少于 ${COMMUNITY_MIN_PAIRS}）` : `— (only ${n} pairs, fewer than ${COMMUNITY_MIN_PAIRS})`) : pct(x))
-      const pn = a.pairs.agreed + a.pairs.rejected
-      const rn = a.pairs.agreed + a.pairs.missed
-      console.log(locale === 'zh'
-        ? `    社区裁决过的 ${a.works.decided} 篇里，这个模型有建议的 ${a.works.with_suggestions} 篇（只在这几篇上算认可、否决与漏给）`
-        : `    of the ${a.works.decided} works with a community decision, this model has suggestions on ${a.works.with_suggestions} (accepted / rejected / missed are counted on those only)`)
-      console.log(locale === 'zh'
-        ? `    认可率 ${rate(a.precision, pn)} · 召回率 ${rate(a.recall, rn)}${pn >= COMMUNITY_MIN_PAIRS && rn >= COMMUNITY_MIN_PAIRS ? ` · F1 ${pct(a.f1)}` : ''}（投票的人看得到模型建议，认可率可能偏高）`
-        : `    acceptance ${rate(a.precision, pn)} · recall ${rate(a.recall, rn)}${pn >= COMMUNITY_MIN_PAIRS && rn >= COMMUNITY_MIN_PAIRS ? ` · F1 ${pct(a.f1)}` : ''} (voters can see model suggestions, so acceptance may run high)`)
-    }
+  const d = presentLabelAgreement(c.design, { locale })
+  console.log(`  ${locale === 'zh' ? '研究设计' : 'Study design'}：${d.agreement_text ?? (locale === 'zh' ? '没有可比的作品（标准答案没写设计，或社区还没裁决）' : 'nothing to compare yet')}${d.kappa_text ? ` · ${d.kappa_text}` : ''}`)
+}
+
+/** 模型建议对社区投票裁决：不需要标准答案，有人投票就有数 */
+function printCommunity(report: QualityReport, locale: Locale): void {
+  const c = report.community
+  console.log(locale === 'zh' ? `\n模型建议对社区投票（社区裁决过标签的作品 ${c.works} 篇）` : `\nModel suggestions vs community votes (${c.works} works with a community tag decision)`)
+  if (c.works === 0) console.log(locale === 'zh' ? '  社区还没有裁决出任何标签，暂时没有数。' : '  No community tag decision yet — nothing to compare.')
+  else for (const m of c.models) {
+    const a = m.agreement
+    console.log(`  ${m.id}${m.versions.length ? ` @ ${m.versions.join(', ')}` : ''}`)
+    console.log(locale === 'zh'
+      ? `    被认可 ${a.pairs.agreed} · 被否决 ${a.pairs.rejected} · 社区认定而模型没给 ${a.pairs.missed} · 还没人裁决 ${a.pairs.undecided}`
+      : `    accepted ${a.pairs.agreed} · rejected ${a.pairs.rejected} · accepted by the community but not suggested ${a.pairs.missed} · not decided yet ${a.pairs.undecided}`)
+    // 每个比例各看自己的分母：分母太小时比例没有意义（1 篇上 2 个都对就是 100%），只给「—」和原因
+    const rate = (x: number | null, n: number) => (n < COMMUNITY_MIN_PAIRS ? (locale === 'zh' ? `—（只有 ${n} 对，少于 ${COMMUNITY_MIN_PAIRS}）` : `— (only ${n} pairs, fewer than ${COMMUNITY_MIN_PAIRS})`) : pct(x))
+    const pn = a.pairs.agreed + a.pairs.rejected
+    const rn = a.pairs.agreed + a.pairs.missed
+    console.log(locale === 'zh'
+      ? `    社区裁决过的 ${a.works.decided} 篇里，这个模型有建议的 ${a.works.with_suggestions} 篇（只在这几篇上算认可、否决与漏给）`
+      : `    of the ${a.works.decided} works with a community decision, this model has suggestions on ${a.works.with_suggestions} (accepted / rejected / missed are counted on those only)`)
+    console.log(locale === 'zh'
+      ? `    认可率 ${rate(a.precision, pn)} · 召回率 ${rate(a.recall, rn)}${pn >= COMMUNITY_MIN_PAIRS && rn >= COMMUNITY_MIN_PAIRS ? ` · F1 ${pct(a.f1)}` : ''}（投票的人看得到模型建议，认可率可能偏高）`
+      : `    acceptance ${rate(a.precision, pn)} · recall ${rate(a.recall, rn)}${pn >= COMMUNITY_MIN_PAIRS && rn >= COMMUNITY_MIN_PAIRS ? ` · F1 ${pct(a.f1)}` : ''} (voters can see model suggestions, so acceptance may run high)`)
   }
-  // 模型参考标注：单独一节，开头就写明不是人标的、不是准确率。句子在这里自己写，不借引擎那几句「标准答案 / correct / missed」
-  const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 1000) / 10}%`)
+}
+
+/** 模型参考标注：单独一节，开头就写明不是人标的、不是准确率。句子在这里自己写，不借引擎那几句「标准答案 / correct / missed」 */
+function printModelReference(report: QualityReport, locale: Locale): void {
   for (const ref of report.model_reference) {
     console.log(locale === 'zh'
       ? `\n模型参考标注（不是人标的；标注者 ${ref.by}，${ref.works} 篇）——下面的数只说明两个模型有多一致，不是准确率`
@@ -138,6 +142,18 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       if (a.per_tag.length > 12) console.log(`      … +${a.per_tag.length - 12}`)
     }
   }
+}
+
+export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
+  if (showHelp(argv, USAGE)) return 0
+  const root = argValue(argv, '--root') ?? REPO_ROOT
+  const locale = argValue(argv, '--lang') === 'en' ? 'en' : 'zh'
+  const report = qualityOf(root)
+  console.log(locale === 'zh' ? `标准答案：${report.gold.works} 篇，${report.gold.annotators} 位标注人` : `Reference labels: ${report.gold.works} works by ${report.gold.annotators} annotator(s)`)
+  printModels(report, locale)
+  printConsensus(report, locale)
+  printCommunity(report, locale)
+  printModelReference(report, locale)
   return 0
 }
 

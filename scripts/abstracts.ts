@@ -18,8 +18,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { EVIDENCE_CONTRACT_VERSION } from 'scholar-meta'
 import {
-  ABSTRACT_KINDS, AUDIT_SEED, AUDIT_SIZE, MIN_ABSTRACT, MODEL_IDS, abstractFromInverted, auditSample, designPackage, effectsFile, mergeByWork, promptVersion,
-  rolesPackage, scoreDesign, scoreEffects, scoreRoles, vocabText, type AbstractKind, type RunItem, type TagPackage,
+  ABSTRACT_KINDS, ABSTRACT_TASKS, AUDIT_SEED, AUDIT_SIZE, MIN_ABSTRACT, abstractFromInverted, auditSample, mergeByWork, promptVersion,
+  vocabText, type AbstractKind, type AbstractPacking, type PackInput, type RunItem, type TagPackage,
 } from './lib/abstract-runs.js'
 import type { CandidateFile } from './lib/candidates.js'
 import { runExport } from './lib/export-run.js'
@@ -29,11 +29,14 @@ import { argValue, runMain, showHelp } from './lib/cli.js'
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as unknown
 const write = (path: string, value: unknown) => writeFileSync(path, `${JSON.stringify(value, null, 1)}\n`, 'utf8')
 
+/** 两种去处各自的目录（相对仓根） */
+const PACK_DIR: Record<AbstractPacking['into'], string> = { package: 'imports', candidates: join('data', 'model-candidates') }
+
 /** 这个模型（任何版本）已经读过的作品 */
 export function alreadyRead(root: string, kind: AbstractKind): Set<string> {
-  const id = MODEL_IDS[kind]
+  const id = ABSTRACT_TASKS[kind].modelId
   const out = new Set<string>()
-  const dir = kind === 'effects' ? join(root, 'data', 'model-candidates') : join(root, 'imports')
+  const dir = join(root, PACK_DIR[ABSTRACT_TASKS[kind].pack.into])
   for (const f of listFiles(dir, (n) => n.startsWith(`${id}-`) && n.endsWith('.json'))) for (const it of ((json(f) as { items?: Array<{ work_id: string }> }).items ?? [])) out.add(it.work_id)
   // 读过却没出条目的（没有摘要、摘要里没有数）：本机运行目录里的回执记着，下一轮不再取
   const runs = join(root, 'local', 'abstract-runs')
@@ -49,16 +52,14 @@ export function alreadyRead(root: string, kind: AbstractKind): Set<string> {
 /** 按读法选作品（不含已经读过的，除非 --all） */
 export function selectWorks(root: string, kind: AbstractKind): string[] {
   const works = loadWorks(root)
-  if (kind === 'design') return [...works.values()].filter((w) => w.card).map((w) => w.work_id).sort()
+  const { select } = ABSTRACT_TASKS[kind]
+  if (select.from === 'cards') return [...works.values()].filter((w) => w.card).map((w) => w.work_id).sort()
   // roles / effects 要分组结果：导出到临时目录读同议题旁路文件
   const out = join(tmpdir(), `smt-abstract-select-${process.pid}`)
   try {
     const { files } = runExport({ root, out, sourceCommit: null })
     const picked = new Set<string>()
-    for (const rows of files.neighbors.shards.values()) for (const r of rows) {
-      if (kind === 'roles' && r.seed.slots.intervention.length > 0) picked.add(r.work_id)
-      if (kind === 'effects') for (const q of r.queue) if (q !== r.work_id) picked.add(q)
-    }
+    for (const rows of files.neighbors.shards.values()) for (const r of rows) for (const w of select.pick(r)) picked.add(w)
     return [...picked].sort()
   } finally { rmSync(out, { recursive: true, force: true }) }
 }
@@ -99,12 +100,12 @@ export async function fetchAbstracts(openalexIds: Map<string, string>, f: typeof
 function readMe(dir: string, kind: AbstractKind, batches: number, model: string): string {
   const reader = (k: string) => `Follow the instructions in ${dir}/prompt.txt exactly, with <dir> = ${dir} and <k> = ${k}. Read prompt.txt first.`
   return [
-    `# 读摘要：${kind}（${MODEL_IDS[kind]}，${model}）`, '',
+    `# 读摘要：${kind}（${ABSTRACT_TASKS[kind].modelId}，${model}）`, '',
     `这个目录里有摘要原文：不要复制、不要引用、不要提交。出包（\`pnpm abstracts build ${dir}\`）会把它们删掉。`, '',
     '## 1. 派读的模型（便宜的模型，每批一个，并行）', '',
     ...Array.from({ length: batches }, (_, k) => `- 批 ${k}：\`${reader(String(k))}\``), '',
     '## 2. 派参照（更强的模型，不看读的模型的回答）', '',
-    `- \`${reader('audit')} Read only prompt.txt${kind === 'design' ? '' : ', vocab.txt'} and batch-audit.json; do not open any other file in that folder.\``, '',
+    `- \`${reader('audit')} Read only prompt.txt${ABSTRACT_TASKS[kind].vocab ? ', vocab.txt' : ''} and batch-audit.json; do not open any other file in that folder.\``, '',
     '## 3. 抽查与出包', '',
     `- \`pnpm abstracts audit ${dir}\``,
     `- \`pnpm abstracts build ${dir}\`（之后照常 \`pnpm bulk --dry-run\`、\`pnpm check\`，开 PR）`, '',
@@ -131,12 +132,12 @@ export async function prepare(root: string, kind: AbstractKind, opts: { model: s
   const dir = assertRunDir(root, opts.out ?? join(root, 'local', 'abstract-runs', `${kind}-${stamp}`))
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'prompt.txt'), prompt, 'utf8')
-  if (kind !== 'design') writeFileSync(join(dir, 'vocab.txt'), vocabText(loadVocab(root).concepts), 'utf8')
+  if (ABSTRACT_TASKS[kind].vocab) writeFileSync(join(dir, 'vocab.txt'), vocabText(loadVocab(root).concepts), 'utf8')
   const batches = Math.ceil(items.length / opts.batch)
   for (let k = 0; k < batches; k++) write(join(dir, `batch-${k}.json`), items.slice(k * opts.batch, (k + 1) * opts.batch))
   write(join(dir, 'batch-audit.json'), auditSample(items))
   write(join(dir, 'hashes.json'), Object.fromEntries(items.map((x) => [x.work_id, x.abstract_sha256])))
-  const run = { kind, model_id: MODEL_IDS[kind], version: promptVersion(opts.model, prompt), created: new Date().toISOString(), works: items.length, with_abstract: items.filter((x) => x.abstract.length >= MIN_ABSTRACT).length, fetch_failed: failed, not_returned: notReturned, no_openalex_id: ids.length - oa.size, batches, audit: { seed: AUDIT_SEED, size: AUDIT_SIZE } }
+  const run = { kind, model_id: ABSTRACT_TASKS[kind].modelId, version: promptVersion(opts.model, prompt), created: new Date().toISOString(), works: items.length, with_abstract: items.filter((x) => x.abstract.length >= MIN_ABSTRACT).length, fetch_failed: failed, not_returned: notReturned, no_openalex_id: ids.length - oa.size, batches, audit: { seed: AUDIT_SEED, size: AUDIT_SIZE } }
   write(join(dir, 'run.json'), run)
   writeFileSync(join(dir, 'READ-ME.md'), readMe(dir, kind, batches, opts.model), 'utf8')
   return { dir, run }
@@ -154,7 +155,7 @@ export function audit(dir: string, root: string = REPO_ROOT) {
   const refFile = join(dir, 'batch-audit-out.json')
   if (!existsSync(refFile)) throw new Error('没有参照的回答（batch-audit-out.json）')
   const ans = answersOf(dir), ref = json(refFile) as Record<string, unknown>
-  const score = run.kind === 'design' ? scoreDesign(ans, ref) : run.kind === 'roles' ? scoreRoles(ans, ref) : scoreEffects(ans, ref)
+  const score = ABSTRACT_TASKS[run.kind].score(ans, ref)
   const result = { kind: run.kind, reference_is_a_model: true, seed: AUDIT_SEED, score }
   write(join(dir, 'audit.json'), result)
   return result
@@ -176,6 +177,33 @@ export function discard(root: string, dir: string) {
   const removed = abstractFiles(d)
   for (const n of removed) rmSync(join(d, n))
   return { discarded: d, removed }
+}
+
+/**
+ * 按去处算出要写的东西：写到哪、报告、怎么写（`writeOut` 留到摘要删干净之后再调）。只按「装成什么」分两支，不按任务名分。
+ * 同一版本已有的文件：只按作品合并条目，文件头不动；没有新条目就不改文件。
+ */
+function packOutput(
+  root: string, run: { version: string; model_id: string }, pack: AbstractPacking, input: PackInput,
+): { target: string; report: { packaged: number }; writeOut: () => void } {
+  if (pack.into === 'candidates') {
+    const r = pack.build(input)
+    const target = join(root, PACK_DIR.candidates, `${run.model_id}-${run.version}.json`)
+    const writeOut = () => {
+      if (!r.file.items.length) return
+      if (existsSync(target)) { const old = json(target) as CandidateFile; write(target, { ...old, items: mergeByWork(old.items, r.file.items) }) }
+      else { mkdirSync(join(root, PACK_DIR.candidates), { recursive: true }); write(target, r.file) }
+    }
+    return { target, report: r.report, writeOut }
+  }
+  const r = pack.build(input)
+  const target = join(root, PACK_DIR.package, `${run.model_id}-${run.version}-001.json`)
+  const writeOut = () => {
+    if (!r.pkg.items.length) return
+    if (existsSync(target)) { const old = json(target) as TagPackage; write(target, { ...old, items: mergeByWork(old.items, r.pkg.items) }) }
+    else write(target, r.pkg)
+  }
+  return { target, report: r.report, writeOut }
 }
 
 /**
@@ -208,29 +236,11 @@ export function build(root: string, dirArg: string) {
   }
   const hashes = json(join(dir, 'hashes.json')) as Record<string, string>
   const abstracts: Record<string, string> = Object.fromEntries(inputs.map((x) => [x.work_id, x.abstract]))
-  const vocab = run.kind === 'design' ? '' : readFileSync(join(dir, 'vocab.txt'), 'utf8')
+  const task = ABSTRACT_TASKS[run.kind]
+  const vocab = task.vocab ? readFileSync(join(dir, 'vocab.txt'), 'utf8') : ''
   // 先在内存里算好，再删摘要，最后写文件
-  let target: string, report: { packaged: number }, writeOut: () => void
-  if (run.kind === 'effects') {
-    const r = effectsFile(ans, abstracts, hashes, run.version, vocab)
-    target = join(root, 'data', 'model-candidates', `${run.model_id}-${run.version}.json`)
-    report = r.report
-    // 同一版本已有的文件：只按作品合并条目，文件头不动；没有新条目就不改文件
-    writeOut = () => {
-      if (!r.file.items.length) return
-      if (existsSync(target)) { const old = json(target) as CandidateFile; write(target, { ...old, items: mergeByWork(old.items, r.file.items) }) }
-      else { mkdirSync(join(root, 'data', 'model-candidates'), { recursive: true }); write(target, r.file) }
-    }
-  } else {
-    const r = run.kind === 'design' ? designPackage(ans, hashes, run.version, EVIDENCE_CONTRACT_VERSION) : rolesPackage(ans, vocab, hashes, run.version, EVIDENCE_CONTRACT_VERSION)
-    target = join(root, 'imports', `${run.model_id}-${run.version}-001.json`)
-    report = r.report
-    writeOut = () => {
-      if (!r.pkg.items.length) return
-      if (existsSync(target)) { const old = json(target) as TagPackage; write(target, { ...old, items: mergeByWork(old.items, r.pkg.items) }) }
-      else write(target, r.pkg)
-    }
-  }
+  const input: PackInput = { answers: ans, abstracts, hashes, vocab, version: run.version, contract: EVIDENCE_CONTRACT_VERSION }
+  const { target, report, writeOut } = packOutput(root, run, task.pack, input)
   const auditResult = existsSync(join(dir, 'audit.json')) ? json(join(dir, 'audit.json')) : null
   // 删摘要，再用摘要原文的片段在剩下的每个文件里找（模型留下的草稿、别的键名都算）
   const probes = Object.values(abstracts).filter((a) => a.length >= MIN_ABSTRACT).flatMap((a) => [a.slice(0, 60), a.slice(Math.floor(a.length / 2), Math.floor(a.length / 2) + 60)])

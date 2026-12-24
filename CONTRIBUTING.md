@@ -40,12 +40,19 @@ pnpm site:build && pnpm site:serve   # 想在本机看页面时（打印本机�
 
 结构闸的规则分四个文件，命令 `scripts/check.ts` 只管取参数、依次跑、打印：词表在 `scripts/lib/check-vocab.ts`，数据文件在 `scripts/lib/check-data.ts`，导出读回在 `scripts/lib/check-export.ts`，只追加在 `scripts/lib/check-append-only.ts`。数据文件与导出读回的规则登记在表里（`DATA_RULES`、`EXPORT_RULES`），每条有编号；报出的问题带着编号（`rule`），打印时不印。要加一条规则，就在表里登记一行，并在 `scripts/check-rules.test.ts` 里写它怎么坏一处——那里核对表里每条规则都有一例。问题清单的先后是外层按文件、内层按登记顺序，挪动表里的一行就是改清单（`scripts/check-problems.test.ts` 的快照会红）。
 
+入库（issue 那一条）分两个文件。规则在 `scripts/lib/intake-core.ts`（自己不读写文件）：每种断言怎么校验是一个小函数，按种类登记在 `ITEM_BUILDERS` 里，它收哪些操作登记在 `OPS` 里——两张表的键都是引擎的断言种类，引擎多了一种而这里没登记，类型检查不过；拒收的句子也在这里（`REJECT_TEXT`，每个拒绝码都要有）。流程在 `scripts/intake.ts`：`runIntake` 只有四步——读状态、排队、处理一条（`processIssue`，回一个带标签的结果，九种出口各一个标签）、按结果收尾。收尾分两半：对 issue 说什么、打什么标签、关不关在 `announce`；撤不撤回这条刚收下的断言、后面的还处不处理、记成处理过还是跳过登记在 `EXIT_RULES`。**撤回的只有搁置与延后两种**，是照现状登记的（推送失败不撤），不要顺手统一；入库时刻的递增时钟整次运行只有一个（`openState` 里那个 `now`）。改这两处中的任何一处都会改写进账本的行或回给 issue 的话（`scripts/intake-exits.test.ts` 的快照会红）。
+
+读摘要的任务登记在 `scripts/lib/abstract-runs.ts` 的任务表（`ABSTRACT_TASKS`）里：一行写明模型 id、要不要词表清单、选哪些作品、回答装成什么（贡献包还是候选数字文件，两种去处写法不同，用标签分开）、抽查怎么打分；提示词是 `prompts/abstract-<任务名>.txt`。流程 `scripts/abstracts.ts` 只照表走，不按任务名分支——要加一种任务，就加一行、放一份提示词。
+
+入库与页面都要守的数（不认可的理由最少几个字、评议能表哪几种态）只定义在 `scripts/lib/shared-rules.ts`，两边都从那里引；这个文件会打进浏览器包，所以不许引入任何东西。
+
 | 测试 | 钉什么 | 快照 |
 |---|---|---|
 | `scripts/export-bytes.test.ts` | 冻结夹具仓在固定时刻的导出：每个文件的字节数与 sha256 | `scripts/export-bytes.snap.json` |
 | `scripts/tag-bytes.test.ts` | 打标签器的版本号、包文件名、包文件的字节 | `scripts/tag-bytes.snap.json` |
 | `scripts/import-bytes.test.ts` | 贡献包入库写出的每一行（编号、时刻、note）；八种整包拒绝 | `scripts/import-bytes.snap.json` |
 | `scripts/intake-exits.test.ts` | 入库流程九个出口：账本、评论全文、标签、关闭、git 命令；拒收词条与回执全文 | `scripts/intake-exits.snap.json` |
+| `scripts/evaluate-output.test.ts` | `pnpm evaluate` 在冻结夹具仓与空仓上打印的每一行，中英各一份 | `scripts/evaluate-output.snap.json` |
 | `scripts/check-problems.test.ts` | 结构闸与导出检查在每条规则各坏一处时的问题清单（位置、文字、先后） | `scripts/check-problems.snap.json` |
 | `scripts/site-text.test.ts` | 页面文案中英两份的规范化哈希 | `scripts/site-text.snap.json` |
 | `site/test/dom-shape.mjs` | 作品页、标签页、入口页、规则页的 DOM 结构（不含文字） | `site/test/dom-shape.snap.json` |
@@ -57,11 +64,11 @@ pnpm site:build && pnpm site:serve   # 想在本机看页面时（打印本机�
 
 `buildFrozenLedger` 的输入故意不按导出的次序摆（别名倒着写、后提交的出处字典序在前、维护者登录名逆序、两篇落在同一个分片而键小的后写）：导出里每一处排序都要靠它自己排出来，删掉哪一处，`export-bytes` 就红。往夹具里加东西时别顺手排好。
 
-快照红了：先看差在哪。不是有意改行为，就是改坏了，改回去。有意的，前六个带 `SMT_UPDATE_SNAPSHOTS=1` 重跑那一个测试文件（`SMT_UPDATE_SNAPSHOTS=1 node --import tsx --test scripts/<名字>.test.ts`），页面结构那个带 `--update`，浏览器检查的名字清单带 `--update-checks`（整套都跑、全部通过才重写）；快照的差异与代码改动放在同一次提交里，提交说明写清行为变了什么。带 `SMT_UPDATE_SNAPSHOTS=1` 时，跑到的名字写成新值，没跑到的原样留着；整份都跑了且全部通过，才把没人用的名字去掉——所以带 `--test-name-pattern` 只重拍其中一条不会删掉别的。平时比对，快照里多出来、没有测试在用的名字会让那个测试文件失败（测试删了或改了名，就整份重拍一次）。`site/test/dom-shape.mjs` 发现 `site/dist` 比页面源码旧会直接退出 2，不拿旧产物比；`pnpm site:test` 在浏览器检查之后接着跑它。真实仓数据的逐字节对比不进仓（数据每天在长）：重构某一步前后各导出一次真实仓、给同样的时刻与提交号（`scripts/lib/export-run.ts` 的 `runExport({ out, now, sourceCommit })`；命令行没有这两个参数），两个目录自己比。
+快照红了：先看差在哪。不是有意改行为，就是改坏了，改回去。有意的，前七个带 `SMT_UPDATE_SNAPSHOTS=1` 重跑那一个测试文件（`SMT_UPDATE_SNAPSHOTS=1 node --import tsx --test scripts/<名字>.test.ts`），页面结构那个带 `--update`，浏览器检查的名字清单带 `--update-checks`（整套都跑、全部通过才重写）；快照的差异与代码改动放在同一次提交里，提交说明写清行为变了什么。带 `SMT_UPDATE_SNAPSHOTS=1` 时，跑到的名字写成新值，没跑到的原样留着；整份都跑了且全部通过，才把没人用的名字去掉——所以带 `--test-name-pattern` 只重拍其中一条不会删掉别的。平时比对，快照里多出来、没有测试在用的名字会让那个测试文件失败（测试删了或改了名，就整份重拍一次）。`site/test/dom-shape.mjs` 发现 `site/dist` 比页面源码旧会直接退出 2，不拿旧产物比；`pnpm site:test` 在浏览器检查之后接着跑它。真实仓数据的逐字节对比不进仓（数据每天在长）：重构某一步前后各导出一次真实仓、给同样的时刻与提交号（`scripts/lib/export-run.ts` 的 `runExport({ out, now, sourceCommit })`；命令行没有这两个参数），两个目录自己比。
 
 ## 结构只许变好
 
-`scripts/repo-hygiene.test.ts` 后半把四样东西以现状为上限登记在豁免表里：超过 80 行的函数、命令文件之间的引入、超过 160 列的行、页面对脚本侧的引入（另钉两条零：`scripts/lib/` 不引命令文件；页面源码里动态引入的来源必须是写死的字符串）。命令文件之间的引入已经清零，表是空的：几条命令都要用的东西放 `scripts/lib/`。同一条规则只定义一处的（模型 id 的形状、名片快照的拼法，都在 `scripts/lib/store.ts`）另登记在 `SINGLE_DEFINITIONS` 里，别处再写一遍测试就红。规矩是**单项与合计都只减不增**：
+`scripts/repo-hygiene.test.ts` 后半把四样东西以现状为上限登记在豁免表里：超过 80 行的函数、命令文件之间的引入、超过 160 列的行、页面对脚本侧的引入（另钉两条零：`scripts/lib/` 不引命令文件；页面源码里动态引入的来源必须是写死的字符串）。命令文件之间的引入已经清零，表是空的：几条命令都要用的东西放 `scripts/lib/`。同一条规则只定义一处的（模型 id 的形状、名片快照的拼法在 `scripts/lib/store.ts`，不认可的理由最少几个字、评议的表态清单在 `scripts/lib/shared-rules.ts`）另登记在 `SINGLE_DEFINITIONS` 里，别处再写一遍测试就红。规矩是**单项与合计都只减不增**：
 
 - 多出一项、哪个数变大，测试红；哪一项已经达标或变小了却没改表，测试也红。
 - **搬家不算新增**：文件改名、移动，或把一个文件、一个函数拆开时，表里的条目可以换键、可以拆成几条，只要合计（`LONG_FUNCTIONS_TOTAL`、`WIDE_LINES_TOTAL`）不涨。合计只许改小；提交里合计没动，评审就知道新出现的键是搬来的。

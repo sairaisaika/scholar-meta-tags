@@ -8,12 +8,13 @@ import {
   type EvidenceDirection, type EvidenceEffectMetric, type EvidenceFacetId, type EvidenceRecord, type EvidenceRowEffectInput, type EvidenceWorkCard,
   type SynthesisContext,
 } from 'scholar-meta'
+import { MIN_DISPUTE_REASON, REVIEW_OPS, type ReviewOp } from '../../scripts/lib/shared-rules.js'
 import { config } from './data.js'
 
 export type RowKind = 'continuous' | 'binary' | 'ordinal' | 'rate' | 'survival' | 'correlation' | 'qualitative' | 'composite' | 'metadata'
 export const ROW_KINDS: readonly RowKind[] = ['continuous', 'binary', 'ordinal', 'rate', 'survival', 'correlation', 'qualitative', 'composite', 'metadata']
 
-export interface Vote { op: 'endorse' | 'dispute' | 'unsure'; reason: string }
+export interface Vote { op: ReviewOp; reason: string }
 
 export interface ReExtractDraft {
   metric: EvidenceEffectMetric | ''
@@ -91,7 +92,7 @@ export function reviveDraft(raw: unknown): Draft {
   d.facets = Object.fromEntries(Object.entries(isObj(raw.facets) ? raw.facets : {}).filter(([, v]) => typeof v === 'string')) as Record<string, string>
   d.votes = {}
   for (const [subject, v] of Object.entries(isObj(raw.votes) ? raw.votes : {})) {
-    if (isObj(v) && (v.op === 'endorse' || v.op === 'dispute' || v.op === 'unsure')) d.votes[subject] = { op: v.op, reason: typeof v.reason === 'string' ? v.reason : '' }
+    if (isObj(v) && (REVIEW_OPS as readonly unknown[]).includes(v.op)) d.votes[subject] = { op: v.op as ReviewOp, reason: typeof v.reason === 'string' ? v.reason : '' }
   }
   d.reExtract = Object.fromEntries(Object.entries(isObj(raw.reExtract) ? raw.reExtract : {}).filter(([, v]) => isObj(v)).map(([id, v]) => [id, reviveReExtract(v)]))
   d.rowsSeen = flags(raw.rowsSeen)
@@ -210,7 +211,7 @@ export function formIssues(d: Draft, t: Record<string, string>): FormIssue[] {
     if (!d.locator.trim()) out.push({ field: 'locator', text: t.rowLocatorRequired! })
   }
   for (const [subject, v] of Object.entries(d.votes)) {
-    if (v.op === 'dispute' && v.reason.trim().length < 10) out.push({ field: `vote:${subject}`, text: t.disputeReason! })
+    if (v.op === 'dispute' && v.reason.trim().length < MIN_DISPUTE_REASON) out.push({ field: `vote:${subject}`, text: t.disputeReason! })
     // 自己提出又自己认可：入库会以 self_endorse 拒掉认可
     const proposed = subject.startsWith('tag:') ? d.newTags.find((x) => `tag:${normalizeTag(x)}` === subject) : undefined
     if (v.op === 'endorse' && proposed) out.push({ field: `vote:${subject}`, text: (t.selfEndorse ?? '').replace('{tag}', proposed) })

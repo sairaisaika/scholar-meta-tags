@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 128 个：已实现 128，计划 0。
+场景 131 个：已实现 131，计划 0。
 
 ## 读摘要：让模型判角色、找数字（`spec/abstract.feature`）
 
@@ -58,11 +58,14 @@
 | SMT-HYGIENE-011 | 页面不把脚本侧的代码带进浏览器 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-012 | 结构豁免表不留过期条目 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-013 | 超宽的行只减不增 | 已实现 | `scripts/repo-hygiene.test.ts` |
-| SMT-HYGIENE-014 | 同一条规则只定义一处 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-014 | 同一条规则只定义一处 | 已实现 | `scripts/intake-structure.test.ts`、`scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-015 | 贡献包入库的规则与读写分开，换一种来源不用改规则 | 已实现 | `scripts/import-core.test.ts` ×3 |
 | SMT-HYGIENE-018 | 导出目录里的文件与导出文件清单一一对应 | 已实现 | `scripts/export.test.ts` |
 | SMT-HYGIENE-019 | 加一个导出文件只在清单里加一行 | 已实现 | `scripts/export.test.ts` |
 | SMT-HYGIENE-020 | 给结构闸加一条规则就是登记一行，报出的问题带着规则的编号 | 已实现 | `scripts/check-rules.test.ts` ×5 |
+| SMT-HYGIENE-021 | 每种断言怎么校验登记在一张表里，少登记一种过不了类型检查 | 已实现 | `scripts/intake-structure.test.ts` |
+| SMT-HYGIENE-022 | 加一种读摘要的任务只在任务表里加一行 | 已实现 | `scripts/abstracts.test.ts` |
+| SMT-HYGIENE-023 | 入库的每种出口怎么收尾登记在一张表里 | 已实现 | `scripts/intake-structure.test.ts` |
 | SMT-HYGIENE-016 | 浏览器测试的一段失败，不拖垮别的段 | 已实现 | `scripts/site-test.test.ts` ×4 |
 | SMT-HYGIENE-017 | 浏览器测试不按界面文字找元素 | 已实现 | `scripts/site-test.test.ts` ×5 |
 
@@ -199,9 +202,10 @@
 
 ## 还没挂到任何场景的测试文件
 
-这些文件里的测试照常在跑，只是还没有对应的场景（8 个）——补场景时从这里挑：
+这些文件里的测试照常在跑，只是还没有对应的场景（9 个）——补场景时从这里挑：
 
 - `scripts/check-problems.test.ts`
+- `scripts/evaluate-output.test.ts`
 - `scripts/export-bytes.test.ts`
 - `scripts/import-bytes.test.ts`
 - `scripts/intake-exits.test.ts`

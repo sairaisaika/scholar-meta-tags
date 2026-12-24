@@ -17,6 +17,7 @@ import type {
 import { annotationId, isWorkKey } from './store.js'
 import type { SmtConfig, FacetVocab } from './store.js'
 import type { Permission } from './github.js'
+import { MIN_DISPUTE_REASON, REVIEW_OPS } from './shared-rules.js'
 
 // ── 解析 ────────────────────────────────────────────────────────────────────────
 
@@ -218,12 +219,11 @@ export function submissionWorkKey(raw: unknown): string | null {
   return key && isWorkKey(key) ? key : null
 }
 const OPS: Record<EvidenceAnnotationKind, readonly EvidenceAnnotationOp[]> = {
-  tag: ['add', 'remove'], facet: ['add', 'remove'], row: ['add', 'remove'], review: ['endorse', 'dispute', 'unsure'],
+  tag: ['add', 'remove'], facet: ['add', 'remove'], row: ['add', 'remove'], review: REVIEW_OPS,
   binding: ['add', 'remove'], independence: ['set'], appraisal: ['add', 'remove'],
 }
 const ROW_CONTEXT_KEYS = ['row_id', 'outcome', 'comparison', 'population', 'timepoint', 'unit', 'analysis', 'kind', 'locator', 'study_id', 'timepoint_raw'] as const
 const ROW_ID = /^[A-Za-z0-9_-]{1,64}$/
-const MIN_DISPUTE_REASON = 10
 
 const rejectText = (code: RejectCode, detail?: string) => `${REJECT_TEXT[code].zh} / ${REJECT_TEXT[code].en}${detail ? `：${detail}` : ''}`
 
@@ -313,93 +313,119 @@ interface BuildCtx {
 }
 type Built = { ok: true; subject: string; payload: EvidenceAnnotationPayload } | { ok: false; code: RejectCode; detail?: string }
 
-function buildItem(kind: EvidenceAnnotationKind, op: EvidenceAnnotationOp, subjectIn: string | null, p: Record<string, unknown>, b: BuildCtx): Built {
-  const { ctx, actor, workId } = b
-  const contributor = actor.tier === 'contributor'
-  switch (kind) {
-    case 'tag': {
-      const key = normalizeTag(p.tag)
-      if (!key || typeof p.tag !== 'string') return { ok: false, code: 'tag_invalid' }
-      const subject = `tag:${key}`
-      if (subjectIn && normalizeSubject(subjectIn) !== subject) return { ok: false, code: 'subject_mismatch' }
-      return { ok: true, subject, payload: { kind: 'tag', tag: p.tag.trim() } }
-    }
-    case 'facet': {
-      if (!text(p.facet)) return { ok: false, code: 'facet_unknown' }
-      const spec = ctx.facets.facets[p.facet]
-      if (!spec) return { ok: false, code: 'facet_unknown', detail: p.facet }
-      if (!text(p.value) || !spec.values.includes(p.value)) return { ok: false, code: 'facet_value_unknown', detail: `${p.facet} ∌ ${String(p.value)}` }
-      const subject = `facet:${p.facet}`
-      if (subjectIn && subjectIn !== subject) return { ok: false, code: 'subject_mismatch' }
-      stripQuote(p, b, subject)
-      const locator = text(p.locator) ? p.locator.trim().slice(0, 200) : null
-      return { ok: true, subject, payload: { kind: 'facet', facet: p.facet, value: p.value, locator } }
-    }
-    case 'row': {
-      if (!isRecord(p.context) || !text(p.context.row_id) || !ROW_ID.test(p.context.row_id)) return { ok: false, code: 'row_invalid', detail: ROW_ISSUE_TEXT.invalid_or_duplicate_outcome_id!.zh }
-      const subject = `row:${p.context.row_id}`
-      if (subjectIn && subjectIn !== subject) return { ok: false, code: 'subject_mismatch' }
-      if (op === 'add' && !b.rowsOnWork.has(subject) && b.rowsOnWork.size >= ctx.config.abuse.max_rows_per_work) return { ok: false, code: 'rows_per_work_limit' }
-      // 剥掉不属于输入的字段：审核事实由编辑层的 independence 断言给；quote 只留 issue
-      const context: Record<string, unknown> = {}
-      for (const [k, v] of Object.entries(p.context)) {
-        if ((ROW_CONTEXT_KEYS as readonly string[]).includes(k)) { if (v !== undefined && v !== null && v !== '') context[k] = v; continue }
-        b.ignored.push({ index: b.index, subject, field: `context.${k}` })
-      }
-      stripQuote(p, b, subject)
-      const direction = p.direction === null || p.direction === undefined ? null : (EVIDENCE_DIRECTIONS as readonly string[]).includes(p.direction as string) ? (p.direction as EvidenceDirection) : undefined
-      if (direction === undefined) return { ok: false, code: 'row_invalid', detail: 'direction' }
-      const checked = checkRow(workId, p.context.row_id, p.effect ?? null, direction, context)
-      if (!checked.ok) return { ok: false, code: 'row_invalid', detail: checked.detail }
-      const payload: Extract<EvidenceAnnotationPayload, { kind: 'row' }> = {
-        kind: 'row', context: checked.context, effect: checked.effect, direction,
-        ...(text(p.higher_is_better_reason) ? { higher_is_better_reason: p.higher_is_better_reason.trim().slice(0, 300) } : {}),
-      }
-      return { ok: true, subject, payload }
-    }
-    case 'review': {
-      if (!subjectIn) return { ok: false, code: 'subject_unknown' }
-      const subject = normalizeSubject(subjectIn)
-      const target = b.proposed.get(subject)
-      if (!target) return { ok: false, code: 'subject_unknown', detail: subject }
-      if (op === 'endorse' && target.by.id === actor.id) return { ok: false, code: 'self_endorse' }
-      const reason = text(p.reason) ? p.reason.trim().slice(0, 1000) : null
-      if (op === 'dispute' && (!reason || reason.length < MIN_DISPUTE_REASON)) return { ok: false, code: 'dispute_reason_too_short' }
-      let re: NonNullable<Extract<EvidenceAnnotationPayload, { kind: 'review' }>['re_extraction']> | null = null
-      if (p.re_extraction !== undefined && p.re_extraction !== null) {
-        if (!isRecord(p.re_extraction)) return { ok: false, code: 'review_invalid' }
-        const d = p.re_extraction.direction
-        const direction = d === null || d === undefined ? null : (EVIDENCE_DIRECTIONS as readonly string[]).includes(d as string) ? (d as EvidenceDirection) : undefined
-        if (direction === undefined) return { ok: false, code: 'review_invalid', detail: 'direction' }
-        const checked = checkRow(workId, 'x', p.re_extraction.effect ?? null, direction, PROBE_CONTEXT)
-        if (!checked.ok) return { ok: false, code: 'review_invalid', detail: checked.detail }
-        re = { effect: checked.effect, direction }
-      }
-      if (op === 'endorse' && subject.startsWith('row:') && !re && contributor) return { ok: false, code: 'row_endorse_needs_re_extraction' }
-      const payload: Extract<EvidenceAnnotationPayload, { kind: 'review' }> = { kind: 'review', reason, ...(re ? { re_extraction: re, peeked: p.peeked === true } : {}) }
-      return { ok: true, subject, payload }
-    }
-    case 'binding': {
-      if (!subjectIn) return { ok: false, code: 'subject_mismatch' }
-      const key = normalizeTag(subjectIn.replace(/^binding:/, ''))
-      if (!key) return { ok: false, code: 'tag_invalid' }
-      const topic = p.topic
-      if (topic !== null && (!isRecord(topic) || !text(topic.id) || !TOPIC_ID.test(topic.id) || !text(topic.display_name))) return { ok: false, code: 'binding_invalid' }
-      return { ok: true, subject: `binding:${key}`, payload: { kind: 'binding', topic: topic === null ? null : { id: (topic as { id: string }).id, display_name: (topic as { display_name: string }).display_name.trim().slice(0, 200) } } }
-    }
-    case 'independence': {
-      if (!subjectIn || !subjectIn.startsWith('row:')) return { ok: false, code: 'subject_unknown' }
-      if (!b.proposed.has(subjectIn)) return { ok: false, code: 'subject_unknown', detail: subjectIn }
-      if (!text(p.study_id) || !text(p.dependence_id) || typeof p.independence_verified !== 'boolean') return { ok: false, code: 'independence_invalid' }
-      return { ok: true, subject: subjectIn, payload: { kind: 'independence', study_id: p.study_id.trim(), dependence_id: p.dependence_id.trim(), independence_verified: p.independence_verified, note: text(p.note) ? p.note.trim().slice(0, 500) : null } }
-    }
-    case 'appraisal': {
-      if (!text(p.tool) || !(EVIDENCE_ROB_TOOLS as readonly string[]).includes(p.tool) || !text(p.overall) || !(EVIDENCE_ROB_JUDGEMENTS as readonly string[]).includes(p.overall) || !text(p.source)) return { ok: false, code: 'appraisal_invalid' }
-      const subject = `appraisal:${p.tool}`
-      if (subjectIn && subjectIn !== subject) return { ok: false, code: 'subject_mismatch' }
-      return { ok: true, subject, payload: { kind: 'appraisal', tool: p.tool as never, overall: p.overall as never, source: p.source.trim().slice(0, 300) } }
-    }
+/** 标签：归一后的键就是 subject */
+function buildTag(_op: EvidenceAnnotationOp, subjectIn: string | null, p: Record<string, unknown>, _b: BuildCtx): Built {
+  const key = normalizeTag(p.tag)
+  if (!key || typeof p.tag !== 'string') return { ok: false, code: 'tag_invalid' }
+  const subject = `tag:${key}`
+  if (subjectIn && normalizeSubject(subjectIn) !== subject) return { ok: false, code: 'subject_mismatch' }
+  return { ok: true, subject, payload: { kind: 'tag', tag: p.tag.trim() } }
+}
+
+/** 分面：分面与取值都要在词表里；引文剥掉 */
+function buildFacet(_op: EvidenceAnnotationOp, subjectIn: string | null, p: Record<string, unknown>, b: BuildCtx): Built {
+  const { ctx } = b
+  if (!text(p.facet)) return { ok: false, code: 'facet_unknown' }
+  const spec = ctx.facets.facets[p.facet]
+  if (!spec) return { ok: false, code: 'facet_unknown', detail: p.facet }
+  if (!text(p.value) || !spec.values.includes(p.value)) return { ok: false, code: 'facet_value_unknown', detail: `${p.facet} ∌ ${String(p.value)}` }
+  const subject = `facet:${p.facet}`
+  if (subjectIn && subjectIn !== subject) return { ok: false, code: 'subject_mismatch' }
+  stripQuote(p, b, subject)
+  const locator = text(p.locator) ? p.locator.trim().slice(0, 200) : null
+  return { ok: true, subject, payload: { kind: 'facet', facet: p.facet, value: p.value, locator } }
+}
+
+/** 结果行：语境里不属于输入的字段剥掉，其余走引擎验形 */
+function buildRow(op: EvidenceAnnotationOp, subjectIn: string | null, p: Record<string, unknown>, b: BuildCtx): Built {
+  const { ctx, workId } = b
+  if (!isRecord(p.context) || !text(p.context.row_id) || !ROW_ID.test(p.context.row_id)) return { ok: false, code: 'row_invalid', detail: ROW_ISSUE_TEXT.invalid_or_duplicate_outcome_id!.zh }
+  const subject = `row:${p.context.row_id}`
+  if (subjectIn && subjectIn !== subject) return { ok: false, code: 'subject_mismatch' }
+  if (op === 'add' && !b.rowsOnWork.has(subject) && b.rowsOnWork.size >= ctx.config.abuse.max_rows_per_work) return { ok: false, code: 'rows_per_work_limit' }
+  // 剥掉不属于输入的字段：审核事实由编辑层的 independence 断言给；quote 只留 issue
+  const context: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(p.context)) {
+    if ((ROW_CONTEXT_KEYS as readonly string[]).includes(k)) { if (v !== undefined && v !== null && v !== '') context[k] = v; continue }
+    b.ignored.push({ index: b.index, subject, field: `context.${k}` })
   }
+  stripQuote(p, b, subject)
+  const direction = p.direction === null || p.direction === undefined ? null : (EVIDENCE_DIRECTIONS as readonly string[]).includes(p.direction as string) ? (p.direction as EvidenceDirection) : undefined
+  if (direction === undefined) return { ok: false, code: 'row_invalid', detail: 'direction' }
+  const checked = checkRow(workId, p.context.row_id, p.effect ?? null, direction, context)
+  if (!checked.ok) return { ok: false, code: 'row_invalid', detail: checked.detail }
+  const payload: Extract<EvidenceAnnotationPayload, { kind: 'row' }> = {
+    kind: 'row', context: checked.context, effect: checked.effect, direction,
+    ...(text(p.higher_is_better_reason) ? { higher_is_better_reason: p.higher_is_better_reason.trim().slice(0, 300) } : {}),
+  }
+  return { ok: true, subject, payload }
+}
+
+/** 评议：对象要已经有人提出；不认可要写理由；贡献者认可数字要带盲复录 */
+function buildReview(op: EvidenceAnnotationOp, subjectIn: string | null, p: Record<string, unknown>, b: BuildCtx): Built {
+  const { actor, workId } = b
+  const contributor = actor.tier === 'contributor'
+  if (!subjectIn) return { ok: false, code: 'subject_unknown' }
+  const subject = normalizeSubject(subjectIn)
+  const target = b.proposed.get(subject)
+  if (!target) return { ok: false, code: 'subject_unknown', detail: subject }
+  if (op === 'endorse' && target.by.id === actor.id) return { ok: false, code: 'self_endorse' }
+  const reason = text(p.reason) ? p.reason.trim().slice(0, 1000) : null
+  if (op === 'dispute' && (!reason || reason.length < MIN_DISPUTE_REASON)) return { ok: false, code: 'dispute_reason_too_short' }
+  let re: NonNullable<Extract<EvidenceAnnotationPayload, { kind: 'review' }>['re_extraction']> | null = null
+  if (p.re_extraction !== undefined && p.re_extraction !== null) {
+    if (!isRecord(p.re_extraction)) return { ok: false, code: 'review_invalid' }
+    const d = p.re_extraction.direction
+    const direction = d === null || d === undefined ? null : (EVIDENCE_DIRECTIONS as readonly string[]).includes(d as string) ? (d as EvidenceDirection) : undefined
+    if (direction === undefined) return { ok: false, code: 'review_invalid', detail: 'direction' }
+    const checked = checkRow(workId, 'x', p.re_extraction.effect ?? null, direction, PROBE_CONTEXT)
+    if (!checked.ok) return { ok: false, code: 'review_invalid', detail: checked.detail }
+    re = { effect: checked.effect, direction }
+  }
+  if (op === 'endorse' && subject.startsWith('row:') && !re && contributor) return { ok: false, code: 'row_endorse_needs_re_extraction' }
+  const payload: Extract<EvidenceAnnotationPayload, { kind: 'review' }> = { kind: 'review', reason, ...(re ? { re_extraction: re, peeked: p.peeked === true } : {}) }
+  return { ok: true, subject, payload }
+}
+
+/** 绑定：标签键 → 主题（null ＝ 明确不绑） */
+function buildBinding(_op: EvidenceAnnotationOp, subjectIn: string | null, p: Record<string, unknown>, _b: BuildCtx): Built {
+  if (!subjectIn) return { ok: false, code: 'subject_mismatch' }
+  const key = normalizeTag(subjectIn.replace(/^binding:/, ''))
+  if (!key) return { ok: false, code: 'tag_invalid' }
+  const topic = p.topic
+  if (topic !== null && (!isRecord(topic) || !text(topic.id) || !TOPIC_ID.test(topic.id) || !text(topic.display_name))) return { ok: false, code: 'binding_invalid' }
+  return { ok: true, subject: `binding:${key}`, payload: { kind: 'binding', topic: topic === null ? null : { id: (topic as { id: string }).id, display_name: (topic as { display_name: string }).display_name.trim().slice(0, 200) } } }
+}
+
+/** 独立性：只能设在已提出的结果行上 */
+function buildIndependence(_op: EvidenceAnnotationOp, subjectIn: string | null, p: Record<string, unknown>, b: BuildCtx): Built {
+  if (!subjectIn || !subjectIn.startsWith('row:')) return { ok: false, code: 'subject_unknown' }
+  if (!b.proposed.has(subjectIn)) return { ok: false, code: 'subject_unknown', detail: subjectIn }
+  if (!text(p.study_id) || !text(p.dependence_id) || typeof p.independence_verified !== 'boolean') return { ok: false, code: 'independence_invalid' }
+  return { ok: true, subject: subjectIn, payload: { kind: 'independence', study_id: p.study_id.trim(), dependence_id: p.dependence_id.trim(), independence_verified: p.independence_verified, note: text(p.note) ? p.note.trim().slice(0, 500) : null } }
+}
+
+/** 偏倚评估：工具、总评、出处都要有 */
+function buildAppraisal(_op: EvidenceAnnotationOp, subjectIn: string | null, p: Record<string, unknown>, _b: BuildCtx): Built {
+  if (!text(p.tool) || !(EVIDENCE_ROB_TOOLS as readonly string[]).includes(p.tool) || !text(p.overall) || !(EVIDENCE_ROB_JUDGEMENTS as readonly string[]).includes(p.overall) || !text(p.source)) return { ok: false, code: 'appraisal_invalid' }
+  const subject = `appraisal:${p.tool}`
+  if (subjectIn && subjectIn !== subject) return { ok: false, code: 'subject_mismatch' }
+  return { ok: true, subject, payload: { kind: 'appraisal', tool: p.tool as never, overall: p.overall as never, source: p.source.trim().slice(0, 300) } }
+}
+
+/** 一种断言怎么校验：收下就回 subject 与要存的 payload，不收就回拒绝码 */
+type ItemBuilder = (op: EvidenceAnnotationOp, subjectIn: string | null, p: Record<string, unknown>, b: BuildCtx) => Built
+
+/**
+ * 每种断言怎么校验，以种类为键登记。键是引擎的断言种类：引擎多了一种而这里没登记，类型检查不过——
+ * 加一种断言 ＝ 上面写一个小函数、这里加一行（它收哪些操作登记在 `OPS`，同样按种类为键）。
+ */
+export const ITEM_BUILDERS: Record<EvidenceAnnotationKind, ItemBuilder> = {
+  tag: buildTag, facet: buildFacet, row: buildRow, review: buildReview, binding: buildBinding, independence: buildIndependence, appraisal: buildAppraisal,
+}
+
+function buildItem(kind: EvidenceAnnotationKind, op: EvidenceAnnotationOp, subjectIn: string | null, p: Record<string, unknown>, b: BuildCtx): Built {
+  return ITEM_BUILDERS[kind](op, subjectIn, p, b)
 }
 
 /** `tag:` 的 subject 归一后比较（用户可能写 `tag:ADHD`） */

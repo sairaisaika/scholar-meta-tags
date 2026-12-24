@@ -8,7 +8,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { validateTagContribution } from 'scholar-meta'
 import { audit, build, discard, prepare } from './abstracts.js'
-import { abstractFromInverted, auditSample, effectsFile, literalNumbers, mergeByWork, promptVersion, rolesPackage, scoreRoles, vocabNames, vocabText } from './lib/abstract-runs.js'
+import { ABSTRACT_KINDS, ABSTRACT_TASKS, MODEL_IDS, abstractFromInverted, auditSample, effectsFile, literalNumbers, mergeByWork, promptVersion, rolesPackage, scoreRoles, vocabNames, vocabText } from './lib/abstract-runs.js'
+import type { AbstractKind, AbstractTask } from './lib/abstract-runs.js'
 import { loadCandidates } from './lib/candidates.js'
 import { makeTempRepo } from './lib/test-fixtures.js'
 import { REPO_ROOT, loadVocab } from './lib/store.js'
@@ -116,3 +117,58 @@ test('完整一轮（假 OpenAlex）：prepare → 回答 → audit → build；
     assert.equal(loadCandidates(root, new Set()).problems.length, 0)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+// @spec SMT-HYGIENE-022
+test('读摘要的任务表：加一种任务只在表里加一行，流程不按任务名分支——临时登记第四种任务，准备、抽查、出包照常走完', async () => {
+  // 三种任务都在表里；任务名、模型 id 都从表里来
+  assert.deepEqual(ABSTRACT_KINDS, ['design', 'roles', 'effects'])
+  assert.deepEqual(MODEL_IDS, { design: 'smt-abstract-design', roles: 'smt-abstract-roles', effects: 'smt-abstract-effects' })
+  assert.deepEqual(ABSTRACT_KINDS.map((k) => [ABSTRACT_TASKS[k].vocab, ABSTRACT_TASKS[k].select.from, ABSTRACT_TASKS[k].pack.into]), [[false, 'cards', 'package'], [true, 'neighbors', 'package'], [true, 'neighbors', 'candidates']])
+  // 流程文件里没有拿任务名去比的分支（用法说明里列出任务名不算）
+  const flow = readFileSync(join(REPO_ROOT, 'scripts', 'abstracts.ts'), 'utf8')
+  const branches = flow.split('\n').filter((line) => new RegExp(`[!=]==\\s*'(?:${ABSTRACT_KINDS.join('|')})'|'(?:${ABSTRACT_KINDS.join('|')})'\\s*[!=]==|\\bkind\\s*[!=]==`).test(line))
+  assert.deepEqual(branches, [], `scripts/abstracts.ts 里按任务名分支了：\n${branches.join('\n')}`)
+
+  // 表里加一行（不改流程的任何一行）：一种只回「是不是综述」的新任务，装成贡献包
+  const tasks = ABSTRACT_TASKS as Record<string, AbstractTask>
+  const kind = 'review-flag' as AbstractKind
+  tasks[kind] = {
+    modelId: 'smt-abstract-review-flag', vocab: false, select: { from: 'cards' },
+    score: (answers, reference) => ({ same: Object.keys(reference).filter((w) => answers[w] === reference[w]).length, of: Object.keys(reference).length }),
+    pack: { into: 'package', build: ({ answers, hashes, version, contract }) => {
+      const items = Object.keys(answers).sort().filter((w) => answers[w] === true && hashes[w]).map((w) => ({ work_id: w, tags: [{ tag: 'Review', confidence: 0.8, rationale: 'flag read from the abstract' }] }))
+      return { pkg: { contract, tagger: { id: 'smt-abstract-review-flag', version }, items }, report: { answered: Object.keys(answers).length, packaged: items.length, skipped: {} } }
+    } },
+  }
+  const root = makeTempRepo()
+  try {
+    mkdirSync(join(root, 'prompts'), { recursive: true })
+    mkdirSync(join(root, 'imports'), { recursive: true })
+    writeFileSync(join(root, 'prompts', `abstract-${kind}.txt`), 'Answer true when the abstract describes a review.\n')
+    const work = (n: number) => ({ work_id: `doi:10.1/r${n}`, aliases: [], card: { id: `openalex:W${n}`, doi: `10.1/r${n}`, title: `Paper ${n}`, year: 2020, publication_type: 'article', abstract: null }, snapshot_at: '2026-01-01T00:00:00Z' })
+    writeFileSync(join(root, 'data', 'works', '00.jsonl'), [1, 2].map((n) => JSON.stringify(work(n))).join('\n') + '\n')
+    const text = 'We systematically searched four databases and pooled the results of every randomised trial that met the inclusion criteria.'
+    const fakeFetch = (async (url: string) => {
+      const ids = String(url).split('openalex:')[1]!.split('|')
+      return new Response(JSON.stringify({ results: ids.map((id) => ({ id: `https://openalex.org/${id}`, abstract_inverted_index: Object.fromEntries(text.split(' ').map((w, i) => [`${w}${i}`, [i]])) })) }))
+    }) as typeof fetch
+    const { dir, run } = await prepare(root, kind, { model: 'claude-haiku-5-5', batch: 5, limit: null, works: null, all: false, out: join(root, 'local', 'abstract-runs', 'flag1') }, fakeFetch)
+    assert.deepEqual([run.kind, run.model_id, run.works, run.batches], [kind, 'smt-abstract-review-flag', 2, 1])
+    // 这一行说不要词表清单：运行目录里没有，READ-ME 里也不让参照去读它
+    assert.ok(!existsSync(join(dir, 'vocab.txt')) && !readFileSync(join(dir, 'READ-ME.md'), 'utf8').includes('vocab.txt'))
+    writeFileSync(join(dir, 'batch-0-out.json'), JSON.stringify({ 'doi:10.1/r1': true, 'doi:10.1/r2': false }))
+    writeFileSync(join(dir, 'batch-audit-out.json'), JSON.stringify({ 'doi:10.1/r1': true, 'doi:10.1/r2': true }))
+    assert.deepEqual(audit(dir, root).score, { same: 1, of: 2 })
+    const receipt = build(root, dir)
+    assert.deepEqual([receipt.model, receipt.written, receipt.report.packaged, receipt.read], ['smt-abstract-review-flag', `imports/smt-abstract-review-flag-${run.version}-001.json`, 1, ['doi:10.1/r1', 'doi:10.1/r2']])
+    assert.deepEqual(JSON.parse(readFileSync(join(root, receipt.written!), 'utf8')).items.map((i: { work_id: string }) => i.work_id), ['doi:10.1/r1'])
+    // 读过的下一轮不再选：按这一行的模型 id 去认
+    const again = await prepare(root, kind, { model: 'claude-haiku-5-5', batch: 5, limit: null, works: null, all: false, out: join(root, 'local', 'abstract-runs', 'flag2') }, fakeFetch)
+    assert.equal(again.run.works, 0)
+  } finally {
+    delete tasks[kind]
+    rmSync(root, { recursive: true, force: true })
+  }
+  assert.deepEqual(Object.keys(ABSTRACT_TASKS), ['design', 'roles', 'effects'])
+})
+
