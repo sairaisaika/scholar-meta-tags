@@ -4,7 +4,8 @@
  * 设计缺 locator 封顶 pending；贡献者 row context 的 reviewed / independence_verified 被剥掉并记 field_ignored；空数据导出合法。
  */
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { readCommunityExport, createCommunityPorts } from 'scholar-meta'
@@ -205,4 +206,69 @@ test('黑名单：留档不计；导出的 pending 只放标签', () => {
   assert.equal(after.files.manifest.counts.works, 0)
   assert.equal(after.files.manifest.counts.assertions, 1)
   assert.equal(after.files.manifest.counts.contributors, 0)
+})
+
+// ── 特征测试（只钉现状，不带规格标记）：导出这一趟的报错路径、提交号怎么取、先清空输出目录、自检里的篇数核对 ──────────────
+const assertionFile = (root: string) => join(root, 'data', 'assertions', monthFile(now).rel)
+/** 仓里有一篇被打过标签的作品（导出里就有一篇） */
+function repoWithOneWork(): string {
+  const root = makeTempRepo()
+  const actor: Actor = { id: 'gh:1', login: 'alice', tier: 'contributor', type: 'User', created_at: '2020-01-01T00:00:00Z' }
+  const r = validateSubmission({ form: FORM_ID, work_id: W, items: [{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }] }, actor, {
+    config: loadConfig(root), facets: loadVocab(root).facets, existing: [], now, source: { issue: 1, form: FORM_ID },
+  })
+  assert.deepEqual(r.rejected, [])
+  appendJsonl(assertionFile(root), r.accepted)
+  return root
+}
+const exportOf = (root: string, over: Parameters<typeof runExport>[0] = {}) => runExport({ root, out: 'export/v1', now, sourceCommit: 'test', repository: 'https://example.org/r', maintainers: ['m'], ...over })
+
+test('导出拒绝带病的仓：断言文件有坏行、候选数字文件有问题，都抛错并点出文件（不写出导出）', () => {
+  const broken = repoWithOneWork()
+  const file = assertionFile(broken)
+  writeFileSync(file, `${readFileSync(file, 'utf8')}{不是 JSON\n`)
+  assert.throws(() => exportOf(broken), { message: `断言文件有坏行：${file}:2` })
+  assert.equal(existsSync(join(broken, 'export')), false)
+
+  const root = repoWithOneWork()
+  mkdirSync(join(root, 'data', 'model-candidates'), { recursive: true })
+  writeFileSync(join(root, 'data', 'model-candidates', 'a.json'), '不是 JSON')
+  writeFileSync(join(root, 'data', 'model-candidates', 'b.json'), JSON.stringify({ format: 'nope' }))
+  assert.throws(() => exportOf(root), { message: '候选数字文件有问题：data/model-candidates/a.json  not_json, data/model-candidates/b.json  format' })
+  assert.equal(existsSync(join(root, 'export')), false)
+})
+
+test('清单里的提交号：显式给 null 就写 null（不去问 git）；不给才取仓的 HEAD；给了字符串照写', () => {
+  const root = repoWithOneWork()
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.org', '-c', 'commit.gpgsign=false', ...args], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  git('init', '-q')
+  git('commit', '-q', '--allow-empty', '-m', 'init')
+  const head = git('rev-parse', 'HEAD')
+  assert.match(head, /^[0-9a-f]{40}$/)
+  const commitOf = (over: { sourceCommit?: string | null }) => {
+    const { outDir } = runExport({ root, out: 'export/v1', now, repository: 'https://example.org/r', maintainers: ['m'], ...over })
+    return (JSON.parse(readFileSync(join(outDir, 'manifest.json'), 'utf8')) as { source_commit: unknown }).source_commit
+  }
+  assert.equal(commitOf({ sourceCommit: null }), null)
+  assert.equal(commitOf({}), head)
+  assert.equal(commitOf({ sourceCommit: 'abc' }), 'abc')
+})
+
+test('导出先清空输出目录：上一次留下的多余分片与杂文件不在了', () => {
+  const root = repoWithOneWork()
+  const outDir = join(root, 'export', 'v1')
+  const stale = [join(outDir, 'works', 'zz.jsonl'), join(outDir, 'suggestions', 'zz.jsonl'), join(outDir, 'neighbors', 'zz.jsonl'), join(outDir, 'old', 'left.txt'), join(outDir, 'candidates.json.bak')]
+  for (const f of stale) { mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, 'stale\n') }
+  const { files } = exportOf(root)
+  assert.deepEqual(stale.filter((f) => existsSync(f)), [])
+  assert.ok(existsSync(join(outDir, 'old')) === false && existsSync(join(outDir, 'manifest.json')))
+  assert.deepEqual(checkExport(outDir), [])
+  assert.equal(files.manifest.counts.works, 1)
+})
+
+test('自检：清单里的篇数与读回的篇数对不上 ⇒ 报 count_mismatch；对得上不报', () => {
+  const { files } = exportOf(repoWithOneWork())
+  assert.deepEqual(selfCheck(files), [])
+  const tampered = { ...files, manifest: { ...files.manifest, counts: { ...files.manifest.counts, works: files.manifest.counts.works + 1 } } }
+  assert.deepEqual(selfCheck(tampered), [{ code: 'count_mismatch', path: 'manifest.counts.works' }])
 })

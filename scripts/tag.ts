@@ -14,7 +14,8 @@
  *   `pnpm tag --harvest <n>`  先取名片：`config/seeds.json` 每个主题从今年往回、每年取被引最高的一页（≤ 200 篇），凑够 n 篇，没有快照的写 `data/works/`；
  *                             外部索引中途没问成 ⇒ 已取到的保留、打印警告并记到运行输出里（不把「没问成」当「没有」）。
  *   `pnpm tag [--min-works <n>]`  出包；打出标签的作品少于 n ⇒ 不写文件、退出码 1。
- *   `pnpm tag --check`  可复现检查：`imports/` 里本模型的包必须与从仓里重算出来的那一套逐文件、逐字节相同，否则退出码 1。 * 打标签器的定义（模型 id、版本号怎么算、读名片的哪些字段、包文件的字节）在 `scripts/lib/tagger.ts`，那是冻结文件；
+ *   `pnpm tag --check`  可复现检查：`imports/` 里本模型的包必须与从仓里重算出来的那一套逐文件、逐字节相同，否则退出码 1。
+ * 打标签器的定义（模型 id、版本号怎么算、读名片的哪些字段、包文件的字节）在 `scripts/lib/tagger.ts`，那是冻结文件；
  * 这里只有流程：出包、可复现检查、取名片。
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
