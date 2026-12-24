@@ -273,6 +273,7 @@ function buildWork(workId: string, ctx: WorkContext): EvidenceCommunityWork {
   const unsure = countUnsure(anns, blocked)
   const updated_at = anns.map((a) => a.at).sort().at(-1) ?? snap?.snapshot_at ?? ''
   const aliases = snap ? [...new Set([snap.work_id, ...snap.aliases])].filter((k) => k !== workId).sort() : []
+  // 引擎的裁决已按（作品, subject）排好，标签键的次序与之相同；这一行是保险：写出去的次序不靠引擎的这个实现细节
   tags.sort((a, b) => (a.tag_key < b.tag_key ? -1 : 1))
   pending.sort((a, b) => (a.subject < b.subject ? -1 : 1))
   return { work_id: workId, aliases, card: snap?.card ?? null, tags, pending, facets, rows, unsure, updated_at }

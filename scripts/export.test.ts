@@ -9,14 +9,15 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join, sep } from 'node:path'
 import { test } from 'node:test'
 import { readCommunityExport, createCommunityPorts } from 'scholar-meta'
-import type { EvidenceAnnotation, EvidenceCommunityWork } from 'scholar-meta'
+import type { EvidenceAnnotation, EvidenceCommunityWork, EvidenceTagBinding } from 'scholar-meta'
 import { FORM_ID, parseIssueBody, validateSubmission } from './lib/intake-core.js'
 import type { Actor, IntakeResult } from './lib/intake-core.js'
-import { appendJsonl, appendWork, listFiles, loadConfig, loadVocab, monthFile, readJsonl, sha256, workShard } from './lib/store.js'
+import { appendJsonl, appendWork, listFiles, loadConfig, loadVocab, monthFile, policyOf, readJsonl, sha256, workShard } from './lib/store.js'
 import { W, buildFrozenLedger, card, makeTempRepo, reExtractItem, renderIssueBody, rowItem } from './lib/test-fixtures.js'
 import { EXPORT_FILES, runExport, selfCheck, writeExport } from './lib/export-run.js'
 import type { ExportFileEntry } from './lib/export-run.js'
-import { shardPath } from './lib/export-core.js'
+import { buildExport, shardPath } from './lib/export-core.js'
+import type { ExportInput } from './lib/export-core.js'
 import { checkExport } from './check.js'
 import { diffExports } from './replay.js'
 
@@ -335,4 +336,123 @@ test('导出文件清单：加一行，写出与重放比对都按这一行走�
   // 清单上的行原样写出：不带这一行时，别的文件一个字节不差
   writeExport(b, files, {})
   assert.deepEqual((await diffExports(a, readB, entries)).map((d) => `${d.path}:${d.remote}`), ['stamp.json:null'])
+})
+
+// ── 特征测试（只钉现状，不带规格标记）：导出纯函数里字节快照与端到端都碰不到的几处边界，直接喂 `buildExport` ──────────────
+const DAY = 86_400_000
+const person = (id: number, tier: Actor['tier'] = 'contributor'): Actor => ({ id: `gh:${id}`, login: `u${id}`, tier, type: 'User', created_at: '2020-01-01T00:00:00Z' })
+/** 不落盘的小账本：`submit` 照入库的规则收一份提交（时刻自己给），`input` 拼出 `buildExport` 的入参 */
+function memoryLedger() {
+  const root = makeTempRepo()
+  const config = loadConfig(root)
+  const vocab = loadVocab(root)
+  const assertions: EvidenceAnnotation[] = []
+  const submit = (by: Actor, at: Date, items: unknown[], work = W): void => {
+    const r = validateSubmission({ form: FORM_ID, work_id: work, items }, by, { config, facets: vocab.facets, existing: assertions, now: at, source: { issue: 1, form: FORM_ID } })
+    assert.deepEqual(r.rejected, [])
+    assert.equal(r.accepted.length, items.length)
+    assertions.push(...r.accepted)
+  }
+  const input = (over: Partial<ExportInput> = {}): ExportInput => ({
+    assertions, works: new Map(), policy: policyOf(config), blocklist: [], facets: vocab.facets, concepts: vocab.concepts, vocabBindings: [],
+    label: 'test', repository: '', maintainers: [], generated_at: now.toISOString(), source_commit: null, stale_days: config.queue.stale_days, ...over,
+  })
+  return { submit, input }
+}
+const tagItem = (tag: string) => ({ kind: 'tag', op: 'add', payload: { kind: 'tag', tag } })
+const endorse = (subject: string) => ({ kind: 'review', op: 'endorse', subject, payload: { kind: 'review', reason: null } })
+const rowsOfFirstWork = (input: ExportInput) => buildExport(input).export.works[0]!.rows.map((r) => [r.row_id, r.decision.state, r.decision.verification, [...r.decision.issues].sort()])
+
+test('导出的行：同一篇里两行填的是同一个量——数字对不上，两行都判有争议并记竞争值；对得上，互为复录', () => {
+  const competing = memoryLedger()
+  competing.submit(person(1), now, [rowItem('o1', -0.42)])
+  competing.submit(person(2), new Date(now.getTime() + 60_000), [rowItem('o2', -0.1)])
+  assert.deepEqual(rowsOfFirstWork(competing.input()), [['o1', 'disputed', 'single', ['competing_value', 'needs_re_extraction']], ['o2', 'disputed', 'single', ['competing_value', 'needs_re_extraction']]])
+  assert.deepEqual(buildExport(competing.input()).queues.disputed.map((d) => [d.subject, d.issues.includes('competing_value')]), [['row:o1', true], ['row:o2', true]])
+
+  const agreeing = memoryLedger()
+  agreeing.submit(person(1), now, [rowItem('o1', -0.42)])
+  agreeing.submit(person(2), new Date(now.getTime() + 60_000), [rowItem('o2', -0.42)])
+  assert.deepEqual(rowsOfFirstWork(agreeing.input()).map((r) => [r[0], r[2], r[3]]), [['o1', 'double', []], ['o2', 'double', []]])
+  assert.deepEqual(buildExport(agreeing.input()).queues.needs_re_extraction, [])
+  // 量不同（结局不一样）的两行互不相干：各自照旧等人复录
+  const apart = memoryLedger()
+  apart.submit(person(1), now, [rowItem('o1', -0.42), rowItem('o2', -0.1, { outcome: 'CGI-S' })])
+  assert.deepEqual(rowsOfFirstWork(apart.input()), [['o1', 'pending', 'single', ['needs_re_extraction']], ['o2', 'pending', 'single', ['needs_re_extraction']]])
+})
+
+test('导出的绑定：词表里同一个标签键两条时刻相同，后一条生效；时刻更早的排在后面也不生效；机器绑定不收', () => {
+  const at = '2026-01-01T00:00:00.000Z'
+  const bind = (topic: string, bound_at: string, over: Partial<EvidenceTagBinding> = {}): EvidenceTagBinding => ({
+    tag_key: 'adhd', topic_id: `openalex:${topic}`, topic_name: topic, kind: 'curated', confidence: null, bound_at, bound_by: 'gh:9', note: null, ...over,
+  })
+  const topicOf = (vocabBindings: EvidenceTagBinding[]) => buildExport(memoryLedger().input({ vocabBindings })).bindings.map((b) => [b.tag_key, b.topic_id])
+  assert.deepEqual(topicOf([bind('T1', at), bind('T2', at)]), [['adhd', 'openalex:T2']])
+  assert.deepEqual(topicOf([bind('T2', at), bind('T1', at)]), [['adhd', 'openalex:T1']])
+  assert.deepEqual(topicOf([bind('T1', at), bind('T2', '2025-12-31T23:59:59.999Z')]), [['adhd', 'openalex:T1']])
+  assert.deepEqual(topicOf([bind('T1', at), bind('T3', '2026-06-01T00:00:00.000Z', { kind: 'machine', confidence: 'exact' })]), [['adhd', 'openalex:T1']])
+})
+
+test('导出的绑定：编辑层的绑定裁决与词表那条时刻相同，裁决生效；词表那条更晚才轮到词表', () => {
+  const ledger = memoryLedger()
+  const topic = { id: 'openalex:T10537', display_name: 'Attention Deficit Hyperactivity Disorder' }
+  ledger.submit(person(9, 'editor'), now, [{ kind: 'binding', op: 'add', subject: 'binding:adhd', payload: { kind: 'binding', topic } }])
+  const vocabAt = (ms: number): EvidenceTagBinding => ({
+    tag_key: 'adhd', topic_id: 'openalex:T1', topic_name: 'T1', kind: 'curated', confidence: null, bound_at: new Date(now.getTime() + ms).toISOString(), bound_by: 'gh:7', note: null,
+  })
+  const winner = (ms: number) => buildExport(ledger.input({ vocabBindings: [vocabAt(ms)] })).bindings.map((b) => [b.tag_key, b.topic_id, b.bound_by])
+  assert.deepEqual(winner(-1), [['adhd', 'openalex:T10537', 'gh:9']])
+  assert.deepEqual(winner(0), [['adhd', 'openalex:T10537', 'gh:9']])
+  assert.deepEqual(winner(1), [['adhd', 'openalex:T1', 'gh:7']])
+})
+
+test('导出的作品：只有名片、没有断言的那篇，更新时刻取名片快照的时刻；有断言的取最新一条断言的时刻', () => {
+  const ledger = memoryLedger()
+  const snapshot_at = '2026-02-03T04:05:06.000Z'
+  const works = new Map([W, W2].map((work_id) => [work_id, { work_id, aliases: [], card: { ...card, abstract: null }, snapshot_at, snapshot_source: 'openalex' as const }]))
+  const updated = () => buildExport(ledger.input({ works })).export.works.map((w) => [w.work_id, w.updated_at])
+  assert.deepEqual(updated(), [[W2, snapshot_at], [W, snapshot_at]])
+  const first = new Date('2026-01-01T00:00:00.000Z')
+  ledger.submit(person(1), first, [tagItem('ADHD')])
+  ledger.submit(person(2), new Date(first.getTime() + 60_000), [endorse('tag:adhd')])
+  assert.deepEqual(updated(), [[W2, snapshot_at], [W, '2026-01-01T00:01:00.000Z']])
+})
+
+test('导出的作品：标签与待定标签按键排好，与提交的先后无关', () => {
+  const ledger = memoryLedger()
+  ledger.submit(person(1), now, ['Zeta', 'Alpha', 'Mu', 'Omega', 'Beta'].map(tagItem))
+  ledger.submit(person(2), new Date(now.getTime() + 60_000), ['tag:zeta', 'tag:alpha', 'tag:mu'].map(endorse))
+  const work = buildExport(ledger.input()).export.works[0]!
+  assert.deepEqual(work.tags.map((t) => [t.tag_key, t.state]), [['alpha', 'present'], ['mu', 'present'], ['zeta', 'present']])
+  assert.deepEqual(work.pending.map((p) => p.subject), ['tag:beta', 'tag:omega'])
+})
+
+test('任务板：未入词表的取值超过 100 条只留前 100 条——行数多的在前，同数的按分面、原文排，排在最后的被截掉', () => {
+  const ledger = memoryLedger()
+  const nn = (i: number) => String(i).padStart(2, '0')
+  const odd = (i: number) => ({ outcome: `zz outcome ${nn(i)}`, population: `zz population ${nn(i)}`, comparison: `zz comparison ${nn(i)}`, timepoint: `zz timepoint ${nn(i)}` })
+  // 一篇作品的结果行有上限，分到两篇上
+  for (let i = 0; i < 26; i++) ledger.submit(person(1), new Date(now.getTime() + i * 1000), [rowItem(`r${nn(i)}`, -0.42, odd(i))], i % 2 ? W2 : W)
+  // 再来一行与 r25 同写法（大小写不同算同一个值，留先遇到的写法）：这四个值各两行，排到最前
+  ledger.submit(person(1), new Date(now.getTime() + 60_000), [rowItem('r99', -0.42, Object.fromEntries(Object.entries(odd(25)).map(([k, v]) => [k, v.toUpperCase()])))])
+  const { unlisted_values } = buildExport(ledger.input()).queues
+  assert.equal(unlisted_values.length, 100)
+  assert.deepEqual(unlisted_values.slice(0, 5).map((u) => [u.facet, u.value, u.rows]), [
+    ['comparison', 'zz comparison 25', 2], ['outcome', 'zz outcome 25', 2], ['population', 'zz population 25', 2], ['timepoint', 'zz timepoint 25', 2],
+    ['comparison', 'zz comparison 00', 1],
+  ])
+  // 一共 104 个不同的值；截掉的是排在最后的四个（时间点的 21–24）
+  assert.deepEqual(unlisted_values.slice(-2).map((u) => u.value), ['zz timepoint 19', 'zz timepoint 20'])
+  assert.deepEqual(unlisted_values.filter((u) => u.facet === 'timepoint').length, 22)
+})
+
+test('任务板：待定恰好满陈旧天数不算久未解决，多一毫秒才算', () => {
+  const ledger = memoryLedger()
+  const first = new Date('2026-01-01T00:00:00.000Z')
+  ledger.submit(person(1), first, [tagItem('ADHD')])
+  const staleAt = (ms: number, stale_days = 30) => buildExport(ledger.input({ generated_at: new Date(first.getTime() + ms).toISOString(), stale_days })).queues.stale_pending
+  assert.deepEqual(staleAt(30 * DAY - 1), [])
+  assert.deepEqual(staleAt(30 * DAY), [])
+  assert.deepEqual(staleAt(30 * DAY + 1), [{ work_id: W, subject: 'tag:adhd', since: first.toISOString() }])
+  assert.deepEqual(staleAt(30 * DAY + 1, 31), [])
 })

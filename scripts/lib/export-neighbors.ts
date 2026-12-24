@@ -8,7 +8,11 @@ import type {
   EvidenceStudyFrame,
 } from 'scholar-meta'
 import { sha256, workShard } from './store.js'
-import type { SuggestionFiles } from './export-core.js'
+
+/** 模型建议里这里用得到的那几项：每片的每一行是哪篇作品、各模型给了哪些标签（`export-core.ts` 的 `SuggestionFiles` 自然满足，不必引它） */
+interface SuggestionSource {
+  shards: ReadonlyMap<string, ReadonlyArray<{ work_id: string; models: ReadonlyArray<{ id: string; tags: ReadonlyArray<{ label: string }> }> }>>
+}
 
 /**
  * 一篇作品的研究框架与同议题邻居（引擎 `alignStudyFramePool` 算的，与逐篇调 `alignStudyFrames` 逐字相同）。只圈研究、不合并数字。
@@ -109,7 +113,7 @@ function conceptIdIndex(concepts: readonly EvidenceConcept[]): Map<string, strin
   return out
 }
 
-export function buildNeighbors(works: readonly EvidenceCommunityWork[], suggestions: SuggestionFiles, concepts: readonly EvidenceConcept[]): NeighborFiles {
+export function buildNeighbors(works: readonly EvidenceCommunityWork[], suggestions: SuggestionSource, concepts: readonly EvidenceConcept[]): NeighborFiles {
   const facetOf = conceptFacetIndex(concepts)
   const facetOfLabel = (label: string) => { const key = normalizeTag(label) ?? ''; return key.startsWith('vs ') ? 'comparison' : facetOf.get(key) }
   const conceptOf = conceptIdIndex(concepts)
