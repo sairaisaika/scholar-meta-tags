@@ -84,8 +84,8 @@ export interface CheckedPackage { name: string; report: PackageReport; tagger: {
 export interface ImportState {
   /** （模型, 作品）的键：作品键先按名片的别名换成同一个 */
   group: (model: string, work: string) => string
-  /** 账本里每个（模型, 作品）当前生效的那一组回答：最后写进来的贡献包断言的（版本, 回答指纹） */
-  current: Map<string, { version: string; answer: string | null }>
+  /** 账本里每个（模型, 作品）当前生效的那一组回答：最后写进来的贡献包断言的回答指纹（旧记录没带指纹是 null）。只存回答——要不要重写只比回答，不比版本 */
+  current: Map<string, string | null>
   /** 同一个（模型, 版本, 作品, 标签键）写过几次：并进断言 id，同一组被重新写一遍时 id 不重 */
   written: Map<string, number>
   /** 账本里已有的、加上这一趟生成的断言 id */
@@ -105,14 +105,14 @@ export function replayLedger(ledger: readonly EvidenceAnnotation[], canon: (work
   const existing = new Set(ledger.map((a) => a.id))
   // 作品键先按名片的别名换成同一个：同一篇用 doi 与 openalex 两种键出现，算同一篇
   const group = (model: string, work: string) => `${model}\u0000${canon(work)}`
-  const current = new Map<string, { version: string; answer: string | null }>()
+  const current = new Map<string, string | null>()
   const written = new Map<string, number>()
   let lastAt = 0
   for (const a of ledger) {
     const t = Date.parse(a.at)
     if (Number.isFinite(t) && t > lastAt) lastAt = t
     if (a.by.kind !== 'model' || a.kind !== 'tag' || a.op !== 'add' || a.source?.form !== IMPORT_FORM) continue
-    current.set(group(a.by.id, a.work_id), { version: a.by.model_version ?? '', answer: answerOfNote(a.note) })
+    current.set(group(a.by.id, a.work_id), answerOfNote(a.note))
     const k = slot(a.by.id, a.by.model_version ?? '', a.work_id, a.subject)
     written.set(k, (written.get(k) ?? 0) + 1)
   }
@@ -298,9 +298,8 @@ export function planAssertions(state: ImportState, good: readonly CheckedPackage
       const answer = answerFingerprint(item.suggestions)
       // 只比回答，不比版本：换了版本而这一篇的回答没变，就一行不写（改一个词条不该把一万多行重写一遍）；
       // 这一篇上标的版本因此是「第一次给出现在这个回答的那个版本」
-      const cur = state.current.get(state.group(tagger.id, item.work_id))
-      if (cur && cur.answer === answer) { report.existing += item.suggestions.length; continue }
-      state.current.set(state.group(tagger.id, item.work_id), { version: tagger.version, answer })
+      if (state.current.get(state.group(tagger.id, item.work_id)) === answer) { report.existing += item.suggestions.length; continue }
+      state.current.set(state.group(tagger.id, item.work_id), answer)
       for (const s of item.suggestions) {
         const base = {
           work_id: item.work_id, kind: 'tag' as const, op: 'add' as const, subject: `tag:${s.tag_key}`,

@@ -6,7 +6,9 @@ import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { loadAssertions } from './lib/store.js'
+import type { EvidenceAnnotation } from 'scholar-meta'
+import { annotationId, loadAssertions, loadConfig } from './lib/store.js'
+import { checkSources, importRulesOf, planAssertions, replayLedger } from './lib/import-core.js'
 import { makeTempRepo } from './lib/test-fixtures.js'
 import { main as importMain, runImport } from './import.js'
 import { checkRepo } from './check.js'
@@ -229,4 +231,82 @@ test('包里的契约版本只作说明：缺了、写了不存在的版本，�
   }
   assert.equal(new Set(outcomes).size, 1)
   assert.match(outcomes[0]!, /^\[1,\[\],/)
+})
+
+// @spec SMT-IMPORT-004
+test('逐条说明按条目在包里的先后排：收下但有标签没收的那一条，不会排到后面没收的条目之后', async () => {
+  const r = await run(repo({
+    'order.json': { tagger, items: [
+      { work_id: 'doi:10.1000/o.1', tags: [{ tag: 'Kept', confidence: 0.9 }, { tag: 'Low', confidence: 0.2 }] },
+      { work_id: 'doi:10.1000/o.2', tags: [] },
+      { work_id: 'isbn:3', tags: [{ tag: 'x', confidence: 1 }] },
+      { work_id: 'doi:10.1000/o.4', tags: [{ tag: 'Kept', confidence: 0.9 }, { tag: '', confidence: 0.9 }] },
+    ] },
+  }))
+  const details = r.packages[0]!.details
+  assert.deepEqual(details.map((d) => /^第 (\d+) 条/.exec(d)?.[1]), ['1', '2', '3', '4'])
+  assert.match(details[0]!, /收下 1 个标签，另有 1 个没收/)
+  assert.match(details[1]!, /tags 是空的（no_valid_tags）/)
+  assert.match(details[2]!, /unsupported_work_id/)
+  // 打印出来也是这个先后
+  assert.deepEqual(r.lines.filter((l) => /第 \d+ 条/.test(l)).map((l) => /第 (\d+) 条/.exec(l)![1]), ['1', '2', '3', '4'])
+})
+
+// @spec SMT-IMPORT-004
+test('配置里没写入库上限时：每包 5000 条、每篇 20 个标签；5000 条照收，5001 条说出第 5001 条起没读', () => {
+  const { import: _unset, ...config } = loadConfig(repo({}))
+  const rules = importRulesOf(config)
+  assert.deepEqual([rules.maxItems, rules.maxTags], [5000, 20])
+  const pack = (n: number) => JSON.stringify({ tagger, items: Array.from({ length: n }, (_, i) => ({ work_id: `doi:10.1000/n.${i + 1}`, tags: [{ tag: 'x', confidence: 1 }] })) })
+  const check = (n: number) => checkSources(replayLedger([], (k) => k), [{ file: 'imports/big.json', rel: 'big.json', read: () => pack(n) }], rules).reports[0]!
+  const full = check(5000)
+  assert.deepEqual([full.refused, full.works, full.issues, full.details], [null, 5000, [], []])
+  const over = check(5001)
+  assert.deepEqual([over.refused, over.works, over.issues], [null, 5000, [{ code: 'too_many_items', index: null }]])
+  assert.deepEqual(over.details, ['包里有 5001 条，超过每包 5000 条的上限：第 5001 条起都没读，请拆成几个文件（too_many_items）'])
+})
+
+/** 账本里一条不是贡献包写进来的模型记录（样本脚本那一类） */
+const ledgerRow = (by: EvidenceAnnotation['by'], form: string, id?: string): EvidenceAnnotation => {
+  const base = { work_id: 'doi:10.1000/l.1', kind: 'tag' as const, op: 'add' as const, subject: 'tag:adhd', by, payload: { kind: 'tag' as const, tag: 'ADHD' }, source: { form } }
+  return { id: id ?? annotationId(base), at: '2026-11-01T00:00:00.000Z', ...base, note: null, supersedes: null }
+}
+const onePackage = (id: string, version = '1') =>
+  [{ file: 'imports/p.json', rel: 'p.json', read: () => JSON.stringify({ tagger: { id, version }, items: [{ work_id: 'doi:10.1000/l.1', tags: [{ tag: 'ADHD', confidence: 0.9 }] }] }) }]
+
+// @spec SMT-IMPORT-005
+test('整包拒绝的先后：模型 id 的形状先判，再判是不是被别的记录用着——形状不对的 id 即使账本里有人用着，报的也是形状', () => {
+  const rules = importRulesOf(loadConfig(repo({})))
+  // 账本里有一条不是贡献包写的模型记录，它的 id 形状不合规矩（大写、斜杠）
+  const state = replayLedger([ledgerRow({ kind: 'model', id: 'Upper/Model', tier: 'model', model_version: 'd1' }, 'sample/1')], (k) => k)
+  assert.ok(state.reserved.has('Upper/Model'))
+  const shape = checkSources(state, onePackage('Upper/Model'), rules).reports[0]!
+  assert.equal(shape.refused, 'bad_model_id')
+  assert.match(shape.reason ?? '', /tagger\.id 只能用小写字母、数字/)
+  // 形状对、被用着的：才是 reserved_model_id
+  const taken = replayLedger([ledgerRow({ kind: 'model', id: 'sample-model', tier: 'model', model_version: 'd1' }, 'sample/1')], (k) => k)
+  assert.equal(checkSources(taken, onePackage('sample-model'), rules).reports[0]!.refused, 'reserved_model_id')
+})
+
+// @spec SMT-IMPORT-003
+test('断言编号撞上账本里已有的：次数往后挪一位再算，用的是紧挨着的下一个', () => {
+  const rules = importRulesOf(loadConfig(repo({})))
+  const idAt = (n: number) => annotationId({
+    work_id: 'doi:10.1000/l.1', kind: 'tag', op: 'add', subject: 'tag:adhd', payload: { kind: 'tag', tag: 'ADHD' },
+    by: { kind: 'model', id: `bump-model@1#${n}`, tier: 'model', model_version: '1' }, source: { form: 'import/1' },
+  })
+  const plan = (ledger: EvidenceAnnotation[]) => {
+    const state = replayLedger(ledger, (k) => k)
+    const { reports, good } = checkSources(state, onePackage('bump-model'), rules)
+    assert.equal(reports[0]!.refused, null)
+    return planAssertions(state, good, new Date(AT)).fresh.map((a) => a.id)
+  }
+  assert.equal(new Set([idAt(0), idAt(1), idAt(2)]).size, 3)
+  // 平常：这个位置没写过，用第 0 次的编号
+  assert.deepEqual(plan([]), [idAt(0)])
+  // 账本里别的记录占着第 0 次的编号（不是这个模型的贡献包写的，所以这个位置仍算没写过）⇒ 用第 1 次的
+  const person = { kind: 'person' as const, id: 'gh:1', tier: 'contributor' as const }
+  assert.deepEqual(plan([ledgerRow(person, 'issue/1', idAt(0))]), [idAt(1)])
+  // 第 0、1 次都被占着 ⇒ 第 2 次
+  assert.deepEqual(plan([ledgerRow(person, 'issue/1', idAt(0)), ledgerRow(person, 'issue/1', idAt(1))]), [idAt(2)])
 })

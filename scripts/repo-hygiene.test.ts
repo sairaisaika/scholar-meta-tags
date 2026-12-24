@@ -360,10 +360,14 @@ const COMMAND_IMPORTS: string[] = []
  * 只许定义一处的规则：认它的写法、它住在哪个文件、在那里出现几次。在带注释的原文里找（正则字面量去注释时会被抹掉），
  * 所以注释里也不要把这些写法原样抄一遍。别的文件里出现一次、或住处多出一次，都失败。
  */
-const SINGLE_DEFINITIONS: Array<{ rule: string; pattern: RegExp; home: string; times: number }> = [
+const SINGLE_DEFINITIONS: Array<{ rule: string; pattern: RegExp; home: string; times: number; recount?: { file: string; times: number } }> = [
   { rule: '模型 id 的形状', pattern: /\[a-z0-9\]\[a-z0-9\._-\]\{0,63\}/g, home: 'scripts/lib/store.ts', times: 1 },
   // 两次：入库的拼法（cardSnapshot）与冷启动书架的拼法（snapshotOf，摘要置空、作品键从名片里取），并排放着、各留各的名字
   { rule: '名片快照里其他键的拼法', pattern: /\.pmid \? `pmid:\$\{/g, home: 'scripts/lib/store.ts', times: 2 },
+  // 贡献包备注的格式住在入库规则库。结构闸（check.ts）对着账本把「当前生效的建议数」另数一遍，自己又写了一份读法：
+  // 这是有名字的第二处（独立核对），次数钉死——格式要改，两处一起改；它改不改成从规则库引，留给维护者定。
+  { rule: '备注里回答指纹的读法', pattern: /answer=\(\[0-9a-f\]\{12\}\)/g, home: 'scripts/lib/import-core.ts', times: 1, recount: { file: 'scripts/check.ts', times: 1 } },
+  { rule: '贡献包断言的来源标记', pattern: /'import\/1'/g, home: 'scripts/lib/import-core.ts', times: 1, recount: { file: 'scripts/check.ts', times: 2 } },
 ]
 
 /** 各文件里超过宽度上限的行数。只许删、只许改小；搬家时可以换键或拆开，合计不许涨。 */
@@ -679,16 +683,18 @@ function libCommandImports(sources: Sources): string[] {
   return [...new Set(pairs)].sort()
 }
 
-/** 只许定义一处的规则在一批文件里的现状：不在住处的、住处次数不对的，都报出来 */
+/** 只许定义一处的规则在一批文件里的现状：不在住处的、住处次数不对的，都报出来；登记了「另数一遍」的那个文件按登记的次数算，多了少了都报 */
 function singleDefinitionProblems(sources: Sources, rules: typeof SINGLE_DEFINITIONS): string[] {
   const problems: string[] = []
-  for (const { rule, pattern, home, times } of rules) {
+  for (const { rule, pattern, home, times, recount } of rules) {
     for (const [file, text] of sources) {
       const n = (text.match(pattern) ?? []).length
       if (file === home) { if (n !== times) problems.push(`「${rule}」在 ${home} 里应当出现 ${times} 次，现在 ${n} 次`) }
+      else if (file === recount?.file) { if (n !== recount.times) problems.push(`「${rule}」在另数一遍的 ${file} 里登记的是 ${recount.times} 次，现在 ${n} 次（改成从 ${home} 引入了就把这一项登记删掉）`) }
       else if (n > 0) problems.push(`「${rule}」只许定义在 ${home}，${file} 里又写了 ${n} 次（改成从那里引入）`)
     }
     if (!sources.has(home)) problems.push(`「${rule}」的住处 ${home} 不在了`)
+    if (recount && !sources.has(recount.file)) problems.push(`「${rule}」登记的另数一遍的 ${recount.file} 不在了`)
   }
   return problems
 }
@@ -862,10 +868,23 @@ test('同一条规则只定义一处：模型 id 的形状、名片快照的拼�
   assert.deepEqual(singleDefinitionProblems(new Map([...SOURCE, ['scripts/intake.ts', SOURCE.get('scripts/intake.ts')! + alias]]), SINGLE_DEFINITIONS), [
     '「名片快照里其他键的拼法」只许定义在 scripts/lib/store.ts，scripts/intake.ts 里又写了 1 次（改成从那里引入）',
   ])
+  // 登记了「另数一遍」的那一处：次数对得上不报；多写一次、别的文件再写一遍、那个文件没了，都报
+  const reread = '\nconst again = (note: string) => /answer=([0-9a-f]{12})/.exec(note)\n'
+  assert.deepEqual(singleDefinitionProblems(new Map([...SOURCE, ['scripts/check.ts', SOURCE.get('scripts/check.ts')! + reread]]), SINGLE_DEFINITIONS), [
+    '「备注里回答指纹的读法」在另数一遍的 scripts/check.ts 里登记的是 1 次，现在 2 次（改成从 scripts/lib/import-core.ts 引入了就把这一项登记删掉）',
+  ])
+  assert.deepEqual(singleDefinitionProblems(new Map([...SOURCE, ['scripts/lib/export-core.ts', SOURCE.get('scripts/lib/export-core.ts')! + reread]]), SINGLE_DEFINITIONS), [
+    '「备注里回答指纹的读法」只许定义在 scripts/lib/import-core.ts，scripts/lib/export-core.ts 里又写了 1 次（改成从那里引入）',
+  ])
+  const form = '\nconst isImport = (a: { source: { form: string } }) => a.source.form === \'import/1\'\n'
+  assert.deepEqual(singleDefinitionProblems(new Map([...SOURCE, ['scripts/export.ts', SOURCE.get('scripts/export.ts')! + form]]), SINGLE_DEFINITIONS), [
+    '「贡献包断言的来源标记」只许定义在 scripts/lib/import-core.ts，scripts/export.ts 里又写了 1 次（改成从那里引入）',
+  ])
+  assert.deepEqual(singleDefinitionProblems(new Map([['a.ts', 'x']]), [{ rule: 'x', pattern: /x/g, home: 'a.ts', times: 1, recount: { file: 'b.ts', times: 1 } }]), ['「x」登记的另数一遍的 b.ts 不在了'])
   // 住处整个没了：检查不能悄悄落空
   assert.deepEqual(singleDefinitionProblems(new Map(), [{ rule: 'x', pattern: /x/g, home: 'a.ts', times: 1 }]), ['「x」的住处 a.ts 不在了'])
   // 形状不同的另一条规则（候选数字文件的模型 id 更窄）不算同一条
-  assert.equal(singleDefinitionProblems(new Map([['scripts/lib/store.ts', SOURCE.get('scripts/lib/store.ts')!], ['scripts/lib/x.ts', 'const M = /^[a-z][a-z0-9-]{1,40}$/\n']]), SINGLE_DEFINITIONS).length, 0)
+  assert.equal(singleDefinitionProblems(new Map([['scripts/lib/store.ts', SOURCE.get('scripts/lib/store.ts')!], ['scripts/lib/x.ts', 'const M = /^[a-z][a-z0-9-]{1,40}$/\n']]), SINGLE_DEFINITIONS.filter((r) => r.home === 'scripts/lib/store.ts')).length, 0)
 })
 
 // @spec SMT-HYGIENE-011

@@ -67,13 +67,13 @@
 |---|---|---|---|
 | SMT-IMPORT-001 | 包本身不成形就整包拒绝；个别条目不合规逐条报、其余照收 | 已实现 | `scripts/baseline.test.ts` |
 | SMT-IMPORT-002 | 同一个模型的两个包回答同一篇，后一个整包拒绝 | 已实现 | `scripts/tag.test.ts` |
-| SMT-IMPORT-004 | 不合规的条目逐条说出是哪一条、为什么；没收下的标签也点名 | 已实现 | `scripts/import.test.ts` |
-| SMT-IMPORT-005 | 整包拒绝时说清是哪里不对 | 已实现 | `scripts/import.test.ts` |
+| SMT-IMPORT-004 | 不合规的条目逐条说出是哪一条、为什么；没收下的标签也点名 | 已实现 | `scripts/import.test.ts` ×3 |
+| SMT-IMPORT-005 | 整包拒绝时说清是哪里不对 | 已实现 | `scripts/import.test.ts` ×2 |
 | SMT-IMPORT-006 | 贡献包目录里扩展名不对的文件不会被悄悄跳过 | 已实现 | `scripts/import.test.ts` |
 | SMT-IMPORT-007 | 包里有邮箱，试运行就拦下 | 已实现 | `scripts/import.test.ts` |
 | SMT-IMPORT-008 | 作品键的值不成形的条目不收 | 已实现 | `scripts/import.test.ts` |
 | SMT-IMPORT-009 | 包里写的契约版本只作说明，入库时不核对 | 已实现 | `scripts/import.test.ts` |
-| SMT-IMPORT-003 | 每篇论文只算这个模型最后写进来的那一组回答 | 已实现 | `scripts/tag.test.ts` |
+| SMT-IMPORT-003 | 每篇论文只算这个模型最后写进来的那一组回答 | 已实现 | `scripts/import.test.ts`、`scripts/tag.test.ts` |
 
 ## 收标注：从一条 issue 到账本里的断言（`spec/intake.feature`）
 
