@@ -36,10 +36,10 @@
     "scholar-meta": "https://github.com/sairaisaika/scholar-meta-visulization/releases/download/v0.6.15/scholar-meta-0.6.15.tgz"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "playwright": "1.65.1",
-    "tsx": "^4.19.0",
-    "typescript": "^7.0.2"
+    "playwright": "1.66.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   }
 }
