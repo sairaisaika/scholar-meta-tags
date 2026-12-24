@@ -118,7 +118,7 @@ config/                             规则参数、角色、黑名单、冷启�
 scripts/                            intake · import · tag · abstracts · export · evaluate · sample · replay · check · redact（一个文件一条命令，互不引入）
 scripts/lib/                        几条命令都要用的：仓库读写、打标签器的定义（冻结，改了要重出包）、导出（每个文件里放什么、同议题旁路文件、写出与导出文件清单各一个文件）、入库规则（issue 一份、贡献包一份）、入库与页面共用的常量、读摘要的任务表与装包、结构闸的规则（词表、数据文件、导出读回、只追加各一个文件，规则登记在表里、各有编号）、外部端口
 spec/                               行为场景（先写场景、再写测试、再写实现；见 spec/README.md）
-site/                               标注页（浏览器里直接用引擎）；site/test 是它的浏览器测试（e2e.mjs 分段核对页面，harness.mjs 是夹具与跑法）
+site/                               标注页（浏览器里直接用引擎）；site/src/pages 一页一个文件，作品页的各节在 site/src/pages/work；site/test 是它的浏览器测试（e2e.mjs 分段核对页面，harness.mjs 是夹具与跑法）
 .github/workflows/                  intake · import · tag · export · sample · replay · check
 ```
 

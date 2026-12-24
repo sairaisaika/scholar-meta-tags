@@ -10,6 +10,7 @@ import {
   EVIDENCE_CONTRACT_VERSION, createCommunityPorts, readCommunityExport, normalizeWorkId,
   type CommunityPorts, type EvidenceCommunityExport, type EvidenceCommunityWork, type EvidenceConcept, type EvidenceRecord, type SynthesisContext,
 } from 'scholar-meta'
+import type { SuggestionRow } from '../../scripts/lib/export-core.js'
 import { fetchText } from './fetching.js'
 import { cachedSideFile, shardOf, sideUrl } from './side-file.js'
 import { hasSupporter } from './tag-ref.js'
@@ -134,7 +135,7 @@ export async function loadExport(base: string): Promise<ExportState> {
 const safeJson = (t: string): unknown => { try { return JSON.parse(t) } catch { return undefined } }
 
 /** 账本里某个模型给一篇作品的标签建议（模型层：永不计票） */
-export interface ModelSuggestion { id: string; version: string | null; tags: Array<{ tag_key: string; label: string; confidence: number | null }> }
+type ModelSuggestion = SuggestionRow['models'][number]
 
 /** `failed` ＝ 没取成（网络、服务器错误、超时）：不是「没有」，页面要如实说，也不记住这次失败 */
 export type SuggestionState = { status: 'ok'; models: ModelSuggestion[] } | { status: 'failed' }

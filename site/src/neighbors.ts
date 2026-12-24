@@ -5,27 +5,12 @@
  */
 import {
   EVIDENCE_FRAME_SLOTS,
-  type EvidenceConcept, type EvidenceFrameMatch, type EvidenceFrameNeighborhood, type EvidenceFrameTerm, type EvidenceStudyFrame,
+  type EvidenceConcept, type EvidenceFrameMatch, type EvidenceFrameNeighborhood, type EvidenceFrameTerm,
 } from 'scholar-meta'
+import type { NeighborRow } from '../../scripts/lib/export-neighbors.js'
 import { cachedSideFile, shardOf, sideUrl } from './side-file.js'
 
 const MATCH: Record<string, EvidenceFrameMatch> = { e: 'exact', b: 'broader', n: 'none', u: 'unknown', c: 'common' }
-
-interface Compact {
-  w: string; t: string | null; y: number | null; r: 'core' | 'near' | 'related'; p: boolean | null; n: number
-  m: string; v?: Record<string, string[]>
-}
-export interface NeighborRow {
-  work_id: string
-  seed: EvidenceStudyFrame
-  counts: EvidenceFrameNeighborhood['counts']
-  truncated: number
-  neighbors: Compact[]
-  map: { i: string[]; o: string[]; cells: Array<[number, number, number]>; studies: number }
-  queue: string[]
-  caveats: EvidenceFrameNeighborhood['caveats']
-  terms: Record<string, { label: string }>
-}
 
 const isRow = (x: unknown): x is NeighborRow => {
   const r = x as Partial<NeighborRow> | null

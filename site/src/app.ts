@@ -37,5 +37,13 @@ export function exportGap(app: App): 'loading' | 'failed' | 'partial' | null {
   return s.status === 'ok' && s.missing.length > 0 ? 'partial' : null
 }
 
+/** 名片按作品键与各别名键都记住（只在内存里） */
+export function rememberCard(app: App, key: string, card: EvidenceWorkCard) {
+  app.cards.set(key, card)
+  if (card.doi) app.cards.set(`doi:${card.doi}`, card)
+  if (card.id) app.cards.set(card.id, card)
+  if (card.pmid) app.cards.set(`pmid:${card.pmid}`, card)
+}
+
 export const routeWork = (key: string) => `#/w/${encodeURIComponent(key)}`
 export const routeTag = (key: string) => `#/t/${encodeURIComponent(key)}`

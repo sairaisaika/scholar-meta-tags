@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 131 个：已实现 131，计划 0。
+场景 132 个：已实现 132，计划 0。
 
 ## 读摘要：让模型判角色、找数字（`spec/abstract.feature`）
 
@@ -66,6 +66,7 @@
 | SMT-HYGIENE-021 | 每种断言怎么校验登记在一张表里，少登记一种过不了类型检查 | 已实现 | `scripts/intake-structure.test.ts` |
 | SMT-HYGIENE-022 | 加一种读摘要的任务只在任务表里加一行 | 已实现 | `scripts/abstracts.test.ts` ×2 |
 | SMT-HYGIENE-023 | 入库的每种出口怎么收尾登记在一张表里 | 已实现 | `scripts/intake-structure.test.ts` |
+| SMT-HYGIENE-024 | 给作品页加一节，不需要读其它节的代码 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-016 | 浏览器测试的一段失败，不拖垮别的段 | 已实现 | `scripts/site-test.test.ts` ×4 |
 | SMT-HYGIENE-017 | 浏览器测试不按界面文字找元素 | 已实现 | `scripts/site-test.test.ts` ×5 |
 

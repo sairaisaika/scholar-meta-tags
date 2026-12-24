@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { EVIDENCE_ANNOTATION_KINDS } from 'scholar-meta'
 import type { EvidenceAnnotation } from 'scholar-meta'
 import { EXIT_RULES } from './intake.js'
+import { TEXT } from '../site/src/i18n.js'
 import { FORM_ID, ITEM_BUILDERS, validateSubmission } from './lib/intake-core.js'
 import type { Actor, IntakeContext } from './lib/intake-core.js'
 import { MIN_DISPUTE_REASON, REVIEW_OPS } from './lib/shared-rules.js'
@@ -68,7 +69,7 @@ test('异议理由最短字数与表态清单：入库端与页面用的是共�
   const page = (reason: string) => {
     const d = emptyDraft()
     d.votes['tag:adhd'] = { op: 'dispute', reason }
-    return formIssues(d, { disputeReason: 'too short' }).filter((i) => i.field === 'vote:tag:adhd').length
+    return formIssues(d, TEXT.zh).filter((i) => i.field === 'vote:tag:adhd').length
   }
   const short = 'x'.repeat(MIN_DISPUTE_REASON - 1), enough = 'x'.repeat(MIN_DISPUTE_REASON)
   assert.deepEqual([dispute(short).rejected.map((r) => r.code), page(short)], [['dispute_reason_too_short'], 1])

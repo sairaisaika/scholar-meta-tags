@@ -832,6 +832,51 @@ segment('keyboard', async (s) => {
     f1 === 'BUTTON:show-row:row' && shown1 === 'true' && f2 === 'BUTTON:show-row:row' && shown2 === 'false' && f3 === 'BUTTON:show-row-panel:panel' && shown3 === 'true', `${f1} ${shown1} → ${f2} ${shown2} → ${f3} ${shown3}`)
 })
 
+// 作品页几节之间的接线：投票的焦点与两处联动、候选盲复录里逐字输入、切语言。显式传递改错了，最常见的样子就是「点了没反应」「焦点掉了」「切完少了一样」
+segment('work page: focus and links between sections', async (s) => {
+  const p = await s.page()
+  await open(p, fixA())
+  await p.waitForSelector('.status-card ul.said')
+  const active = () => p.evaluate(() => { const a = document.activeElement; return a ? `${a.getAttribute('data-op') ?? a.getAttribute('data-field') ?? a.className} in ${a.closest('[role="group"]')?.getAttribute('aria-label') ?? a.closest('section.card')?.className ?? '-'}` : 'none' })
+  const group = p.locator('.status-card [role="group"][aria-label^="tag:"]').first()
+  const subject = await group.getAttribute('aria-label')
+  await group.locator('button[data-op="endorse"]').focus()
+  await p.keyboard.press('Enter')
+  const f1 = await active()
+  const voted = (await payloadOf(p)).items.map((i) => `${i.op} ${i.subject}`).join()
+  await p.keyboard.press('Enter')
+  const f2 = await active()
+  check('votes: pressing a vote button from the keyboard keeps the focus on the same option of the same group, both when voting and when withdrawing',
+    f1 === `endorse in ${subject}` && f2 === f1 && voted === `endorse ${subject}` && (await p.locator('textarea.json').count()) === 0, `${f1} → ${f2}; ${voted}`)
+  const { real, rows } = realExport()
+  const community = rows.flatMap((r) => Object.values(r.seed.slots).flat().filter((v) => v.source === 'community').map((v) => ({ work: r.work_id, key: v.key })))[0]
+  await open(p, `${url.real}/#/w/${encodeURIComponent(community.work)}`)
+  const left = p.locator(`.frames .frame-chip[data-key="${community.key}"]`)
+  const right = p.locator(`.status-card [role="group"][aria-label="tag:${community.key}"]`)
+  await left.waitFor()
+  await right.locator(SEL.dispute).click()
+  await right.locator('input.reason').click()
+  await p.keyboard.type('adults only')
+  const f3 = await active()
+  check('votes: a reason typed character by character on the right shows up in the groups as it is typed, and the focus stays in the box',
+    (await left.locator('input.reason').inputValue()) === 'adults only' && (await right.locator('input.reason').inputValue()) === 'adults only' && f3 === `reason in tag:${community.key}`, f3)
+  const cand = JSON.parse(readFileSync(join(real, 'candidates.json'), 'utf8'))
+  await open(p, `${url.real}/#/w/${encodeURIComponent(Object.keys(cand.works)[0])}`)
+  await p.waitForSelector('.candidates li.cand')
+  const li = p.locator('.candidates li.cand').first()
+  await li.locator('button[data-action="reextract"]').click()
+  await li.locator('button[data-action="compare"]').click()
+  await li.locator('input[data-field="value"]').click()
+  await p.keyboard.type('-1.4')
+  const f4 = await active()
+  check('candidates: typing into the blind copy character by character withdraws the earlier comparison without moving the focus',
+    f4.startsWith('value in card candidates') && (await li.locator('input[data-field="value"]').inputValue()) === '-1.4' && (await li.locator('[data-result]').count()) === 0, f4)
+  await setLocale(p, 'en')
+  await p.waitForSelector('.candidates li.cand input[data-field="value"]')
+  check('candidates: switching the language keeps an opened blind copy and what was typed into it', (await p.locator('.candidates li.cand').first().locator('input[data-field="value"]').inputValue()) === '-1.4')
+  await setLocale(p, 'zh')
+})
+
 // 复录比对之后再改数字：要提交的内容跟着变；刷新不丢复录里填的数
 segment('re-extraction draft', async (s) => {
   const p = await s.faultPage({ timeout: 5000 })

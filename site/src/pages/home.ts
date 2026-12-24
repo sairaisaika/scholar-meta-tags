@@ -2,9 +2,9 @@
  * 入口：输入框（引擎的 parseWorkRef，外加 work-ref.ts 里的两处补丁）、本地 PDF、打样书架。
  * DOI / W 编号 / PMID 先查本站导出；没有 ⇒ 用户点「向 OpenAlex 查询」才出网。标题 ⇒ 先在本站已有的作品里按标题找；链接 / 标题 ⇒ 用户点「搜候选」才出网。
  */
-import { workKeyOf, presentWorkCard, type EvidenceWorkRef, type EvidenceWorkCard } from 'scholar-meta'
+import { workKeyOf, presentWorkCard, type EvidenceWorkRef } from 'scholar-meta'
 import type { OpenAlexWorkHit } from 'scholar-meta/openalex'
-import { type App, exportGap, openalex, routeTag, routeWork } from '../app.js'
+import { type App, exportGap, openalex, rememberCard, routeTag, routeWork } from '../app.js'
 import { findWork } from '../data.js'
 import { button, h, input } from '../dom.js'
 import { fmt } from '../i18n.js'
@@ -161,14 +161,6 @@ function candidateRow(app: App, hit: OpenAlexWorkHit): HTMLElement {
     h('div', {}, [h('strong', {}, [hit.title]), h('small', { class: 'muted' }, [[hit.year ? String(hit.year) : null, hit.hint, hit.doi].filter(Boolean).join(' · ')])]),
     pick,
   ])
-}
-
-/** 名片按作品键与各别名键都记住（只在内存里） */
-export function rememberCard(app: App, key: string, card: EvidenceWorkCard) {
-  app.cards.set(key, card)
-  if (card.doi) app.cards.set(`doi:${card.doi}`, card)
-  if (card.id) app.cards.set(card.id, card)
-  if (card.pmid) app.cards.set(`pmid:${card.pmid}`, card)
 }
 
 function shelf(app: App): HTMLElement {

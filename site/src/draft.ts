@@ -10,6 +10,7 @@ import {
 } from 'scholar-meta'
 import { MIN_DISPUTE_REASON, REVIEW_OPS, type ReviewOp } from '../../scripts/lib/shared-rules.js'
 import { config } from './data.js'
+import type { Strings } from './i18n.js'
 
 export type RowKind = 'continuous' | 'binary' | 'ordinal' | 'rate' | 'survival' | 'correlation' | 'qualitative' | 'composite' | 'metadata'
 export const ROW_KINDS: readonly RowKind[] = ['continuous', 'binary', 'ordinal', 'rate', 'survival', 'correlation', 'qualitative', 'composite', 'metadata']
@@ -154,6 +155,11 @@ export function nextRowId(work: EvidenceCommunityWork | null): string {
   return `o${i}`
 }
 
+/** 表单层的提示与草稿写进条目的那几句：词典里用到的键（少一个，类型检查不过） */
+type DraftText = Pick<Strings,
+  | 'locatorRequired' | 'outcomeRequired' | 'directionRequired' | 'hibRequired' | 'contextRequired' | 'rowLocatorRequired'
+  | 'disputeReason' | 'selfEndorse' | 'reExtractReason'>
+
 export interface FormIssue { field: string; text: string }
 
 export interface RowPreview {
@@ -195,32 +201,32 @@ export function previewRow(d: Draft, workId: string, card: EvidenceWorkCard | nu
 }
 
 /** 表单层的必填检查（引擎验形之外） */
-export function formIssues(d: Draft, t: Record<string, string>): FormIssue[] {
+export function formIssues(d: Draft, t: Omit<DraftText, 'reExtractReason'>): FormIssue[] {
   const out: FormIssue[] = []
   const effect = d.numbers ? effectOf(d.effect) : null
   const rowStarted = d.outcome.trim() || effect || d.direction
   // 研究设计缺位置与结果行缺位置是两回事：各说各的，不共用一句
-  if (d.design && !d.designLocator.trim()) out.push({ field: 'designLocator', text: t.locatorRequired! })
+  if (d.design && !d.designLocator.trim()) out.push({ field: 'designLocator', text: t.locatorRequired })
   if (rowStarted) {
-    if (!d.outcome.trim()) out.push({ field: 'outcome', text: t.outcomeRequired! })
-    if (!effect && !d.direction) out.push({ field: 'direction', text: t.directionRequired! })
+    if (!d.outcome.trim()) out.push({ field: 'outcome', text: t.outcomeRequired })
+    if (!effect && !d.direction) out.push({ field: 'direction', text: t.directionRequired })
     if (d.numbers && effect) {
-      if (d.effect.higher_is_better === '') out.push({ field: 'hib', text: t.hibRequired! })
-      if (!d.context.comparison.trim() || !d.context.timepoint.trim()) out.push({ field: 'context', text: t.contextRequired! })
+      if (d.effect.higher_is_better === '') out.push({ field: 'hib', text: t.hibRequired })
+      if (!d.context.comparison.trim() || !d.context.timepoint.trim()) out.push({ field: 'context', text: t.contextRequired })
     }
-    if (!d.locator.trim()) out.push({ field: 'locator', text: t.rowLocatorRequired! })
+    if (!d.locator.trim()) out.push({ field: 'locator', text: t.rowLocatorRequired })
   }
   for (const [subject, v] of Object.entries(d.votes)) {
-    if (v.op === 'dispute' && v.reason.trim().length < MIN_DISPUTE_REASON) out.push({ field: `vote:${subject}`, text: t.disputeReason! })
+    if (v.op === 'dispute' && v.reason.trim().length < MIN_DISPUTE_REASON) out.push({ field: `vote:${subject}`, text: t.disputeReason })
     // 自己提出又自己认可：入库会以 self_endorse 拒掉认可
     const proposed = subject.startsWith('tag:') ? d.newTags.find((x) => `tag:${normalizeTag(x)}` === subject) : undefined
-    if (v.op === 'endorse' && proposed) out.push({ field: `vote:${subject}`, text: (t.selfEndorse ?? '').replace('{tag}', proposed) })
+    if (v.op === 'endorse' && proposed) out.push({ field: `vote:${subject}`, text: t.selfEndorse.replace('{tag}', proposed) })
   }
   return out
 }
 
 /** 草稿 → 断言条目 */
-export function buildItems(d: Draft, rowId: string, t: Record<string, string>): Item[] {
+export function buildItems(d: Draft, rowId: string, t: Pick<DraftText, 'reExtractReason'>): Item[] {
   const items: Item[] = []
   for (const raw of d.newTags) {
     const key = normalizeTag(raw)
@@ -261,7 +267,7 @@ export function buildItems(d: Draft, rowId: string, t: Record<string, string>): 
       items.push({ kind: 'review', op: 'endorse', subject: `row:${id}`, payload: { kind: 'review', reason: null, re_extraction, peeked } })
     } else {
       const fields = re.result.diffs.join(', ')
-      items.push({ kind: 'review', op: 'dispute', subject: `row:${id}`, payload: { kind: 'review', reason: (t.reExtractReason ?? 'differs: {fields}').replace('{fields}', fields), re_extraction, peeked } })
+      items.push({ kind: 'review', op: 'dispute', subject: `row:${id}`, payload: { kind: 'review', reason: t.reExtractReason.replace('{fields}', fields), re_extraction, peeked } })
     }
   }
   return items

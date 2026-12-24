@@ -2,6 +2,7 @@
  * 仓库洁净（spec/hygiene.feature）：根目录不堆文件、目录表说全、没有占位文件、文案与导出都有人用、
  * Node 版本只有一个说法、规矩文件不链到仓外、文档不断链。
  * 再加结构棘轮（文件后半）：超长函数、命令互引、页面引脚本侧、超宽的行，以现状为上限，只许变好。
+ * 作品页各节互不引入、只收上下文，也在这里查。
  * 文件清单取自 git（已跟踪的，加上没被忽略的新文件），只算工作区里此刻还在的——也就是「这次提交之后仓里有什么」。
  * 不查的：链接里 `#` 后面的锚点；在线地址指向的页面是否存在（要连网）；样式表里的类名。
  * 「有人用」是照源码的字面判的（先去掉注释与字符串），不做类型分析，所以还有几处看不出来，评审要留意：
@@ -340,14 +341,10 @@ const LONG_FUNCTIONS: Record<string, number> = {
   'scripts/lib/github.ts#createGitHub': 90,
   'scripts/lib/openalex.ts#createOpenAlex': 85,
   'site/src/pages/home.ts#homePage': 88,
-  'site/src/pages/work.ts#workPage': 695,
-  'site/src/pages/work.ts#candidatesSection': 93,
-  'site/src/pages/work.ts#candidatesSection 里的匿名函数': 83,
-  'site/src/pages/work.ts#formSection': 131,
 }
 
 /** 超长函数的合计上限：个数与行数之和。只许改小。 */
-const LONG_FUNCTIONS_TOTAL = { count: 7, lines: 1265 }
+const LONG_FUNCTIONS_TOTAL = { count: 3, lines: 263 }
 
 /** 命令文件之间的引入：`引入方 → 被引方`。已经清零，钉为零：几个命令都要用的东西放 scripts/lib/。 */
 const COMMAND_IMPORTS: string[] = []
@@ -409,12 +406,20 @@ const WIDE_LINES: Record<string, number> = {
   'site/src/pages/about.ts': 3,
   'site/src/pages/home.ts': 5,
   'site/src/pages/tag.ts': 1,
-  'site/src/pages/work.ts': 53,
+  'site/src/pages/work/candidates.ts': 8,
+  'site/src/pages/work/card.ts': 1,
+  'site/src/pages/work/context.ts': 2,
+  'site/src/pages/work/derived.ts': 3,
+  'site/src/pages/work/effect-fields.ts': 3,
+  'site/src/pages/work/form.ts': 9,
+  'site/src/pages/work/frames.ts': 5,
+  'site/src/pages/work/model.ts': 1,
+  'site/src/pages/work/status.ts': 13,
   'site/src/side-file.ts': 1,
 }
 
 /** 超宽行的合计上限。只许改小。 */
-const WIDE_LINES_TOTAL = 314
+const WIDE_LINES_TOTAL = 306
 
 interface FunctionSpan { name: string; line: number; lines: number }
 
@@ -728,6 +733,34 @@ function pageBoundaryProblems(sources: Sources): string[] {
   return problems
 }
 
+/** 作品页：拼装在 `WORK_PAGE`，一节一个文件放在 `WORK_SECTIONS` 下；几节共用的零件登记在 `WORK_SHARED`，各节只许引这几个 */
+const WORK_PAGE = 'site/src/pages/work.ts'
+const WORK_SECTIONS = 'site/src/pages/work/'
+const WORK_SHARED = ['context.ts', 'saved.ts', 'votes.ts', 'effect-fields.ts'].map((name) => WORK_SECTIONS + name)
+
+/** 作品页各节的边界：节与节互不引入（只引类型也不行），不回头引拼装文件与别的页面；别处不越过拼装文件引某一节；每节导出的函数先收上下文；上下文的字段只读 */
+function workSectionProblems(sources: Sources): string[] {
+  const problems: string[] = []
+  for (const e of importEdges(sources)) {
+    const inside = e.from.startsWith(WORK_SECTIONS)
+    if (inside && e.target.startsWith('site/src/pages/') && !WORK_SHARED.includes(e.target)) problems.push(`作品页的一节 ${e.from} 引入了 ${e.target}（各节只许引共用的零件，别的从上下文拿）`)
+    if (!inside && e.from !== WORK_PAGE && e.target.startsWith(WORK_SECTIONS)) problems.push(`${e.from} 越过 ${WORK_PAGE} 引入了 ${e.target}`)
+  }
+  for (const [file, text] of sources) {
+    if (!file.startsWith(WORK_SECTIONS)) continue
+    const code = stripSource(text, true)
+    if (!WORK_SHARED.includes(file)) {
+      for (const m of code.matchAll(/^export (?:async )?(?:function|const) (\w+)[^\n]*/gm)) {
+        if (!/^export function \w+\(ctx: Work(?:Data|Context)[,)]/.test(m[0])) problems.push(`作品页的一节 ${file} 导出的 ${m[1]} 第一个参数不是上下文`)
+      }
+    }
+    for (const m of code.matchAll(/^export interface (Work\w+)[^\n]*\{\n([\s\S]*?)^\}/gm)) {
+      for (const line of m[2]!.split('\n')) if (/^ {2}\S/.test(line) && !/^ {2}readonly /.test(line)) problems.push(`${file} 的 ${m[1]} 有不是只读的字段：${line.trim()}`)
+    }
+  }
+  return problems
+}
+
 // @spec SMT-HYGIENE-009
 test('超长函数：超过上限又不在豁免表里的，或比登记的还长的，点名报出来', () => {
   const problems = ratchet(longFunctions(SOURCE, MAX_FUNCTION_LINES), LONG_FUNCTIONS, '函数', '行').filter((p) => !p.startsWith('豁免表过期'))
@@ -822,10 +855,11 @@ test('超长函数的数法：返回函数类型的、类型谓词、条件类�
   assert.deepEqual(ratchet(twins, { 'a.ts#render': 202 }, '函数', '行'), ['函数 a.ts#render@2 超过上限（现在 102 行），又不在豁免表里', '函数 a.ts#render@3 超过上限（现在 90 行），又不在豁免表里'])
   // 真实源码里：与已登记的函数同名的、表达式体的、返回函数类型的超长函数，各加一个都要红
   const extraOf = (file: string, text: string): string[] => ratchet(longFunctions(new Map([...SOURCE, [file, SOURCE.get(file)! + text]]), MAX_FUNCTION_LINES), LONG_FUNCTIONS, '函数', '行').filter((p) => !p.startsWith('豁免表过期'))
-  assert.ok(SOURCE.has('site/src/pages/work.ts') && 'site/src/pages/work.ts#formSection' in LONG_FUNCTIONS, '这几条反例要借一个登记过的函数名')
-  assert.deepEqual(extraOf('site/src/pages/work.ts', `\nconst other = { formSection(): void {\n${'  void 0\n'.repeat(120)}} }\n`), ['函数 site/src/pages/work.ts#formSection@2 超过上限（现在 122 行），又不在豁免表里'])
-  assert.deepEqual(extraOf('site/src/pages/work.ts', `\nconst bigSection = (x: number): unknown => [\n${'  x,\n'.repeat(300)}]\n`), ['函数 site/src/pages/work.ts#bigSection 超过上限（现在 302 行），又不在豁免表里'])
-  assert.deepEqual(extraOf('site/src/pages/work.ts', `\nfunction makeHandler(x: number): () => void {\n${'  void x\n'.repeat(100)}  return () => {}\n}\n`), ['函数 site/src/pages/work.ts#makeHandler 超过上限（现在 103 行），又不在豁免表里'])
+  const page = 'site/src/pages/home.ts'
+  assert.ok(SOURCE.has(page) && `${page}#homePage` in LONG_FUNCTIONS, '这几条反例要借一个登记过的函数名')
+  assert.deepEqual(extraOf(page, `\nconst other = { homePage(): void {\n${'  void 0\n'.repeat(84)}} }\n`), [`函数 ${page}#homePage@2 超过上限（现在 86 行），又不在豁免表里`])
+  assert.deepEqual(extraOf(page, `\nconst bigSection = (x: number): unknown => [\n${'  x,\n'.repeat(300)}]\n`), [`函数 ${page}#bigSection 超过上限（现在 302 行），又不在豁免表里`])
+  assert.deepEqual(extraOf(page, `\nfunction makeHandler(x: number): () => void {\n${'  void x\n'.repeat(100)}  return () => {}\n}\n`), [`函数 ${page}#makeHandler 超过上限（现在 103 行），又不在豁免表里`])
 })
 
 // @spec SMT-HYGIENE-010
@@ -919,6 +953,33 @@ test('页面边界：页面对脚本侧只许 import type（共享常量文件�
   assert.equal(shared.length, 1)
   assert.match(shared[0]!, /共享常量文件 .* 不许引入任何东西/)
   assert.deepEqual(pageBoundaryProblems(new Map([[SHARED_RULES, 'export const LIMIT = 3\nexport const FROM = \'from "x"\'\n']])), [])
+})
+
+// @spec SMT-HYGIENE-024
+test('作品页一节一个文件：节与节互不引入，只收上下文；加一节只碰新文件与拼装那一行', () => {
+  assert.deepEqual(workSectionProblems(SOURCE), [])
+  // 检查没有落空：共用零件都在，拼装文件引着每一节，每一节都只有拼装文件在引
+  for (const file of WORK_SHARED) assert.ok(SOURCE.has(file), `登记的共用零件 ${file} 不在了`)
+  const sections = [...SOURCE.keys()].filter((f) => f.startsWith(WORK_SECTIONS) && !WORK_SHARED.includes(f)).sort()
+  assert.deepEqual(sections.map((f) => f.slice(WORK_SECTIONS.length)), ['candidates.ts', 'card.ts', 'derived.ts', 'form.ts', 'frames.ts', 'model.ts', 'status.ts'])
+  const assembled = new Set(importEdges(SOURCE).filter((e) => e.from === WORK_PAGE).map((e) => e.target))
+  assert.deepEqual(sections.filter((f) => !assembled.has(f)), [])
+  assert.match(SOURCE.get(`${WORK_SECTIONS}context.ts`)!, /^export interface WorkContext extends WorkData \{$/m)
+  // 加一节：新文件只引上下文，拼装处加一行，别的文件一个字不动——不报
+  const section = (imports: string, head: string): string => `${imports}\nexport function extraSection(${head}): HTMLElement {\n  return ctx.app.t\n}\n`
+  const withSection = (text: string): string[] => workSectionProblems(new Map([
+    ...SOURCE, [WORK_PAGE, `import { extraSection } from './work/extra.js'\n${SOURCE.get(WORK_PAGE)!}`], [`${WORK_SECTIONS}extra.ts`, text],
+  ]))
+  assert.deepEqual(withSection(section('import type { WorkContext } from \'./context.js\'\nimport { h } from \'../../dom.js\'', 'ctx: WorkContext')), [])
+  // 引了另一节（只引类型也算）、回头引拼装文件、引别的页面：各报一条
+  for (const target of ['./card.js', '../work.js', '../home.js']) {
+    const problems = withSection(section(`import type { x } from '${target}'`, 'ctx: WorkContext'))
+    assert.deepEqual(problems, [`作品页的一节 ${WORK_SECTIONS}extra.ts 引入了 ${normalize(join(WORK_SECTIONS, target)).split(sep).join('/').replace(/\.js$/, '.ts')}（各节只许引共用的零件，别的从上下文拿）`])
+  }
+  assert.deepEqual(withSection(section('', 'app: App')), [`作品页的一节 ${WORK_SECTIONS}extra.ts 导出的 extraSection 第一个参数不是上下文`])
+  // 别的页面越过拼装文件引一节、上下文多了能改的字段：都报
+  assert.deepEqual(workSectionProblems(new Map([...SOURCE, ['site/src/pages/x.ts', 'import { cardSection } from \'./work/card.js\'\n']])), [`site/src/pages/x.ts 越过 ${WORK_PAGE} 引入了 ${WORK_SECTIONS}card.ts`])
+  assert.deepEqual(workSectionProblems(new Map([[`${WORK_SECTIONS}context.ts`, 'export interface WorkData {\n  readonly a: string\n  b: string\n}\n']])), [`${WORK_SECTIONS}context.ts 的 WorkData 有不是只读的字段：b: string`])
 })
 
 // @spec SMT-HYGIENE-013

@@ -4,18 +4,15 @@
  * 整个文件只取一次（只有几十篇）；没有这个文件（404）⇒ 没有候选；取不成 ⇒ `failed`（下次再取），页面如实说没取到。
  */
 import { EVIDENCE_DIRECTIONS, type EvidenceDirection, type EvidenceEffectMetric, type EvidenceRowEffectInput } from 'scholar-meta'
+import type { CandidateRow } from '../../scripts/lib/candidates.js'
 import { h } from './dom.js'
 import { cachedSideFile, sideUrl } from './side-file.js'
 
 export const CANDIDATE_METRICS: readonly EvidenceEffectMetric[] = ['smd', 'md', 'hedges_g', 'cohens_d', 'or', 'rr', 'hr', 'r', 'prevalence']
 export const RATIO_METRICS: ReadonlySet<EvidenceEffectMetric> = new Set(['or', 'rr', 'hr'])
 
-export interface Candidate {
-  model: string; version: string
-  outcome: string | null; outcome_id: string | null; comparison: string | null; timepoint: string | null
-  metric: EvidenceEffectMetric; value: number; ci_low: number | null; ci_high: number | null; n: number | null; p_value: number | null
-  higher_is_better: boolean | null; direction: EvidenceDirection | null
-}
+/** 页面用到的候选字段：导出端写的那一行，去掉页面不看的摘要指纹 */
+export type Candidate = Omit<CandidateRow, 'abstract_sha256'>
 export type CandidateState = { status: 'ok'; works: Map<string, Candidate[]> } | { status: 'failed' }
 
 const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null)
@@ -31,7 +28,7 @@ export function parseCandidates(raw: unknown): Map<string, Candidate[]> {
     const rows: Candidate[] = []
     for (const e of list as Array<Record<string, unknown>>) {
       const value = num(e?.value)
-      const metric = e?.metric as EvidenceEffectMetric
+      const metric = e?.metric as CandidateRow['metric']
       if (value === null || !CANDIDATE_METRICS.includes(metric) || typeof e.model !== 'string') continue
       const lo = num(e.ci_low), hi = num(e.ci_high)
       if ((lo === null) !== (hi === null) || (lo !== null && hi !== null && !(lo <= value && value <= hi))) continue

@@ -147,6 +147,12 @@
     "keyboard: typing after a comparison withdraws the result without moving the focus",
     "keyboard: Enter on \"show original\" keeps the focus on that button (on the row and in the panel); a second Enter hides the numbers again"
   ],
+  "work page: focus and links between sections": [
+    "votes: pressing a vote button from the keyboard keeps the focus on the same option of the same group, both when voting and when withdrawing",
+    "votes: a reason typed character by character on the right shows up in the groups as it is typed, and the focus stays in the box",
+    "candidates: typing into the blind copy character by character withdraws the earlier comparison without moving the focus",
+    "candidates: switching the language keeps an opened blind copy and what was typed into it"
+  ],
   "re-extraction draft": [
     "re-extraction: editing a number after a matching comparison withdraws the endorsement from what will be submitted",
     "re-extraction: after a reload the panel holds the edited number, not the earlier matching state",
