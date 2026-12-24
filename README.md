@@ -118,7 +118,7 @@ config/                             规则参数、角色、黑名单、冷启�
 scripts/                            intake · import · tag · abstracts · export · evaluate · sample · replay · check · redact（一个文件一条命令，互不引入）
 scripts/lib/                        几条命令都要用的：仓库读写、打标签器的定义（冻结，改了要重出包）、导出、入库规则（issue 一份、贡献包一份）、外部端口
 spec/                               行为场景（先写场景、再写测试、再写实现；见 spec/README.md）
-site/                               标注页（浏览器里直接用引擎）；site/test 是它的浏览器测试
+site/                               标注页（浏览器里直接用引擎）；site/test 是它的浏览器测试（e2e.mjs 分段核对页面，harness.mjs 是夹具与跑法）
 .github/workflows/                  intake · import · tag · export · sample · replay · check
 ```
 
@@ -174,7 +174,7 @@ pnpm export && pnpm site:build && pnpm site:serve   # 打印 http://127.0.0.1:41
 | `pnpm sample` | 冷启动书架，要出网 | — | `OPENALEX_API_KEY`（可选） |
 | `pnpm abstracts` | 读摘要的流程（本机） | `prepare <design\|roles\|effects>`、`audit <目录>`、`build <目录>`、`discard <目录>` | — |
 | `pnpm site:serve` | 在本机把构建好的页面开起来看；只听 127.0.0.1，只读构建目录，不出网 | `--port <端口>`（缺省 4173；`0` 由系统挑）、`--dir <目录>`（缺省 `site/dist`） | — |
-| `pnpm site:test` | 先 `pnpm export`、再 `pnpm site:build`、再跑页面的浏览器检查（离线）、最后比页面结构快照；只跑后两步用 `node site/test/e2e.mjs`、`node site/test/dom-shape.mjs`（后者发现 `site/dist` 比源码旧会退出 2，要先重新构建） | `--shots <目录>`（存截图） | `PW_CHROMIUM`（浏览器的路径，可选） |
+| `pnpm site:test` | 先 `pnpm export`、再 `pnpm site:build`、再跑页面的浏览器检查（离线）、最后比页面结构快照；只跑后两步用 `node site/test/e2e.mjs`、`node site/test/dom-shape.mjs`（后者发现 `site/dist` 比源码旧会退出 2，要先重新构建） | `--shots <目录>`（存截图）；`--only <段名>`（只跑浏览器检查里点名的那一段，可写多次；段名用 `node site/test/e2e.mjs --list` 看） | `PW_CHROMIUM`（浏览器的路径，可选） |
 | `pnpm site:live <站点根地址>` | 用浏览器看已发布的页面读到的是不是线上那份导出，只读 | 站点根地址（不写就由 `GH_REPO` 推出） | `GH_REPO`、`PW_CHROMIUM`（都可选） |
 
 上面的命令大多还认 `--root <目录>`（拿另一个目录当仓根，测试用）。

@@ -21,7 +21,7 @@ pnpm check --append-only origin/main            # 只追加：旧行不许改、
 pnpm export && pnpm check --export export/v1
 pnpm bulk --dry-run   # 动了 imports/ 时：验包（坏条目逐条列出；包里有邮箱也在这里拦）
 pnpm tag --check      # 改了词表、置信门槛或引擎版本时：打标签器的包要能逐字节重算，否则先 pnpm tag
-pnpm site:test        # 改了页面时
+pnpm site:test        # 改了页面时（只想重跑浏览器检查里的一段：node site/test/e2e.mjs --only "<段名>"，段名用 --list 看）
 node site/test/dom-shape.mjs   # 改了页面时再跑这一条：页面结构快照（要先 pnpm site:build）
 pnpm site:build && pnpm site:serve   # 想在本机看页面时（打印本机地址；没有导出就先 pnpm export）
 ```
@@ -45,12 +45,13 @@ pnpm site:build && pnpm site:serve   # 想在本机看页面时（打印本机�
 | `scripts/check-problems.test.ts` | 结构闸与导出检查在每条规则各坏一处时的问题清单（位置、文字、先后） | `scripts/check-problems.snap.json` |
 | `scripts/site-text.test.ts` | 页面文案中英两份的规范化哈希 | `scripts/site-text.snap.json` |
 | `site/test/dom-shape.mjs` | 作品页、标签页、入口页、规则页的 DOM 结构（不含文字） | `site/test/dom-shape.snap.json` |
+| `site/test/e2e.mjs` | 浏览器检查的名字清单（哪一段跑哪几条）：少跑一条、多出一条都算不过 | `site/test/e2e.checks.json` |
 
 夹具是冻结的（`scripts/lib/test-fixtures.ts` 里的 `makeFrozenRepo` 与 `buildFrozenLedger`）：规则参数与词表写死在测试里，不读真实仓的 `config/` 与 `vocab/`，所以账本每天在长、词表在改都不会让快照变。会让快照变的只有三件事：改了代码的行为、改了夹具、升了引擎（清单里的契约版本与引擎算的内容随之变）。
 
 `buildFrozenLedger` 的输入故意不按导出的次序摆（别名倒着写、后提交的出处字典序在前、维护者登录名逆序、两篇落在同一个分片而键小的后写）：导出里每一处排序都要靠它自己排出来，删掉哪一处，`export-bytes` 就红。往夹具里加东西时别顺手排好。
 
-快照红了：先看差在哪。不是有意改行为，就是改坏了，改回去。有意的，前六个带 `SMT_UPDATE_SNAPSHOTS=1` 重跑那一个测试文件（`SMT_UPDATE_SNAPSHOTS=1 node --import tsx --test scripts/<名字>.test.ts`），页面结构那个带 `--update`；快照的差异与代码改动放在同一次提交里，提交说明写清行为变了什么。带 `SMT_UPDATE_SNAPSHOTS=1` 时，跑到的名字写成新值，没跑到的原样留着；整份都跑了且全部通过，才把没人用的名字去掉——所以带 `--test-name-pattern` 只重拍其中一条不会删掉别的。平时比对，快照里多出来、没有测试在用的名字会让那个测试文件失败（测试删了或改了名，就整份重拍一次）。`site/test/dom-shape.mjs` 发现 `site/dist` 比页面源码旧会直接退出 2，不拿旧产物比；`pnpm site:test` 在浏览器检查之后接着跑它。真实仓数据的逐字节对比不进仓（数据每天在长）：重构某一步前后各导出一次真实仓、给同样的时刻与提交号（`scripts/lib/export-run.ts` 的 `runExport({ out, now, sourceCommit })`；命令行没有这两个参数），两个目录自己比。
+快照红了：先看差在哪。不是有意改行为，就是改坏了，改回去。有意的，前六个带 `SMT_UPDATE_SNAPSHOTS=1` 重跑那一个测试文件（`SMT_UPDATE_SNAPSHOTS=1 node --import tsx --test scripts/<名字>.test.ts`），页面结构那个带 `--update`，浏览器检查的名字清单带 `--update-checks`（整套都跑、全部通过才重写）；快照的差异与代码改动放在同一次提交里，提交说明写清行为变了什么。带 `SMT_UPDATE_SNAPSHOTS=1` 时，跑到的名字写成新值，没跑到的原样留着；整份都跑了且全部通过，才把没人用的名字去掉——所以带 `--test-name-pattern` 只重拍其中一条不会删掉别的。平时比对，快照里多出来、没有测试在用的名字会让那个测试文件失败（测试删了或改了名，就整份重拍一次）。`site/test/dom-shape.mjs` 发现 `site/dist` 比页面源码旧会直接退出 2，不拿旧产物比；`pnpm site:test` 在浏览器检查之后接着跑它。真实仓数据的逐字节对比不进仓（数据每天在长）：重构某一步前后各导出一次真实仓、给同样的时刻与提交号（`scripts/lib/export-run.ts` 的 `runExport({ out, now, sourceCommit })`；命令行没有这两个参数），两个目录自己比。
 
 ## 结构只许变好
 
@@ -59,6 +60,12 @@ pnpm site:build && pnpm site:serve   # 想在本机看页面时（打印本机�
 - 多出一项、哪个数变大，测试红；哪一项已经达标或变小了却没改表，测试也红。
 - **搬家不算新增**：文件改名、移动，或把一个文件、一个函数拆开时，表里的条目可以换键、可以拆成几条，只要合计（`LONG_FUNCTIONS_TOTAL`、`WIDE_LINES_TOTAL`）不涨。合计只许改小；提交里合计没动，评审就知道新出现的键是搬来的。
 - 函数行数是按括号配对数的，不经过编译器。它认得与认不出的写法列在那个文件「结构只许变好」一节的头注里；用了认不出的写法，闸不会响，评审要自己看。
+
+浏览器测试（`site/test/e2e.mjs`）也有三条规矩，由 `scripts/site-test.test.ts` 查：
+
+- 分成具名的段，每段自己开页面、自己走到起点（一段一个新的浏览器上下文，草稿不串）。一段中途出错只红这一段，结尾列出失败的段名；`--only "<段名>"` 单跑一段，`--list` 列出段名。夹具、服务器、跑法在 `site/test/harness.mjs`。
+- 找元素按属性与结构，不按界面文字、不按占位符（改一句文案不该打断测试）。页面上没有自己属性的元素，选择器集中放在 `harness.mjs` 的 `SEL` 表里；核对页面上显示的文字不受这条管。
+- 等页面用 `open` / `settled`（没有在途的请求、没有「还在取」的占位）或等具体的元素，不用固定的毫秒数。留着的固定等待登记在 `scripts/site-test.test.ts` 的 `FIXED_WAITS` 里，每处写明原因，只许减。
 
 ## 先写行为，再写测试，再写实现
 

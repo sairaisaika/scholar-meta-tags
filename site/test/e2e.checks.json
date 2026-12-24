@@ -1,0 +1,204 @@
+{
+  "empty export: home and about": [
+    "home renders",
+    "home: empty export shelf",
+    "home: DOI → ask OpenAlex button",
+    "home: title → search candidates button",
+    "about renders policy"
+  ],
+  "work form: three questions, numbers card, locale switch": [
+    "work (no card) renders three questions",
+    "work: design not preselected",
+    "work: submit empty",
+    "work: tag normalised live",
+    "work: design needs locator issue",
+    "work: preview says pending first",
+    "work: form has no issues",
+    "work: payload shape",
+    "work: numbers → effect in payload",
+    "work: frame preview appears",
+    "work: submit enabled",
+    "locale switch keeps draft",
+    "locale switch keeps the whole draft: payload identical, numbers, outcome and choices still filled, submit still enabled",
+    "locale switch back and forth leaves the draft unchanged"
+  ],
+  "fixture export: shelf": [
+    "fixture: shelf lists works",
+    "fixture: a single-line shard is read as one work"
+  ],
+  "fixture work: card, status and model suggestions": [
+    "fixture work: card + status",
+    "fixture work: model suggestions separate",
+    "fixture work: ledger model suggestions shown as not counted",
+    "fixture work: model suggestions are not statements",
+    "fixture work: clicking a model suggestion only fills the box"
+  ],
+  "fixture work: blind re-extraction and vote": [
+    "re-extract: original hidden by default",
+    "re-extract: match → endorse",
+    "re-extract payload",
+    "re-extract: mismatch + peeked → dispute",
+    "vote dispute needs reason"
+  ],
+  "tag page": [
+    "tag page",
+    "tag page: key in the address is case-insensitive",
+    "tag page: says what it counts",
+    "tag page: tag nobody proposed → none, with the scope note"
+  ],
+  "real export: model suggestions and cards": [
+    "real export: suggestions.json present",
+    "real export: has model suggestions",
+    "real export: card of that work is loaded",
+    "real export: work page shows ledger model suggestions"
+  ],
+  "frames: groups, neighbours and votes": [
+    "real export: neighbors.json present",
+    "real export: the export has works with core neighbours (otherwise the checks below would be skipped)",
+    "real export: some work has core neighbours and model-suggested groups",
+    "frames: four groups are shown",
+    "frames: model suggestions are dashed and marked as not votes",
+    "frames: core neighbours are listed with per-group explanation and link to their pages",
+    "frames: page says grouping never pools numbers",
+    "frames: the chosen work has both a tagger suggestion and a keyword-only suggestion",
+    "frames: a tagger suggestion gets agree / disagree / unsure; a keyword-only one gets only \"agree and propose\"",
+    "frames: ✓ on a tagger suggestion adds exactly one endorsement to the draft",
+    "frames: ✗ replaces the endorsement (still one vote) and asks for a reason that blocks submit until written",
+    "frames: a dispute keeps the submit button disabled until the reason has ten characters",
+    "frames: pressing the same button again withdraws the vote",
+    "frames: \"agree and propose\" puts the keyword-only suggestion into the new tags",
+    "frames: pressing \"agree and propose\" again takes it back out"
+  ],
+  "frames: one tag in two places, failed shard": [
+    "real export: some work has a community-confirmed tag in its groups",
+    "frames: the same tag's buttons on the right redraw together, the reason is mirrored, and it is one vote",
+    "frames: a failed shard fetch is not shown as none"
+  ],
+  "candidates: blind copy and forest plot": [
+    "real export: candidates.json present",
+    "real export: some work has a candidate forest plot with at least two studies",
+    "candidates: marked as read by a model from the abstract and not checked; numbers hidden by default",
+    "candidates: forest plot is collapsed until opened",
+    "candidates: a blind copy that agrees is reported as matching, without showing the model's numbers",
+    "candidates: \"put my numbers into the form\" fills the outcome and the numbers card",
+    "candidates: editing a field withdraws the earlier comparison and \"fill\"",
+    "candidates: a differing copy names the differing fields only",
+    "candidates: the forest plot has one row per study (≥ 2) and no pooled diamond",
+    "candidates: opening the forest plot marks the candidates as seen and withdraws \"fill\""
+  ],
+  "candidates: none": [
+    "candidates: a root without candidates.json says there are none"
+  ],
+  "suggestions: fetch failure": [
+    "suggestions fetch failure is not shown as none"
+  ],
+  "suggestions: none": [
+    "work without suggestions says none"
+  ],
+  "local pdf": [
+    "pdf: the DOI on page one of a local PDF is found by pdfjs and put into the box"
+  ],
+  "partial export": [
+    "partial export: home says the data is incomplete and names the part that failed; fetched works still show",
+    "partial export: looking up a work from the failed part is not answered with \"not here yet\"",
+    "partial export: the page of a work from the failed part says it may be in the part that was not fetched, not \"nobody has said anything\"",
+    "partial export: the page of a tag carried only by works in the failed part does not say \"no work carries this tag\"",
+    "partial export: the English notice names the part and the reason without full-width brackets",
+    "partial export: retry fetches the missing part; the notice goes away and the work shows"
+  ],
+  "partial export: shard answered with 404": [
+    "partial export: a shard listed in the manifest but answered with 404 counts as not fetched, and the notice says so"
+  ],
+  "garbled or truncated shard": [
+    "garbled shard: a 200 answer that is not data is reported as incomplete data, naming the part and saying the content is wrong",
+    "truncated shard: fewer works than the manifest says is reported; the works that could be read still show",
+    "garbled shard: after a retry that gets the right content the notice goes away"
+  ],
+  "row gate": [
+    "row gate: with the work in a part that was not fetched, a new result row is blocked (possible row-number clash) while a tag alone can be submitted",
+    "row gate: once the export is complete the row can be submitted",
+    "row gate: the \"export not fetched\" notice does not claim annotating works as usual; it limits the claim to tags and study design"
+  ],
+  "lookup while loading": [
+    "lookup while the export is loading says \"loading\", not \"not here yet\", and does not offer the external index",
+    "lookup while loading: once the export arrives the answer appears without asking again, and the box keeps the query"
+  ],
+  "lookup while loading, then edited": [
+    "lookup while loading, then the box is edited: the edit is kept and the earlier query is not answered"
+  ],
+  "lookup while loading, then left home": [
+    "lookup while loading, then leaving home: coming back shows an empty box and no automatic answer"
+  ],
+  "hung requests": [
+    "hung shard: after the time limit the page stops saying \"loading\" and names the part that timed out; fetched works show",
+    "hung manifest: after the time limit the page says \"not fetched\", not \"no export published\", and offers retry",
+    "hung manifest: retry loads the export"
+  ],
+  "blind row": [
+    "blind row: the status card names the row (outcome, comparison, timepoint, location) without its numbers or direction",
+    "blind row: an unseen row copied correctly is recorded as not peeked",
+    "blind row: \"show original\" on the row reveals the numbers",
+    "blind row: after the row's numbers were shown, a re-extraction is recorded as peeked",
+    "blind row: cancelling and reopening the re-extraction does not forget that the numbers were seen",
+    "blind row: reloading the page after hiding the numbers again does not turn \"seen\" back into \"not seen\""
+  ],
+  "keyboard": [
+    "keyboard: typing into the re-extraction panel character by character keeps every character and the focus; arrow keys on a dropdown keep the focus",
+    "keyboard: typing after a comparison withdraws the result without moving the focus",
+    "keyboard: Enter on \"show original\" keeps the focus on that button (on the row and in the panel); a second Enter hides the numbers again"
+  ],
+  "re-extraction draft": [
+    "re-extraction: editing a number after a matching comparison withdraws the endorsement from what will be submitted",
+    "re-extraction: after a reload the panel holds the edited number, not the earlier matching state",
+    "re-extraction: a panel that was opened and filled but not yet compared survives a reload"
+  ],
+  "side shard listed but absent": [
+    "side files: a shard the index lists but the server does not have is \"not fetched\", not \"none\""
+  ],
+  "side retry": [
+    "side files: \"try again\" refetches in place and the draft is still there; the message no longer only says to reload",
+    "side files: nothing is refetched until \"try again\" is pressed, and pressing it asks for the missing part again",
+    "side files: text typed into the add-tag box but not yet added survives \"try again\"",
+    "keyboard: after \"try again\" the focus is on the section that was refetched, not at the top of the page",
+    "draft: reloading the page keeps the draft"
+  ],
+  "lookup": [
+    "lookup: a publisher link with a page suffix after the DOI finds the work already in the export and says what was dropped",
+    "lookup: for a work not in the export, the links to ask and to annotate use the DOI without the page suffix",
+    "lookup: slashes inside a DOI that was pasted as a DOI are kept",
+    "lookup: a pasted title is first looked up among the works already on the site",
+    "lookup: the note beside \"search candidates\" says the pasted text is sent, not \"the identifier\""
+  ],
+  "form gates": [
+    "form: a result row without a location is reported as such, not as \"study design needs a location\"",
+    "form: with both locations missing there are two different messages, none repeated, none promising \"pending at most\"",
+    "form: a row the intake would reject (inverted interval, bad n, bad p) is blocked before submitting, and the page says the whole row would be rejected",
+    "form: once corrected the row can be submitted and the payload carries the corrected numbers"
+  ],
+  "issue limit": [
+    "form: more assertions than one issue may carry are blocked before submitting; exactly the limit is fine"
+  ],
+  "wording": [
+    "wording: the facet options are in the interface language",
+    "wording: adding a tag the work already carries says so, with its current state",
+    "wording: a tag that is too long is called too long, with the limit",
+    "wording: differing fields of a re-extraction are named in the interface language"
+  ],
+  "narrow screen": [
+    "narrow screen (375px): the work page with a matrix, the rules page and the home page do not scroll sideways; the matrix scrolls inside its own box",
+    "narrow screen (375px): the page of a tag that is one long word without spaces does not scroll sideways",
+    "narrow screen (320px): the work page with a matrix, the rules page and the home page do not scroll sideways; the matrix scrolls inside its own box",
+    "narrow screen (320px): the page of a tag that is one long word without spaces does not scroll sideways"
+  ],
+  "local preview": [
+    "local preview: the documented command serves the built page with its data",
+    "local preview: it listens on this machine only (reachable on the loopback address, refused on the machine's other addresses)",
+    "local preview: README names one command to look at the page locally, and package.json has it"
+  ],
+  "no export": [
+    "no export: empty shelf, no crash"
+  ],
+  "console": [
+    "console: no script errors"
+  ]
+}

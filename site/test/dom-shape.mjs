@@ -113,6 +113,7 @@ async function capture(hash) {
     const now = lines.join('\n')
     if (now === prev && i >= 2) break
     prev = now
+    // 固定等待（留着的原因）：这里就是在轮询——隔一会儿取一次结构，连着两次相同才算稳
     await sleep(250)
   }
   await page.close()
