@@ -1,0 +1,138 @@
+{
+ "export": {
+  "bindings.json": {
+   "bytes": 707,
+   "sha256": "dd6424b208816f2446d3cd91bb7cbd10c49f7b705f71a2683b7bcf80d2ffd66d"
+  },
+  "candidates.json": {
+   "bytes": 898,
+   "sha256": "dbfba65516c7fd685a2d4b57b919127a183392bb6a969cc029ea69957e99a3c2"
+  },
+  "concepts.json": {
+   "bytes": 2763,
+   "sha256": "06410035281d7b754d446eba75640a0c3dfa2d9adcfdbbac0f7732519a120772"
+  },
+  "frames.json": {
+   "bytes": 1634,
+   "sha256": "780702a789c0828bf795a089e84940ca8152bb453702bb92c4a68c5336ec4f9b"
+  },
+  "ledger.json": {
+   "bytes": 485,
+   "sha256": "2f29734b029c51fefb5b7cc0ee82b996c11d60dc15e0fe59cefeecec42e4e862"
+  },
+  "manifest.json": {
+   "bytes": 2902,
+   "sha256": "aafeb7d142ec5e2d664fc18e8b1c22476e06078ba8cc58f2faa044df7c034e6f"
+  },
+  "neighbors/0b.jsonl": {
+   "bytes": 1834,
+   "sha256": "80225330bb9d31900d3f9648608f01f36df681463e84fa95ee4027c91af3312a"
+  },
+  "neighbors/3e.jsonl": {
+   "bytes": 874,
+   "sha256": "837cbb359bb683ace820db97ffbaf18e923ac0f85f074659a0f9a68e173231c1"
+  },
+  "neighbors/66.jsonl": {
+   "bytes": 876,
+   "sha256": "c03e92e7d765603072f511f933efa434e51e6ae437397ff1fb43c86bf2157ecb"
+  },
+  "neighbors/d5.jsonl": {
+   "bytes": 1217,
+   "sha256": "df7c3fea624b3688e87a253ca7635a9a741732c7d49982c2b579316593e1ace2"
+  },
+  "neighbors/e3.jsonl": {
+   "bytes": 1050,
+   "sha256": "21761785a9e684592a774033fe822270893f037d13aa72bcc2b9f6425908496c"
+  },
+  "neighbors/ed.jsonl": {
+   "bytes": 1531,
+   "sha256": "d391512ce3046f47d38e5ea2a288e2b113e1e9677b22ee4eab53b448b5bb5998"
+  },
+  "neighbors.json": {
+   "bytes": 1048,
+   "sha256": "9adc2dd7f5608a36290353497b0c54272609eedb966a610e63947bd2d3bac447"
+  },
+  "quality.json": {
+   "bytes": 14343,
+   "sha256": "53aa7142ad012cb54c94031c40820b30da27c1ad88cb1c794249b97fa2ded881"
+  },
+  "queues.json": {
+   "bytes": 2812,
+   "sha256": "cfd502293dfc55e1c8f0c2d8df59b8b8472dd4f2c4b36f91a16f848cbc3e31b9"
+  },
+  "suggestions/0b.jsonl": {
+   "bytes": 658,
+   "sha256": "5277494587c061be511be0dac59fcdb59ee83ca5756bba7cecbf11f3074260f6"
+  },
+  "suggestions/3e.jsonl": {
+   "bytes": 288,
+   "sha256": "3615bd879725754a66e6509d2afaa3beddfe3759c3282cacb290098063bf7058"
+  },
+  "suggestions/66.jsonl": {
+   "bytes": 229,
+   "sha256": "618fa2efcc961deb8b569a2925f0bc61b97a85e398c9adb4cc9e47d6d09e8fe1"
+  },
+  "suggestions/d5.jsonl": {
+   "bytes": 147,
+   "sha256": "95d81d21963fbd20ab3ea633d48db6e578363ff35e5d8a73c13d3e9a19f12c8c"
+  },
+  "suggestions/ed.jsonl": {
+   "bytes": 262,
+   "sha256": "28f8c3cd9a14d18c5b6f43247c77cd6b77bd311d628299c89101f3aa503c9154"
+  },
+  "suggestions.json": {
+   "bytes": 1060,
+   "sha256": "f6e648ba4a7972b46dc5696e2605ece3dfa90d69c94ef889ec10ac637d8bdee8"
+  },
+  "works/0b.jsonl": {
+   "bytes": 8581,
+   "sha256": "8d6755ff074aad9cee3e7d1d1dc9e7999e160679003d7622c665702d55e10c21"
+  },
+  "works/3e.jsonl": {
+   "bytes": 3043,
+   "sha256": "a3328865807a8647e110730e5c259be77fab0506e9738465f012117925522260"
+  },
+  "works/59.jsonl": {
+   "bytes": 733,
+   "sha256": "e07bc915b2d1a8069e291addad20d40bcd331cdfd40bb80aabc1a8faac0ac011"
+  },
+  "works/66.jsonl": {
+   "bytes": 1209,
+   "sha256": "abc9db2f40937e1d41ccf5edbd30b7abcd8450f7a18934f806e5e543aafec3b4"
+  },
+  "works/bb.jsonl": {
+   "bytes": 737,
+   "sha256": "9a8aec4df9c266c506caa99cbfdd2997af928386e02e355e5e236cbf3ad05670"
+  },
+  "works/d5.jsonl": {
+   "bytes": 1152,
+   "sha256": "dca68e05c9a898a7da4952c9bed5834c0a2bca268c89ac605e713b158e7d9caa"
+  },
+  "works/e3.jsonl": {
+   "bytes": 1479,
+   "sha256": "d44e0e1aaad8808d371f6847e5531dbe259dce69b9a99527c06015982a0c22e5"
+  },
+  "works/ed.jsonl": {
+   "bytes": 763,
+   "sha256": "687a10638354cdea814d318e288ae254dc0947bb21a05c52b8b5a94b573176af"
+  }
+ },
+ "ledger": {
+  "files": [
+   {
+    "path": "data/assertions/2026/03.jsonl",
+    "bytes": 23335,
+    "lines": 58,
+    "sha256": "47e84b164dc01ea283a14a07032e4928d3993698fd7d3e54147fc9f4738a7b4e"
+   },
+   {
+    "path": "data/assertions/2026/04.jsonl",
+    "bytes": 325,
+    "lines": 1,
+    "sha256": "b916de22b35aa86854d159f4b9ec66f6257f6d783ca39efaa3cd64e9b257945f"
+   }
+  ],
+  "assertions": 59,
+  "digest": "7522784e9d88cd05277cd18b4ca796e818c6c0fa655114ad5644d49e42385b70"
+ }
+}

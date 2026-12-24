@@ -187,4 +187,11 @@
 
 ## 还没挂到任何场景的测试文件
 
-没有。
+这些文件里的测试照常在跑，只是还没有对应的场景（6 个）——补场景时从这里挑：
+
+- `scripts/check-problems.test.ts`
+- `scripts/export-bytes.test.ts`
+- `scripts/import-bytes.test.ts`
+- `scripts/intake-exits.test.ts`
+- `scripts/site-text.test.ts`
+- `scripts/tag-bytes.test.ts`

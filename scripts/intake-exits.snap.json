@@ -1,0 +1,2226 @@
+{
+ "① author_not_found": {
+  "run": {
+   "changed": false,
+   "processed": [],
+   "skipped": [
+    {
+     "issue": 1,
+     "reason": "author_not_found"
+    }
+   ]
+  },
+  "github": [],
+  "issues": [
+   {
+    "number": 1,
+    "state": "open",
+    "labels": [
+     "annotation"
+    ]
+   }
+  ],
+  "git": [],
+  "waits": [],
+  "logs": [],
+  "ledger": [],
+  "works": [],
+  "actors": "",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   }
+  }
+ },
+ "② no_payload / bad_json": {
+  "run": {
+   "changed": false,
+   "processed": [],
+   "skipped": [
+    {
+     "issue": 1,
+     "reason": "no_payload"
+    },
+    {
+     "issue": 2,
+     "reason": "bad_json"
+    }
+   ]
+  },
+  "github": [
+   {
+    "op": "comment",
+    "issue": 1,
+    "args": "正文里没找到机器读的部分（请用标注页面生成的表单提交）。/ No machine-readable payload found; please submit through the annotation page."
+   },
+   {
+    "op": "addLabels",
+    "issue": 1,
+    "args": [
+     "rejected"
+    ]
+   },
+   {
+    "op": "close",
+    "issue": 1,
+    "args": "not_planned"
+   },
+   {
+    "op": "comment",
+    "issue": 2,
+    "args": "正文里没找到机器读的部分（请用标注页面生成的表单提交）。/ No machine-readable payload found; please submit through the annotation page."
+   },
+   {
+    "op": "addLabels",
+    "issue": 2,
+    "args": [
+     "rejected"
+    ]
+   },
+   {
+    "op": "close",
+    "issue": 2,
+    "args": "not_planned"
+   }
+  ],
+  "issues": [
+   {
+    "number": 1,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "rejected"
+    ]
+   },
+   {
+    "number": 2,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "rejected"
+    ]
+   }
+  ],
+  "git": [],
+  "waits": [],
+  "logs": [],
+  "ledger": [],
+  "works": [],
+  "actors": "",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   }
+  }
+ },
+ "③ work_unresolved（只看评论）": {
+  "run": {
+   "changed": false,
+   "processed": [],
+   "skipped": [
+    {
+     "issue": 1,
+     "reason": "work_unresolved"
+    }
+   ]
+  },
+  "github": [],
+  "issues": [
+   {
+    "number": 1,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "ingested"
+    ]
+   }
+  ],
+  "git": [],
+  "waits": [],
+  "logs": [],
+  "ledger": [],
+  "works": [],
+  "actors": "",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   }
+  }
+ },
+ "④ work_unresolved（正文）": {
+  "run": {
+   "changed": false,
+   "processed": [
+    1
+   ],
+   "skipped": []
+  },
+  "github": [
+   {
+    "op": "comment",
+    "issue": 1,
+    "args": "@alice 入库完成 / Ingested：收 **0** 条，拒 **1** 条。\n\n**拒收 / Rejected**\n- 作品键认不出：只收 doi:…、openalex:W…、pmid:…（链接与标题请先在页面上查成一篇确定的论文） / Work not resolved: only doi:…, openalex:W… or pmid:… are accepted (resolve links and titles on the page first)\n"
+   },
+   {
+    "op": "addLabels",
+    "issue": 1,
+    "args": [
+     "rejected"
+    ]
+   },
+   {
+    "op": "removeLabel",
+    "issue": 1,
+    "args": "held"
+   },
+   {
+    "op": "removeLabel",
+    "issue": 1,
+    "args": "deferred"
+   },
+   {
+    "op": "removeLabel",
+    "issue": 1,
+    "args": "retry"
+   },
+   {
+    "op": "close",
+    "issue": 1,
+    "args": "not_planned"
+   }
+  ],
+  "issues": [
+   {
+    "number": 1,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "rejected"
+    ]
+   }
+  ],
+  "git": [],
+  "waits": [],
+  "logs": [],
+  "ledger": [],
+  "works": [],
+  "actors": "",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   }
+  }
+ },
+ "⑤ held（后一条评不到被搁置的）": {
+  "run": {
+   "changed": false,
+   "processed": [
+    2
+   ],
+   "skipped": [
+    {
+     "issue": 1,
+     "reason": "held"
+    }
+   ]
+  },
+  "github": [
+   {
+    "op": "comment",
+    "issue": 1,
+    "args": "账号注册不满 7 天：这条先搁置，等维护者评论 `/approve` 放行。/ Account younger than 7 days: held until a maintainer comments `/approve`."
+   },
+   {
+    "op": "addLabels",
+    "issue": 1,
+    "args": [
+     "held"
+    ]
+   },
+   {
+    "op": "comment",
+    "issue": 2,
+    "args": "@bob 入库完成 / Ingested：收 **0** 条，拒 **1** 条。\n\n**拒收 / Rejected**\n- #1 `tag:sleep` 要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet：tag:sleep\n"
+   },
+   {
+    "op": "addLabels",
+    "issue": 2,
+    "args": [
+     "rejected"
+    ]
+   },
+   {
+    "op": "close",
+    "issue": 2,
+    "args": "not_planned"
+   }
+  ],
+  "issues": [
+   {
+    "number": 1,
+    "state": "open",
+    "labels": [
+     "annotation",
+     "held"
+    ]
+   },
+   {
+    "number": 2,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "rejected"
+    ]
+   }
+  ],
+  "git": [],
+  "waits": [],
+  "logs": [],
+  "ledger": [],
+  "works": [],
+  "actors": "",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   }
+  }
+ },
+ "⑤ held（已有标签，不重复回话）": {
+  "run": {
+   "changed": false,
+   "processed": [],
+   "skipped": [
+    {
+     "issue": 1,
+     "reason": "held"
+    }
+   ]
+  },
+  "github": [],
+  "issues": [
+   {
+    "number": 1,
+    "state": "open",
+    "labels": [
+     "annotation",
+     "held"
+    ]
+   }
+  ],
+  "git": [],
+  "waits": [],
+  "logs": [],
+  "ledger": [],
+  "works": [],
+  "actors": "",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   }
+  }
+ },
+ "⑤→⑨ held 后被 /approve 放行": {
+  "run": {
+   "changed": true,
+   "processed": [
+    1
+   ],
+   "skipped": []
+  },
+  "github": [
+   {
+    "op": "comment",
+    "issue": 1,
+    "args": "@carol 入库完成 / Ingested：收 **1** 条，拒 **0** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build."
+   },
+   {
+    "op": "addLabels",
+    "issue": 1,
+    "args": [
+     "ingested"
+    ]
+   },
+   {
+    "op": "removeLabel",
+    "issue": 1,
+    "args": "held"
+   },
+   {
+    "op": "close",
+    "issue": 1,
+    "args": "completed"
+   }
+  ],
+  "issues": [
+   {
+    "number": 1,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "ingested"
+    ]
+   }
+  ],
+  "git": [
+   [
+    "add",
+    "--",
+    "data/assertions/2026/03.jsonl",
+    "data/works/0b.jsonl",
+    "data/actors.jsonl"
+   ],
+   [
+    "diff",
+    "--cached",
+    "--name-only"
+   ],
+   [
+    "commit",
+    "-q",
+    "-m",
+    "ingest: issue #1"
+   ],
+   [
+    "pull",
+    "--rebase",
+    "-q"
+   ],
+   [
+    "push",
+    "-q"
+   ]
+  ],
+  "waits": [],
+  "logs": [],
+  "ledger": [
+   {
+    "id": "a_d604f7894b16a2f30429",
+    "at": "2026-03-01T00:00:00.000Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:sleep",
+    "by": {
+     "kind": "person",
+     "id": "gh:3",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "Sleep"
+    },
+    "source": {
+     "issue": 1,
+     "comment": null,
+     "form": "annotate/1"
+    },
+    "note": null,
+    "supersedes": null
+   }
+  ],
+  "works": [
+   [
+    {
+     "work_id": "doi:10.1016/j.jad.2020.01.001",
+     "aliases": [
+      "openalex:W3001234567",
+      "pmid:31900000"
+     ],
+     "card": {
+      "id": "openalex:W3001234567",
+      "doi": "10.1016/j.jad.2020.01.001",
+      "pmid": "31900000",
+      "title": "Methylphenidate for adult ADHD: a randomised trial",
+      "year": 2020,
+      "authors": [
+       "A. Author",
+       "B. Author"
+      ],
+      "venue": {
+       "id": "openalex:S123",
+       "name": "Journal of Affective Disorders",
+       "type": "journal",
+       "is_oa": false,
+       "issn_l": "0165-0327",
+       "publisher": "Elsevier"
+      },
+      "publication_type": "article",
+      "topics": [
+       {
+        "id": "openalex:T10537",
+        "display_name": "Attention Deficit Hyperactivity Disorder"
+       }
+      ],
+      "keywords": [
+       "Methylphenidate"
+      ],
+      "mesh": [
+       "Methylphenidate"
+      ],
+      "abstract": null,
+      "language": "en",
+      "cited_by_count": 31,
+      "is_open_access": false,
+      "oa_url": null,
+      "is_retracted": false
+     },
+     "snapshot_at": "2026-03-01T00:00:00.000Z",
+     "snapshot_source": "openalex"
+    }
+   ]
+  ],
+  "actors": "{\"id\":\"gh:3\",\"login\":\"carol\",\"seen_at\":\"2026-03-01T00:00:00.000Z\"}\n",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 67,
+    "sha256": "58c2db25af590b51b435a02b25ad213b42413988abf832f80938d87e3dc80bcb"
+   },
+   "assertions/2026/03.jsonl": {
+    "bytes": 333,
+    "sha256": "484ec66a3005d27c5e38546646dea84d5b8401359b28b18583f87629347ce815"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   },
+   "works/0b.jsonl": {
+    "bytes": 800,
+    "sha256": "8a03672e8ff6995beea64943a07bd5b8d0d2e4eaf7bc569ef986bd0a04405cd8"
+   }
+  }
+ },
+ "⑥ nothing_new": {
+  "run": {
+   "changed": false,
+   "processed": [],
+   "skipped": [
+    {
+     "issue": 1,
+     "reason": "nothing_new"
+    }
+   ]
+  },
+  "github": [],
+  "issues": [
+   {
+    "number": 1,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "ingested"
+    ]
+   }
+  ],
+  "git": [],
+  "waits": [],
+  "logs": [],
+  "ledger": [],
+  "works": [],
+  "actors": "",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   }
+  }
+ },
+ "⑦ deferred（后一条评不到被延后的）": {
+  "run": {
+   "changed": false,
+   "processed": [
+    2
+   ],
+   "skipped": [
+    {
+     "issue": 1,
+     "reason": "deferred"
+    }
+   ]
+  },
+  "github": [
+   {
+    "op": "comment",
+    "issue": 1,
+    "args": "向 OpenAlex 取名片时没问成（不是「没有这篇」）：保持打开，下次运行重试。/ Could not reach OpenAlex for the work card (this is not \"no such work\"); left open for retry."
+   },
+   {
+    "op": "addLabels",
+    "issue": 1,
+    "args": [
+     "deferred"
+    ]
+   },
+   {
+    "op": "comment",
+    "issue": 2,
+    "args": "@bob 入库完成 / Ingested：收 **0** 条，拒 **1** 条。\n\n**拒收 / Rejected**\n- #1 `tag:adhd` 要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet：tag:adhd\n"
+   },
+   {
+    "op": "addLabels",
+    "issue": 2,
+    "args": [
+     "rejected"
+    ]
+   },
+   {
+    "op": "close",
+    "issue": 2,
+    "args": "not_planned"
+   }
+  ],
+  "issues": [
+   {
+    "number": 1,
+    "state": "open",
+    "labels": [
+     "annotation",
+     "deferred"
+    ]
+   },
+   {
+    "number": 2,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "rejected"
+    ]
+   }
+  ],
+  "git": [],
+  "waits": [],
+  "logs": [],
+  "ledger": [],
+  "works": [],
+  "actors": "",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   }
+  }
+ },
+ "⑧ retry": {
+  "run": {
+   "changed": false,
+   "processed": [],
+   "skipped": [
+    {
+     "issue": 1,
+     "reason": "retry"
+    }
+   ]
+  },
+  "github": [
+   {
+    "op": "comment",
+    "issue": 1,
+    "args": "写入仓库失败，稍后自动重试。/ Repository write failed; will retry automatically."
+   },
+   {
+    "op": "addLabels",
+    "issue": 1,
+    "args": [
+     "retry"
+    ]
+   }
+  ],
+  "issues": [
+   {
+    "number": 1,
+    "state": "open",
+    "labels": [
+     "annotation",
+     "retry"
+    ]
+   },
+   {
+    "number": 2,
+    "state": "open",
+    "labels": [
+     "annotation"
+    ]
+   }
+  ],
+  "git": [
+   [
+    "add",
+    "--",
+    "data/assertions/2026/03.jsonl",
+    "data/works/0b.jsonl",
+    "data/actors.jsonl"
+   ],
+   [
+    "diff",
+    "--cached",
+    "--name-only"
+   ],
+   [
+    "commit",
+    "-q",
+    "-m",
+    "ingest: issue #1"
+   ],
+   [
+    "pull",
+    "--rebase",
+    "-q"
+   ],
+   [
+    "push",
+    "-q"
+   ],
+   [
+    "pull",
+    "--rebase",
+    "-q"
+   ],
+   [
+    "push",
+    "-q"
+   ],
+   [
+    "pull",
+    "--rebase",
+    "-q"
+   ],
+   [
+    "push",
+    "-q"
+   ],
+   [
+    "pull",
+    "--rebase",
+    "-q"
+   ],
+   [
+    "push",
+    "-q"
+   ]
+  ],
+  "waits": [
+   5000,
+   15000,
+   45000
+  ],
+  "logs": [
+   "push failed for #1: rejected"
+  ],
+  "ledger": [
+   {
+    "id": "a_8f3f97bcc61040402fa5",
+    "at": "2026-03-01T00:00:00.000Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:adhd",
+    "by": {
+     "kind": "person",
+     "id": "gh:1",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "ADHD"
+    },
+    "source": {
+     "issue": 1,
+     "comment": null,
+     "form": "annotate/1"
+    },
+    "note": null,
+    "supersedes": null
+   }
+  ],
+  "works": [
+   [
+    {
+     "work_id": "doi:10.1016/j.jad.2020.01.001",
+     "aliases": [
+      "openalex:W3001234567",
+      "pmid:31900000"
+     ],
+     "card": {
+      "id": "openalex:W3001234567",
+      "doi": "10.1016/j.jad.2020.01.001",
+      "pmid": "31900000",
+      "title": "Methylphenidate for adult ADHD: a randomised trial",
+      "year": 2020,
+      "authors": [
+       "A. Author",
+       "B. Author"
+      ],
+      "venue": {
+       "id": "openalex:S123",
+       "name": "Journal of Affective Disorders",
+       "type": "journal",
+       "is_oa": false,
+       "issn_l": "0165-0327",
+       "publisher": "Elsevier"
+      },
+      "publication_type": "article",
+      "topics": [
+       {
+        "id": "openalex:T10537",
+        "display_name": "Attention Deficit Hyperactivity Disorder"
+       }
+      ],
+      "keywords": [
+       "Methylphenidate"
+      ],
+      "mesh": [
+       "Methylphenidate"
+      ],
+      "abstract": null,
+      "language": "en",
+      "cited_by_count": 31,
+      "is_open_access": false,
+      "oa_url": null,
+      "is_retracted": false
+     },
+     "snapshot_at": "2026-03-01T00:00:00.000Z",
+     "snapshot_source": "openalex"
+    }
+   ]
+  ],
+  "actors": "{\"id\":\"gh:1\",\"login\":\"alice\",\"seen_at\":\"2026-03-01T00:00:00.000Z\"}\n",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 67,
+    "sha256": "8c3c1fbcd559994f2944f8a1e238a91afe65f4bb92a9d3b1b7be4bb7ff6be799"
+   },
+   "assertions/2026/03.jsonl": {
+    "bytes": 331,
+    "sha256": "9b0a02d4797538552d5ac5a059f2d695f4f8a7b39a1916fc2210aaea1449dd93"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   },
+   "works/0b.jsonl": {
+    "bytes": 800,
+    "sha256": "8a03672e8ff6995beea64943a07bd5b8d0d2e4eaf7bc569ef986bd0a04405cd8"
+   }
+  }
+ },
+ "⑨ 不用 git、查无此文": {
+  "run": {
+   "changed": true,
+   "processed": [
+    1
+   ],
+   "skipped": []
+  },
+  "github": [
+   {
+    "op": "comment",
+    "issue": 1,
+    "args": "@alice 入库完成 / Ingested：收 **1** 条，拒 **0** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `tag:adhd` | ADHD | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build."
+   },
+   {
+    "op": "addLabels",
+    "issue": 1,
+    "args": [
+     "ingested"
+    ]
+   },
+   {
+    "op": "close",
+    "issue": 1,
+    "args": "completed"
+   }
+  ],
+  "issues": [
+   {
+    "number": 1,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "ingested"
+    ]
+   }
+  ],
+  "git": [],
+  "waits": [],
+  "logs": [],
+  "ledger": [
+   {
+    "id": "a_8f3f97bcc61040402fa5",
+    "at": "2026-03-01T00:00:00.000Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:adhd",
+    "by": {
+     "kind": "person",
+     "id": "gh:1",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "ADHD"
+    },
+    "source": {
+     "issue": 1,
+     "comment": null,
+     "form": "annotate/1"
+    },
+    "note": null,
+    "supersedes": null
+   }
+  ],
+  "works": [
+   [
+    {
+     "work_id": "doi:10.1016/j.jad.2020.01.001",
+     "aliases": [],
+     "card": null,
+     "snapshot_at": "2026-03-01T00:00:00.000Z",
+     "snapshot_source": "openalex"
+    }
+   ]
+  ],
+  "actors": "{\"id\":\"gh:1\",\"login\":\"alice\",\"seen_at\":\"2026-03-01T00:00:00.000Z\"}\n",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 67,
+    "sha256": "8c3c1fbcd559994f2944f8a1e238a91afe65f4bb92a9d3b1b7be4bb7ff6be799"
+   },
+   "assertions/2026/03.jsonl": {
+    "bytes": 331,
+    "sha256": "9b0a02d4797538552d5ac5a059f2d695f4f8a7b39a1916fc2210aaea1449dd93"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   },
+   "works/0b.jsonl": {
+    "bytes": 139,
+    "sha256": "9cbd023306e4571854a524a430ee3237cf1cd50ac2e25f10eb523eb08c596951"
+   }
+  }
+ },
+ "⑨ 全拒": {
+  "run": {
+   "changed": false,
+   "processed": [
+    1
+   ],
+   "skipped": []
+  },
+  "github": [
+   {
+    "op": "comment",
+    "issue": 1,
+    "args": "@alice 入库完成 / Ingested：收 **0** 条，拒 **2** 条。\n\n**拒收 / Rejected**\n- #1 `tag:nothing` 要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet：tag:nothing\n- #2 分面取值不在词表里 / Facet value is not in the vocabulary：design ∌ nope\n"
+   },
+   {
+    "op": "addLabels",
+    "issue": 1,
+    "args": [
+     "rejected"
+    ]
+   },
+   {
+    "op": "removeLabel",
+    "issue": 1,
+    "args": "held"
+   },
+   {
+    "op": "removeLabel",
+    "issue": 1,
+    "args": "deferred"
+   },
+   {
+    "op": "close",
+    "issue": 1,
+    "args": "not_planned"
+   }
+  ],
+  "issues": [
+   {
+    "number": 1,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "rejected"
+    ]
+   }
+  ],
+  "git": [],
+  "waits": [],
+  "logs": [],
+  "ledger": [],
+  "works": [],
+  "actors": "",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   }
+  }
+ },
+ "⑨ 只看评论：一条新命令": {
+  "run": {
+   "changed": true,
+   "processed": [
+    1
+   ],
+   "skipped": []
+  },
+  "github": [
+   {
+    "op": "comment",
+    "issue": 1,
+    "args": "@bob 入库完成 / Ingested：收 **1** 条，拒 **0** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `facet:design` | rct | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `row:o1` | — | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | 核验：两人独立一致 | — |\n| `tag:adhd` | ADHD | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build."
+   }
+  ],
+  "git": [
+   [
+    "add",
+    "--",
+    "data/assertions/2026/03.jsonl"
+   ],
+   [
+    "diff",
+    "--cached",
+    "--name-only"
+   ],
+   [
+    "commit",
+    "-q",
+    "-m",
+    "ingest: issue #1"
+   ],
+   [
+    "pull",
+    "--rebase",
+    "-q"
+   ],
+   [
+    "push",
+    "-q"
+   ]
+  ],
+  "added": [
+   {
+    "id": "a_d6a1654ad60b1d81d9ef",
+    "at": "2026-03-01T00:00:00.001Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "review",
+    "op": "unsure",
+    "subject": "tag:adhd",
+    "by": {
+     "kind": "person",
+     "id": "gh:2",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "review",
+     "reason": null
+    },
+    "source": {
+     "issue": 1,
+     "comment": 200,
+     "form": "command/1"
+    },
+    "note": null,
+    "supersedes": "a_7521987938fa3adfdcb1"
+   }
+  ]
+ },
+ "⑨ 幂等：同样的正文再来一遍": {
+  "run": {
+   "changed": false,
+   "processed": [
+    1
+   ],
+   "skipped": []
+  },
+  "github": [
+   {
+    "op": "comment",
+    "issue": 1,
+    "args": "@alice 入库完成 / Ingested：收 **0** 条，拒 **0** 条，2 条此前已入库（幂等跳过）。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `facet:design` | rct | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `row:o1` | — | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | 核验：两人独立一致 | — |\n| `tag:adhd` | ADHD | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n"
+   },
+   {
+    "op": "addLabels",
+    "issue": 1,
+    "args": [
+     "ingested"
+    ]
+   },
+   {
+    "op": "close",
+    "issue": 1,
+    "args": "completed"
+   }
+  ],
+  "issues": [
+   {
+    "number": 1,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "ingested"
+    ]
+   }
+  ]
+ },
+ "⑨ 收下并关闭（两条 issue、十条评论）": {
+  "run": {
+   "changed": true,
+   "processed": [
+    1,
+    2
+   ],
+   "skipped": []
+  },
+  "github": [
+   {
+    "op": "comment",
+    "issue": 1,
+    "args": "@alice @bob @ed 入库完成 / Ingested：收 **7** 条，拒 **4** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `facet:design` | rct | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `row:o1` | — | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | 核验：一人抄录 | 还差一次独立复录 |\n| `tag:adhd` | ADHD | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n\n**拒收 / Rejected**\n- #5 这一条不是 {kind, op, subject, payload} 的形状 / This item is not shaped like {kind, op, subject, payload}\n- #1 `tag:adhd` 不能认可自己提出的条目 / You cannot endorse your own proposal\n- #1 要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet\n- #1 `?` 要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet：?\n\n**剥掉的字段 / Fields ignored**（`field_ignored`：审核事实由编辑层另行判定；引文不入库 / review facts are set by editors; quotes are not stored）\n- #3 `facet:design` · `quote`\n- #4 `row:o1` · `context.reviewed`\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build.\n\n账号太新、这次没计入的评论者 / Commenters held (account too new)：@carol"
+   },
+   {
+    "op": "addLabels",
+    "issue": 1,
+    "args": [
+     "ingested"
+    ]
+   },
+   {
+    "op": "removeLabel",
+    "issue": 1,
+    "args": "retry"
+   },
+   {
+    "op": "close",
+    "issue": 1,
+    "args": "completed"
+   },
+   {
+    "op": "comment",
+    "issue": 2,
+    "args": "@bob 入库完成 / Ingested：收 **2** 条，拒 **0** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `facet:design` | rct | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `row:o1` | — | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | 核验：两人独立一致 | — |\n| `tag:adhd` | ADHD | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build."
+   },
+   {
+    "op": "addLabels",
+    "issue": 2,
+    "args": [
+     "ingested"
+    ]
+   },
+   {
+    "op": "close",
+    "issue": 2,
+    "args": "completed"
+   }
+  ],
+  "issues": [
+   {
+    "number": 1,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "ingested"
+    ]
+   },
+   {
+    "number": 2,
+    "state": "closed",
+    "labels": [
+     "annotation",
+     "ingested"
+    ]
+   }
+  ],
+  "git": [
+   [
+    "add",
+    "--",
+    "data/assertions/2026/03.jsonl",
+    "data/works/0b.jsonl",
+    "data/actors.jsonl"
+   ],
+   [
+    "diff",
+    "--cached",
+    "--name-only"
+   ],
+   [
+    "commit",
+    "-q",
+    "-m",
+    "ingest: issue #1"
+   ],
+   [
+    "pull",
+    "--rebase",
+    "-q"
+   ],
+   [
+    "push",
+    "-q"
+   ],
+   [
+    "add",
+    "--",
+    "data/assertions/2026/03.jsonl"
+   ],
+   [
+    "diff",
+    "--cached",
+    "--name-only"
+   ],
+   [
+    "commit",
+    "-q",
+    "-m",
+    "ingest: issue #2"
+   ],
+   [
+    "pull",
+    "--rebase",
+    "-q"
+   ],
+   [
+    "push",
+    "-q"
+   ]
+  ],
+  "waits": [],
+  "logs": [],
+  "ledger": [
+   {
+    "id": "a_1049e5354434ed0d85dd",
+    "at": "2026-03-01T00:00:00.000Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:sleep",
+    "by": {
+     "kind": "person",
+     "id": "gh:1",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "Sleep"
+    },
+    "source": {
+     "issue": 1,
+     "comment": null,
+     "form": "annotate/1"
+    },
+    "note": null,
+    "supersedes": null
+   },
+   {
+    "id": "a_6d61e4e02a11e7165847",
+    "at": "2026-03-01T00:00:00.000Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "row",
+    "op": "add",
+    "subject": "row:o1",
+    "by": {
+     "kind": "person",
+     "id": "gh:1",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "row",
+     "context": {
+      "row_id": "o1",
+      "outcome": "ADHD-RS total score",
+      "comparison": "methylphenidate vs placebo",
+      "population": "adults",
+      "timepoint": "8 weeks",
+      "unit": "ADHD-RS points",
+      "analysis": "unadjusted",
+      "kind": "continuous",
+      "locator": "Table 2 · row 1"
+     },
+     "effect": {
+      "metric": "smd",
+      "value": -0.42,
+      "ci_low": -0.72,
+      "ci_high": -0.12,
+      "n": 212,
+      "p_value": 0.004,
+      "higher_is_better": false
+     },
+     "direction": null
+    },
+    "source": {
+     "issue": 1,
+     "comment": null,
+     "form": "annotate/1"
+    },
+    "note": null,
+    "supersedes": null
+   },
+   {
+    "id": "a_6dac6c0144ccc66fe037",
+    "at": "2026-03-01T00:00:00.000Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "facet",
+    "op": "add",
+    "subject": "facet:design",
+    "by": {
+     "kind": "person",
+     "id": "gh:1",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "facet",
+     "facet": "design",
+     "value": "rct",
+     "locator": "Methods"
+    },
+    "source": {
+     "issue": 1,
+     "comment": null,
+     "form": "annotate/1"
+    },
+    "note": null,
+    "supersedes": null
+   },
+   {
+    "id": "a_8f3f97bcc61040402fa5",
+    "at": "2026-03-01T00:00:00.000Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:adhd",
+    "by": {
+     "kind": "person",
+     "id": "gh:1",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "ADHD"
+    },
+    "source": {
+     "issue": 1,
+     "comment": null,
+     "form": "annotate/1"
+    },
+    "note": null,
+    "supersedes": null
+   },
+   {
+    "id": "a_b85f1c7607a3c6760b54",
+    "at": "2026-03-01T00:00:00.001Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "review",
+    "op": "dispute",
+    "subject": "tag:sleep",
+    "by": {
+     "kind": "person",
+     "id": "gh:2",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "review",
+     "reason": "the paper never measures sleep"
+    },
+    "source": {
+     "issue": 1,
+     "comment": 100,
+     "form": "command/1"
+    },
+    "note": null,
+    "supersedes": null
+   },
+   {
+    "id": "a_b3b180be97619762018d",
+    "at": "2026-03-01T00:00:00.004Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "binding",
+    "op": "add",
+    "subject": "binding:adhd",
+    "by": {
+     "kind": "person",
+     "id": "gh:7",
+     "tier": "editor"
+    },
+    "payload": {
+     "kind": "binding",
+     "topic": {
+      "id": "openalex:T10537",
+      "display_name": "Attention Deficit Hyperactivity Disorder"
+     }
+    },
+    "source": {
+     "issue": 1,
+     "comment": 104,
+     "form": "command/1"
+    },
+    "note": null,
+    "supersedes": null
+   },
+   {
+    "id": "a_45e820ec72365aa4baec",
+    "at": "2026-03-01T00:00:00.007Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "review",
+    "op": "unsure",
+    "subject": "row:o1",
+    "by": {
+     "kind": "person",
+     "id": "gh:2",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "review",
+     "reason": null
+    },
+    "source": {
+     "issue": 1,
+     "comment": 109,
+     "form": "command/1"
+    },
+    "note": null,
+    "supersedes": null
+   },
+   {
+    "id": "a_7521987938fa3adfdcb1",
+    "at": "2026-03-01T00:00:00.008Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "review",
+    "op": "endorse",
+    "subject": "tag:adhd",
+    "by": {
+     "kind": "person",
+     "id": "gh:2",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "review",
+     "reason": null
+    },
+    "source": {
+     "issue": 2,
+     "comment": null,
+     "form": "annotate/1"
+    },
+    "note": null,
+    "supersedes": null
+   },
+   {
+    "id": "a_927666951cf58116f0b4",
+    "at": "2026-03-01T00:00:00.008Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "review",
+    "op": "endorse",
+    "subject": "row:o1",
+    "by": {
+     "kind": "person",
+     "id": "gh:2",
+     "tier": "contributor"
+    },
+    "payload": {
+     "kind": "review",
+     "reason": null,
+     "re_extraction": {
+      "effect": {
+       "metric": "smd",
+       "value": -0.421,
+       "ci_low": -0.721,
+       "ci_high": -0.121,
+       "n": 212,
+       "p_value": 0.004,
+       "higher_is_better": false
+      },
+      "direction": null
+     },
+     "peeked": false
+    },
+    "source": {
+     "issue": 2,
+     "comment": null,
+     "form": "annotate/1"
+    },
+    "note": null,
+    "supersedes": "a_45e820ec72365aa4baec"
+   }
+  ],
+  "works": [
+   [
+    {
+     "work_id": "doi:10.1016/j.jad.2020.01.001",
+     "aliases": [
+      "openalex:W3001234567",
+      "pmid:31900000"
+     ],
+     "card": {
+      "id": "openalex:W3001234567",
+      "doi": "10.1016/j.jad.2020.01.001",
+      "pmid": "31900000",
+      "title": "Methylphenidate for adult ADHD: a randomised trial",
+      "year": 2020,
+      "authors": [
+       "A. Author",
+       "B. Author"
+      ],
+      "venue": {
+       "id": "openalex:S123",
+       "name": "Journal of Affective Disorders",
+       "type": "journal",
+       "is_oa": false,
+       "issn_l": "0165-0327",
+       "publisher": "Elsevier"
+      },
+      "publication_type": "article",
+      "topics": [
+       {
+        "id": "openalex:T10537",
+        "display_name": "Attention Deficit Hyperactivity Disorder"
+       }
+      ],
+      "keywords": [
+       "Methylphenidate"
+      ],
+      "mesh": [
+       "Methylphenidate"
+      ],
+      "abstract": null,
+      "language": "en",
+      "cited_by_count": 31,
+      "is_open_access": false,
+      "oa_url": null,
+      "is_retracted": false
+     },
+     "snapshot_at": "2026-03-01T00:00:00.000Z",
+     "snapshot_source": "openalex"
+    }
+   ]
+  ],
+  "actors": "{\"id\":\"gh:1\",\"login\":\"alice\",\"seen_at\":\"2026-03-01T00:00:00.000Z\"}\n{\"id\":\"gh:2\",\"login\":\"bob\",\"seen_at\":\"2026-03-01T00:00:00.000Z\"}\n{\"id\":\"gh:7\",\"login\":\"ed\",\"seen_at\":\"2026-03-01T00:00:00.000Z\"}\n",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 196,
+    "sha256": "04c04cac0c5de9a4d984e3f2ec550fd29b6ec6afd6d0dedbc307d3beaa66dbd3"
+   },
+   "assertions/2026/03.jsonl": {
+    "bytes": 3730,
+    "sha256": "845dbf49c6283ceaf39a7629129c1bf933a0935ea76aec09bc4ae6d81dbe7054"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   },
+   "works/0b.jsonl": {
+    "bytes": 800,
+    "sha256": "8a03672e8ff6995beea64943a07bd5b8d0d2e4eaf7bc569ef986bd0a04405cd8"
+   }
+  }
+ },
+ "⑨ 试运行": {
+  "run": {
+   "changed": true,
+   "processed": [
+    1
+   ],
+   "skipped": [
+    {
+     "issue": 2,
+     "reason": "no_payload"
+    }
+   ]
+  },
+  "github": [],
+  "issues": [
+   {
+    "number": 1,
+    "state": "open",
+    "labels": [
+     "annotation"
+    ]
+   },
+   {
+    "number": 2,
+    "state": "open",
+    "labels": [
+     "annotation"
+    ]
+   }
+  ],
+  "git": [],
+  "waits": [],
+  "logs": [
+   "[dry] would append 1 assertions for #1",
+   "[dry] comment #1:\n@alice 入库完成 / Ingested：收 **1** 条，拒 **0** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `tag:adhd` | ADHD | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build.",
+   "[dry] labels #1: +ingested -",
+   "[dry] comment #2:\n正文里没找到机器读的部分（请用标注页面生成的表单提交）。/ No machine-readable payload found; please submit through the annotation page.",
+   "[dry] labels #2: +rejected -"
+  ],
+  "ledger": [],
+  "works": [],
+  "actors": "",
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   }
+  }
+ },
+ "回执全文": {
+  "full": "@u1 @u2 入库完成 / Ingested：收 **4** 条，拒 **1** 条，2 条此前已入库（幂等跳过）。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `facet:design` | rct | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `row:o1` | — | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | 核验：两人独立一致 | — |\n| `tag:adhd` | ADHD | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | — | — |\n| `tag:sleep\\|pipe` | Sleep\\|pipe | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：line one line two is here |\n\n**拒收 / Rejected**\n- #5 `tag:nothing` 要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet：tag:nothing\n\n**剥掉的字段 / Fields ignored**（`field_ignored`：审核事实由编辑层另行判定；引文不入库 / review facts are set by editors; quotes are not stored）\n- #3 `row:o1` · `context.reviewed`\n- #4 `facet:design` · `quote`\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build.",
+  "second": "@u2 入库完成 / Ingested：收 **3** 条，拒 **0** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `facet:design` | rct | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `row:o1` | — | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | 核验：两人独立一致 | — |\n| `tag:adhd` | ADHD | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | — | — |\n| `tag:sleep\\|pipe` | Sleep\\|pipe | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：line one line two is here |\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build.",
+  "nothing": "@u1 入库完成 / Ingested：收 **0** 条，拒 **0** 条。\n"
+ },
+ "回话与标签": {
+  "LABELS": {
+   "annotation": "annotation",
+   "ingested": "ingested",
+   "rejected": "rejected",
+   "held": "held",
+   "deferred": "deferred",
+   "retry": "retry"
+  },
+  "HOLD_TEXT": "账号注册不满 7 天：这条先搁置，等维护者评论 `/approve` 放行。/ Account younger than 7 days: held until a maintainer comments `/approve`.",
+  "DEFERRED_TEXT": "向 OpenAlex 取名片时没问成（不是「没有这篇」）：保持打开，下次运行重试。/ Could not reach OpenAlex for the work card (this is not \"no such work\"); left open for retry.",
+  "NO_PAYLOAD_TEXT": "正文里没找到机器读的部分（请用标注页面生成的表单提交）。/ No machine-readable payload found; please submit through the annotation page.",
+  "RETRY_TEXT": "写入仓库失败，稍后自动重试。/ Repository write failed; will retry automatically.",
+  "REJECT_TEXT": {
+   "bad_form": {
+    "zh": "机器读的部分不是 annotate/1 表单的形状",
+    "en": "The machine-readable part is not an annotate/1 payload"
+   },
+   "bad_item": {
+    "zh": "这一条不是 {kind, op, subject, payload} 的形状",
+    "en": "This item is not shaped like {kind, op, subject, payload}"
+   },
+   "work_unresolved": {
+    "zh": "作品键认不出：只收 doi:…、openalex:W…、pmid:…（链接与标题请先在页面上查成一篇确定的论文）",
+    "en": "Work not resolved: only doi:…, openalex:W… or pmid:… are accepted (resolve links and titles on the page first)"
+   },
+   "bots_not_allowed": {
+    "zh": "机器人账号的提交不收",
+    "en": "Submissions from bot accounts are not accepted"
+   },
+   "insufficient_tier": {
+    "zh": "这类断言（绑定 / 独立性 / 偏倚评估）只收编辑及以上",
+    "en": "This kind (binding / independence / appraisal) is accepted from editors and above only"
+   },
+   "tag_invalid": {
+    "zh": "标签为空或太长",
+    "en": "Tag is empty or too long"
+   },
+   "facet_unknown": {
+    "zh": "没有这个分面",
+    "en": "Unknown facet"
+   },
+   "facet_value_unknown": {
+    "zh": "分面取值不在词表里",
+    "en": "Facet value is not in the vocabulary"
+   },
+   "row_invalid": {
+    "zh": "结果行没过验形",
+    "en": "Result row failed validation"
+   },
+   "subject_mismatch": {
+    "zh": "subject 与 payload 对不上",
+    "en": "subject does not match payload"
+   },
+   "subject_unknown": {
+    "zh": "要评议的对象在这篇作品上还不存在",
+    "en": "The subject under review does not exist on this work yet"
+   },
+   "self_endorse": {
+    "zh": "不能认可自己提出的条目",
+    "en": "You cannot endorse your own proposal"
+   },
+   "dispute_reason_too_short": {
+    "zh": "不认可要写 ≥ 10 字的理由",
+    "en": "A dispute needs a reason of at least 10 characters"
+   },
+   "row_endorse_needs_re_extraction": {
+    "zh": "认可数字要带整行盲复录：请到页面点「复录」",
+    "en": "Endorsing numbers requires a blind re-extraction of the whole row: use \"re-extract\" on the page"
+   },
+   "daily_limit": {
+    "zh": "今天的提交已到上限，明天再来",
+    "en": "Daily submission limit reached; try again tomorrow"
+   },
+   "issue_limit": {
+    "zh": "单条 issue 的断言数超过上限",
+    "en": "Too many assertions in one issue"
+   },
+   "rows_per_work_limit": {
+    "zh": "这篇作品的结果行已到上限",
+    "en": "This work already has the maximum number of result rows"
+   },
+   "op_invalid": {
+    "zh": "op 与 kind 不配",
+    "en": "op does not fit kind"
+   },
+   "binding_invalid": {
+    "zh": "绑定的主题 id 形状不对（如 openalex:T10537）",
+    "en": "Binding topic id is malformed (e.g. openalex:T10537)"
+   },
+   "appraisal_invalid": {
+    "zh": "偏倚评估要有 tool / overall / source",
+    "en": "Appraisal needs tool / overall / source"
+   },
+   "independence_invalid": {
+    "zh": "独立性断言要有 study_id / dependence_id / independence_verified",
+    "en": "Independence needs study_id / dependence_id / independence_verified"
+   },
+   "review_invalid": {
+    "zh": "评议的 payload 形状不对",
+    "en": "Review payload is malformed"
+   }
+  }
+ },
+ "拒收各一例": {
+  "bots_not_allowed": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": -1,
+     "subject": null,
+     "code": "bots_not_allowed",
+     "text": "机器人账号的提交不收 / Submissions from bot accounts are not accepted"
+    }
+   ],
+   "ignored": []
+  },
+  "bad_form：不是这张表单": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": -1,
+     "subject": null,
+     "code": "bad_form",
+     "text": "机器读的部分不是 annotate/1 表单的形状 / The machine-readable part is not an annotate/1 payload"
+    }
+   ],
+   "ignored": []
+  },
+  "bad_form：items 不是数组": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": -1,
+     "subject": null,
+     "code": "bad_form",
+     "text": "机器读的部分不是 annotate/1 表单的形状 / The machine-readable part is not an annotate/1 payload"
+    }
+   ],
+   "ignored": []
+  },
+  "work_unresolved：认不出": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": -1,
+     "subject": null,
+     "code": "work_unresolved",
+     "text": "作品键认不出：只收 doi:…、openalex:W…、pmid:…（链接与标题请先在页面上查成一篇确定的论文） / Work not resolved: only doi:…, openalex:W… or pmid:… are accepted (resolve links and titles on the page first)"
+    }
+   ],
+   "ignored": []
+  },
+  "work_unresolved：文献库编号为零": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": -1,
+     "subject": null,
+     "code": "work_unresolved",
+     "text": "作品键认不出：只收 doi:…、openalex:W…、pmid:…（链接与标题请先在页面上查成一篇确定的论文） / Work not resolved: only doi:…, openalex:W… or pmid:… are accepted (resolve links and titles on the page first)"
+    }
+   ],
+   "ignored": []
+  },
+  "work_unresolved：命令评的不是这条 issue 声明的那篇": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": -1,
+     "subject": null,
+     "code": "work_unresolved",
+     "text": "作品键认不出：只收 doi:…、openalex:W…、pmid:…（链接与标题请先在页面上查成一篇确定的论文） / Work not resolved: only doi:…, openalex:W… or pmid:… are accepted (resolve links and titles on the page first)：命令只能评这条 issue 声明的那篇"
+    }
+   ],
+   "ignored": []
+  },
+  "daily_limit：今天提过的 issue 到上限": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": -1,
+     "subject": null,
+     "code": "daily_limit",
+     "text": "今天的提交已到上限，明天再来 / Daily submission limit reached; try again tomorrow"
+    }
+   ],
+   "ignored": []
+  },
+  "daily_limit：今天的断言到上限": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": -1,
+     "subject": null,
+     "code": "daily_limit",
+     "text": "今天的提交已到上限，明天再来 / Daily submission limit reached; try again tomorrow"
+    }
+   ],
+   "ignored": []
+  },
+  "daily_limit：加上这次超过上限": {
+   "accepted": 2,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": -1,
+     "subject": "tag:c",
+     "code": "daily_limit",
+     "text": "今天的提交已到上限，明天再来 / Daily submission limit reached; try again tomorrow"
+    }
+   ],
+   "ignored": []
+  },
+  "issue_limit": {
+   "accepted": 1,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": 1,
+     "subject": null,
+     "code": "issue_limit",
+     "text": "单条 issue 的断言数超过上限 / Too many assertions in one issue"
+    }
+   ],
+   "ignored": []
+  },
+  "bad_item / op_invalid / insufficient_tier": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": 0,
+     "subject": null,
+     "code": "bad_item",
+     "text": "这一条不是 {kind, op, subject, payload} 的形状 / This item is not shaped like {kind, op, subject, payload}"
+    },
+    {
+     "index": 1,
+     "subject": "s",
+     "code": "bad_item",
+     "text": "这一条不是 {kind, op, subject, payload} 的形状 / This item is not shaped like {kind, op, subject, payload}"
+    },
+    {
+     "index": 2,
+     "subject": null,
+     "code": "op_invalid",
+     "text": "op 与 kind 不配 / op does not fit kind"
+    },
+    {
+     "index": 3,
+     "subject": "binding:adhd",
+     "code": "insufficient_tier",
+     "text": "这类断言（绑定 / 独立性 / 偏倚评估）只收编辑及以上 / This kind (binding / independence / appraisal) is accepted from editors and above only"
+    },
+    {
+     "index": 4,
+     "subject": "row:o1",
+     "code": "insufficient_tier",
+     "text": "这类断言（绑定 / 独立性 / 偏倚评估）只收编辑及以上 / This kind (binding / independence / appraisal) is accepted from editors and above only"
+    },
+    {
+     "index": 5,
+     "subject": null,
+     "code": "insufficient_tier",
+     "text": "这类断言（绑定 / 独立性 / 偏倚评估）只收编辑及以上 / This kind (binding / independence / appraisal) is accepted from editors and above only"
+    }
+   ],
+   "ignored": []
+  },
+  "tag_invalid / subject_mismatch": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": 0,
+     "subject": null,
+     "code": "tag_invalid",
+     "text": "标签为空或太长 / Tag is empty or too long"
+    },
+    {
+     "index": 1,
+     "subject": null,
+     "code": "tag_invalid",
+     "text": "标签为空或太长 / Tag is empty or too long"
+    },
+    {
+     "index": 2,
+     "subject": null,
+     "code": "tag_invalid",
+     "text": "标签为空或太长 / Tag is empty or too long"
+    },
+    {
+     "index": 3,
+     "subject": "tag:other",
+     "code": "subject_mismatch",
+     "text": "subject 与 payload 对不上 / subject does not match payload"
+    }
+   ],
+   "ignored": []
+  },
+  "facet_unknown / facet_value_unknown / subject_mismatch": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": 0,
+     "subject": null,
+     "code": "facet_unknown",
+     "text": "没有这个分面 / Unknown facet"
+    },
+    {
+     "index": 1,
+     "subject": null,
+     "code": "facet_unknown",
+     "text": "没有这个分面 / Unknown facet：colour"
+    },
+    {
+     "index": 2,
+     "subject": null,
+     "code": "facet_value_unknown",
+     "text": "分面取值不在词表里 / Facet value is not in the vocabulary：design ∌ nope"
+    },
+    {
+     "index": 3,
+     "subject": null,
+     "code": "facet_value_unknown",
+     "text": "分面取值不在词表里 / Facet value is not in the vocabulary：design ∌ undefined"
+    },
+    {
+     "index": 4,
+     "subject": "facet:other",
+     "code": "subject_mismatch",
+     "text": "subject 与 payload 对不上 / subject does not match payload"
+    }
+   ],
+   "ignored": []
+  },
+  "row_invalid：各种": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": 0,
+     "subject": null,
+     "code": "row_invalid",
+     "text": "结果行没过验形 / Result row failed validation：row_id 只能用字母、数字、_、-（≤ 64），且同一次提交里不能重复"
+    },
+    {
+     "index": 1,
+     "subject": null,
+     "code": "row_invalid",
+     "text": "结果行没过验形 / Result row failed validation：row_id 只能用字母、数字、_、-（≤ 64），且同一次提交里不能重复"
+    },
+    {
+     "index": 2,
+     "subject": "row:other",
+     "code": "subject_mismatch",
+     "text": "subject 与 payload 对不上 / subject does not match payload"
+    },
+    {
+     "index": 3,
+     "subject": null,
+     "code": "row_invalid",
+     "text": "结果行没过验形 / Result row failed validation：direction"
+    },
+    {
+     "index": 4,
+     "subject": null,
+     "code": "row_invalid",
+     "text": "结果行没过验形 / Result row failed validation：点估计不在置信区间内，区间已忽略。"
+    },
+    {
+     "index": 5,
+     "subject": null,
+     "code": "row_invalid",
+     "text": "结果行没过验形 / Result row failed validation：语境不全：outcome / comparison / population / timepoint / unit / analysis / kind / locator 都要填，kind 要在词表里"
+    },
+    {
+     "index": 6,
+     "subject": null,
+     "code": "row_invalid",
+     "text": "结果行没过验形 / Result row failed validation：语境不全：outcome / comparison / population / timepoint / unit / analysis / kind / locator 都要填，kind 要在词表里"
+    },
+    {
+     "index": 7,
+     "subject": null,
+     "code": "row_invalid",
+     "text": "结果行没过验形 / Result row failed validation：效应量的度量类型无法识别，效应量已忽略。"
+    }
+   ],
+   "ignored": []
+  },
+  "rows_per_work_limit": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": 0,
+     "subject": null,
+     "code": "rows_per_work_limit",
+     "text": "这篇作品的结果行已到上限 / This work already has the maximum number of result rows"
+    }
+   ],
+   "ignored": []
+  },
+  "review：subject_unknown / self_endorse / dispute_reason_too_short / row_endorse_needs_re_extraction / review_invalid": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": 0,
+     "subject": null,
+     "code": "subject_unknown",
+     "text": "要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet"
+    },
+    {
+     "index": 1,
+     "subject": "tag:nothing",
+     "code": "subject_unknown",
+     "text": "要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet：tag:nothing"
+    },
+    {
+     "index": 2,
+     "subject": "tag:adhd",
+     "code": "dispute_reason_too_short",
+     "text": "不认可要写 ≥ 10 字的理由 / A dispute needs a reason of at least 10 characters"
+    },
+    {
+     "index": 3,
+     "subject": "row:o1",
+     "code": "row_endorse_needs_re_extraction",
+     "text": "认可数字要带整行盲复录：请到页面点「复录」 / Endorsing numbers requires a blind re-extraction of the whole row: use \"re-extract\" on the page"
+    },
+    {
+     "index": 4,
+     "subject": "row:o1",
+     "code": "review_invalid",
+     "text": "评议的 payload 形状不对 / Review payload is malformed"
+    },
+    {
+     "index": 5,
+     "subject": "row:o1",
+     "code": "review_invalid",
+     "text": "评议的 payload 形状不对 / Review payload is malformed：direction"
+    },
+    {
+     "index": 6,
+     "subject": "row:o1",
+     "code": "review_invalid",
+     "text": "评议的 payload 形状不对 / Review payload is malformed：点估计不在置信区间内，区间已忽略。"
+    }
+   ],
+   "ignored": []
+  },
+  "self_endorse": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": 0,
+     "subject": "tag:ADHD",
+     "code": "self_endorse",
+     "text": "不能认可自己提出的条目 / You cannot endorse your own proposal"
+    }
+   ],
+   "ignored": []
+  },
+  "编辑层：subject_mismatch / tag_invalid / binding_invalid / subject_unknown / independence_invalid / appraisal_invalid": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": 0,
+     "subject": null,
+     "code": "subject_mismatch",
+     "text": "subject 与 payload 对不上 / subject does not match payload"
+    },
+    {
+     "index": 1,
+     "subject": "binding:",
+     "code": "tag_invalid",
+     "text": "标签为空或太长 / Tag is empty or too long"
+    },
+    {
+     "index": 2,
+     "subject": "binding:adhd",
+     "code": "binding_invalid",
+     "text": "绑定的主题 id 形状不对（如 openalex:T10537） / Binding topic id is malformed (e.g. openalex:T10537)"
+    },
+    {
+     "index": 3,
+     "subject": null,
+     "code": "subject_unknown",
+     "text": "要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet"
+    },
+    {
+     "index": 4,
+     "subject": "row:nothing",
+     "code": "subject_unknown",
+     "text": "要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet：row:nothing"
+    },
+    {
+     "index": 5,
+     "subject": "row:o1",
+     "code": "independence_invalid",
+     "text": "独立性断言要有 study_id / dependence_id / independence_verified / Independence needs study_id / dependence_id / independence_verified"
+    },
+    {
+     "index": 6,
+     "subject": null,
+     "code": "appraisal_invalid",
+     "text": "偏倚评估要有 tool / overall / source / Appraisal needs tool / overall / source"
+    },
+    {
+     "index": 7,
+     "subject": "appraisal:other",
+     "code": "subject_mismatch",
+     "text": "subject 与 payload 对不上 / subject does not match payload"
+    }
+   ],
+   "ignored": []
+  }
+ }
+}

@@ -47,6 +47,7 @@ jobs:
           pnpm exec playwright install --with-deps chromium
           pnpm site:build
           node site/test/e2e.mjs
+          node site/test/dom-shape.mjs
       - name: 私有词闸（词表存成 secret PRIVATE_TERMS，隐去模式只印处数）
         env:
           PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}

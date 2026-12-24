@@ -1,0 +1,74 @@
+{
+ "entries": [
+  {
+   "tag": "ADHD",
+   "aliases": [
+    "adhd",
+    "attention deficit hyperactivity disorder"
+   ]
+  },
+  {
+   "tag": "Adults",
+   "aliases": [
+    "adults",
+    "adult"
+   ]
+  },
+  {
+   "tag": "Methylphenidate",
+   "aliases": [
+    "methylphenidate",
+    "mph"
+   ]
+  },
+  {
+   "tag": "Sleep",
+   "aliases": [
+    "sleep"
+   ]
+  }
+ ],
+ "frozen_packages": {
+  "works": 5,
+  "suggestions": 10,
+  "untagged": [],
+  "files": {
+   "smt-vocabulary-<version>-001.json": "{\"contract\":\"0.6.11\",\"tagger\":{\"id\":\"smt-vocabulary\",\"version\":\"<version>\"},\"untagged\":[],\"items\":[\n{\"work_id\":\"doi:10.1000/animal\",\"tags\":[{\"tag\":\"Methylphenidate\",\"confidence\":0.9,\"rationale\":\"matched \\\"methylphenidate\\\" in keywords\"},{\"tag\":\"ADHD\",\"confidence\":0.8,\"rationale\":\"matched \\\"attention deficit hyperactivity disorder\\\" in topics\"}]},\n{\"work_id\":\"doi:10.1000/exposure\",\"tags\":[{\"tag\":\"ADHD\",\"confidence\":0.8,\"rationale\":\"matched \\\"attention deficit hyperactivity disorder\\\" in topics\"}]},\n{\"work_id\":\"doi:10.1000/second\",\"tags\":[{\"tag\":\"Methylphenidate\",\"confidence\":0.9,\"rationale\":\"matched \\\"methylphenidate\\\" in keywords\"}]}\n]}\n",
+   "smt-vocabulary-<version>-002.json": "{\"contract\":\"0.6.11\",\"tagger\":{\"id\":\"smt-vocabulary\",\"version\":\"<version>\"},\"untagged\":[],\"items\":[\n{\"work_id\":\"doi:10.1016/j.jad.2020.01.001\",\"tags\":[{\"tag\":\"Adults\",\"confidence\":0.9,\"rationale\":\"matched \\\"adults\\\" in keywords\"},{\"tag\":\"Methylphenidate\",\"confidence\":0.9,\"rationale\":\"matched \\\"methylphenidate\\\" in keywords\"},{\"tag\":\"ADHD\",\"confidence\":0.8,\"rationale\":\"matched \\\"attention deficit hyperactivity disorder\\\" in topics\"}]},\n{\"work_id\":\"pmid:123\",\"tags\":[{\"tag\":\"Adults\",\"confidence\":0.9,\"rationale\":\"matched \\\"adults\\\" in keywords\"},{\"tag\":\"Methylphenidate\",\"confidence\":0.9,\"rationale\":\"matched \\\"methylphenidate\\\" in keywords\"},{\"tag\":\"ADHD\",\"confidence\":0.8,\"rationale\":\"matched \\\"attention deficit hyperactivity disorder\\\" in topics\"}]}\n]}\n"
+  }
+ },
+ "frozen_packages_only": {
+  "smt-vocabulary-<version>-001.json": "{\"contract\":\"0.6.11\",\"tagger\":{\"id\":\"smt-vocabulary\",\"version\":\"<version>\"},\"untagged\":[],\"items\":[\n{\"work_id\":\"doi:10.1016/j.jad.2020.01.001\",\"tags\":[{\"tag\":\"Adults\",\"confidence\":0.9,\"rationale\":\"matched \\\"adults\\\" in keywords\"},{\"tag\":\"Methylphenidate\",\"confidence\":0.9,\"rationale\":\"matched \\\"methylphenidate\\\" in keywords\"},{\"tag\":\"ADHD\",\"confidence\":0.8,\"rationale\":\"matched \\\"attention deficit hyperactivity disorder\\\" in topics\"}]}\n]}\n"
+ },
+ "package_bytes": {
+  "two_items": "{\"contract\":\"0.0.0\",\"tagger\":{\"id\":\"smt-vocabulary\",\"version\":\"r1-0123456789ab\"},\"untagged\":[\"pmid:9\"],\"items\":[\n{\"work_id\":\"doi:10.1/a\",\"tags\":[{\"tag\":\"ADHD\",\"confidence\":0.9},{\"tag\":\"Sleep\",\"confidence\":null}]},\n{\"work_id\":\"doi:10.1/b\",\"tags\":[{\"tag\":\"睡眠 \\\"引号\\\" \\\\\",\"confidence\":0.5}]}\n]}\n",
+  "no_items": "{\"contract\":\"0.0.0\",\"tagger\":{\"id\":\"smt-vocabulary\",\"version\":\"r1-0123456789ab\"},\"untagged\":[],\"items\":[\n\n]}\n"
+ },
+ "package_names": [
+  "smt-vocabulary-r1-0123456789ab-001.json",
+  "smt-vocabulary-r1-0123456789ab-012.json",
+  "smt-vocabulary-r1-0123456789ab-1000.json"
+ ],
+ "tagger_input": {
+  "work_id": "doi:10.1/a",
+  "title": "Methylphenidate for adult ADHD: a randomised trial",
+  "keywords": [
+   "Keyword one",
+   "Keyword two",
+   "Mesh one"
+  ],
+  "topics": [
+   "Primary topic"
+  ],
+  "language": "en"
+ },
+ "versions": {
+  "base": "r1-2fe80592f5ed",
+  "revision_1": "r1-75a28bf55af4",
+  "other_engine": "r1-892b52230573",
+  "other_min": "r1-bddf753649d9",
+  "other_max": "r1-fc81afefead5",
+  "fewer_entries": "r1-b9294d362347",
+  "no_entries": "r1-c5abfa0cdc66"
+ }
+}

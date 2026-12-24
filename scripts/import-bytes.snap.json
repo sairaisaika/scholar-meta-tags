@@ -1,0 +1,1422 @@
+{
+ "dry_and_cards": {
+  "dry": {
+   "added": 3,
+   "files": [],
+   "logs": [
+    "imports/fixture-model.json：模型 fixture-model@v1 · 3 篇 · 3 条建议 · 将新增 3 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "real": {
+   "added": 3,
+   "cards": 2,
+   "files": [
+    "data/assertions/2026/03.jsonl",
+    "data/works/21.jsonl",
+    "data/works/c1.jsonl"
+   ],
+   "logs": [
+    "imports/fixture-model.json：模型 fixture-model@v1 · 3 篇 · 3 条建议 · 新增 3 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "data": {
+   "REDACTIONS.md": {
+    "bytes": 16,
+    "sha256": "f047c1d1a37e4f15c5faec190912e4e6bb3eab47b23ede3ef7b1082fc5bc0c04"
+   },
+   "actors.jsonl": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "assertions/2026/03.jsonl": {
+    "bytes": 1102,
+    "sha256": "8bb57b0f9d4f59a9966db7e100c239a5e45c1f3e76c0bc321338ffb742d91b03"
+   },
+   "sample.json": {
+    "bytes": 33,
+    "sha256": "306ab7f26867ed936d36d169f377c5834f559cd84410f13904afd59917b1a5f8"
+   },
+   "works/21.jsonl": {
+    "bytes": 818,
+    "sha256": "7a2bc1f6859e05a209f8d4f91947eb2b31269aec8efc2645f292266883229946"
+   },
+   "works/c1.jsonl": {
+    "bytes": 809,
+    "sha256": "9d754a811083ac71992bc525de56b7adf295aa69d710541dac8b271bb9633575"
+   }
+  }
+ },
+ "first_run": {
+  "packages": [
+   {
+    "file": "imports/fixture-model.json",
+    "refused": null,
+    "reason": null,
+    "tagger": {
+     "id": "fixture-model",
+     "version": "v1"
+    },
+    "works": 3,
+    "suggestions": 8,
+    "added": 8,
+    "existing": 0,
+    "issues": [],
+    "details": [
+     "第 1 条（doi:10.1000/one）：收下 3 个标签，另有 1 个没收：\"Too low\"（置信度 0.2 低于门槛 0.5）",
+     "第 3 条（pmid:31900000）：收下 4 个标签，另有 1 个没收：\"E\"（超出每篇 4 个的上限）"
+    ],
+    "dropped": {
+     "invalid": 0,
+     "out_of_vocabulary": 0,
+     "below_threshold": 1,
+     "over_limit": 1
+    }
+   }
+  ],
+  "added": 8,
+  "cards": 0,
+  "files": [
+   "data/assertions/2026/03.jsonl"
+  ],
+  "logs": [
+   "imports/fixture-model.json：模型 fixture-model@v1 · 3 篇 · 8 条建议 · 新增 8 · 已有 0 · 逐条问题 0 · 丢弃 2",
+   "  · 第 1 条（doi:10.1000/one）：收下 3 个标签，另有 1 个没收：\"Too low\"（置信度 0.2 低于门槛 0.5）",
+   "  · 第 3 条（pmid:31900000）：收下 4 个标签，另有 1 个没收：\"E\"（超出每篇 4 个的上限）"
+  ],
+  "ledger": [
+   {
+    "id": "a_41ec0a45b1ecdbe93882",
+    "at": "2026-03-01T00:00:00.000Z",
+    "work_id": "doi:10.1000/one",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:adhd",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "ADHD"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.9;answer=01168b2639e4",
+    "supersedes": null
+   },
+   {
+    "id": "a_77752edc4060a9d023fe",
+    "at": "2026-03-01T00:00:00.001Z",
+    "work_id": "doi:10.1000/one",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:sleep quality",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "Sleep quality"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.75;answer=01168b2639e4",
+    "supersedes": null
+   },
+   {
+    "id": "a_a8b61d8aca60c6b622b5",
+    "at": "2026-03-01T00:00:00.002Z",
+    "work_id": "doi:10.1000/one",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:no confidence",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "No Confidence"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;answer=01168b2639e4",
+    "supersedes": null
+   },
+   {
+    "id": "a_3bfb11a2523e0921495e",
+    "at": "2026-03-01T00:00:00.003Z",
+    "work_id": "doi:10.1000/two",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:methylphenidate",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "Methylphenidate"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=1;answer=fee5eea0fa58",
+    "supersedes": null
+   },
+   {
+    "id": "a_6b15062467829755cc23",
+    "at": "2026-03-01T00:00:00.004Z",
+    "work_id": "pmid:31900000",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:a",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "A"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.9;answer=c2317ef1a342",
+    "supersedes": null
+   },
+   {
+    "id": "a_4b3e8fe1bddb5b460184",
+    "at": "2026-03-01T00:00:00.005Z",
+    "work_id": "pmid:31900000",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:b",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "B"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.9;answer=c2317ef1a342",
+    "supersedes": null
+   },
+   {
+    "id": "a_e2b5d8ffcb7a9a4c6184",
+    "at": "2026-03-01T00:00:00.006Z",
+    "work_id": "pmid:31900000",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:c",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "C"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.9;answer=c2317ef1a342",
+    "supersedes": null
+   },
+   {
+    "id": "a_8c7b122e2f1b77820778",
+    "at": "2026-03-01T00:00:00.007Z",
+    "work_id": "pmid:31900000",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:d",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "D"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.9;answer=c2317ef1a342",
+    "supersedes": null
+   }
+  ]
+ },
+ "later_runs": {
+  "third": {
+   "added": 2,
+   "files": [
+    "data/assertions/2026/02.jsonl"
+   ],
+   "logs": [
+    "imports/fixture-model.json：模型 fixture-model@v2 · 2 篇 · 5 条建议 · 新增 2 · 已有 3 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "fourth": {
+   "added": 4,
+   "files": [
+    "data/assertions/2026/02.jsonl"
+   ],
+   "logs": [
+    "imports/fixture-model.json：模型 fixture-model@v1 · 1 篇 · 4 条建议 · 新增 4 · 已有 0 · 逐条问题 0 · 丢弃 1",
+    "  · 第 1 条（pmid:31900000）：收下 4 个标签，另有 1 个没收：\"E\"（超出每篇 4 个的上限）"
+   ]
+  },
+  "ledger": [
+   {
+    "id": "a_689268b3eea2e8a97977",
+    "at": "2026-03-01T00:00:00.008Z",
+    "work_id": "pmid:31900000",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:d",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v2"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "D"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.9;answer=3cedbbbd79a1",
+    "supersedes": null
+   },
+   {
+    "id": "a_5b56e1e242d32a4570af",
+    "at": "2026-03-01T00:00:00.009Z",
+    "work_id": "pmid:31900000",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:e",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v2"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "E"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.9;answer=3cedbbbd79a1",
+    "supersedes": null
+   },
+   {
+    "id": "a_ce473ce7362eba2f7017",
+    "at": "2026-03-01T00:00:00.010Z",
+    "work_id": "pmid:31900000",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:a",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "A"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.9;answer=c2317ef1a342",
+    "supersedes": null
+   },
+   {
+    "id": "a_1a931b9f1a2d02605c9a",
+    "at": "2026-03-01T00:00:00.011Z",
+    "work_id": "pmid:31900000",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:b",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "B"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.9;answer=c2317ef1a342",
+    "supersedes": null
+   },
+   {
+    "id": "a_fdf1a453df761e3cf5d6",
+    "at": "2026-03-01T00:00:00.012Z",
+    "work_id": "pmid:31900000",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:c",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "C"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.9;answer=c2317ef1a342",
+    "supersedes": null
+   },
+   {
+    "id": "a_fb83da91e3d90ec77e0f",
+    "at": "2026-03-01T00:00:00.013Z",
+    "work_id": "pmid:31900000",
+    "kind": "tag",
+    "op": "add",
+    "subject": "tag:d",
+    "by": {
+     "kind": "model",
+     "id": "fixture-model",
+     "tier": "model",
+     "model_version": "v1"
+    },
+    "payload": {
+     "kind": "tag",
+     "tag": "D"
+    },
+    "source": {
+     "form": "import/1"
+    },
+    "note": "import:fixture-model.json;confidence=0.9;answer=c2317ef1a342",
+    "supersedes": null
+   }
+  ]
+ },
+ "ledger_digest": {
+  "files": [
+   {
+    "path": "data/assertions/2026/02.jsonl",
+    "bytes": 2178,
+    "lines": 6,
+    "sha256": "bb226d2d62e58018deb290aef7b8b05ee818193625a1d7b4e00a6bccc56a725f"
+   },
+   {
+    "path": "data/assertions/2026/03.jsonl",
+    "bytes": 2978,
+    "lines": 8,
+    "sha256": "b189678177ab9d0ea37af6d14e6fa3b6f5e919d4365439a1ba8f9db5ecc67bc9"
+   }
+  ],
+  "assertions": 14,
+  "digest": "987bfe1ad2374a095a46fb013b8c9accaeb247ba409d1b296dc00f3b869dd397"
+ },
+ "refusals": {
+  "bad_file_name：放在子目录里": {
+   "packages": [
+    {
+     "file": "imports/sub/a.json",
+     "refused": "bad_file_name",
+     "reason": "贡献包只能放在 imports/ 这一层，不能放在子目录里",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/sub/a.json：整包拒绝（bad_file_name）——贡献包只能放在 imports/ 这一层，不能放在子目录里",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "bad_file_name：扩展名不是小写 .json": {
+   "packages": [
+    {
+     "file": "imports/a.JSON",
+     "refused": "bad_file_name",
+     "reason": "贡献包的文件名要以小写的 .json 结尾；这个文件没有被读",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.JSON：整包拒绝（bad_file_name）——贡献包的文件名要以小写的 .json 结尾；这个文件没有被读",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "bad_file_name：名字里有不允许的字符": {
+   "packages": [
+    {
+     "file": "imports/a b.json",
+     "refused": "bad_file_name",
+     "reason": "文件名只能用字母、数字、. _ -（以字母或数字开头，连扩展名最长 86 个字符）",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a b.json：整包拒绝（bad_file_name）——文件名只能用字母、数字、. _ -（以字母或数字开头，连扩展名最长 86 个字符）",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "contains_email：原文里有": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "contains_email",
+     "reason": "包里有像邮箱的内容（s…@example.org）；这个仓不存邮箱",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（contains_email）——包里有像邮箱的内容（s…@example.org）；这个仓不存邮箱",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "contains_email：用转义写的": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "contains_email",
+     "reason": "包里有像邮箱的内容（s…@example.org，原文里用转义写的）；这个仓不存邮箱",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（contains_email）——包里有像邮箱的内容（s…@example.org，原文里用转义写的）；这个仓不存邮箱",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "not_json": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "not_json",
+     "reason": "不是合法的 JSON",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（not_json）——不是合法的 JSON",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "not_an_object：是数组": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "not_an_object",
+     "reason": "包应当是一个 JSON 对象（{ \"tagger\": …, \"items\": [ … ] }）",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [
+      {
+       "code": "not_an_object",
+       "index": null
+      }
+     ],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（not_an_object）——包应当是一个 JSON 对象（{ \"tagger\": …, \"items\": [ … ] }）",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "not_an_object：没有 items": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "not_an_object",
+     "reason": "缺 items，或 items 不是数组",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [
+      {
+       "code": "not_an_object",
+       "index": null
+      }
+     ],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（not_an_object）——缺 items，或 items 不是数组",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "bad_tagger：没有 tagger": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "bad_tagger",
+     "reason": "缺 tagger（模型的 id 与 version）",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [
+      {
+       "code": "bad_tagger",
+       "index": null
+      }
+     ],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（bad_tagger）——缺 tagger（模型的 id 与 version）",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "bad_tagger：没有 id": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "bad_tagger",
+     "reason": "缺 tagger.id",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [
+      {
+       "code": "bad_tagger",
+       "index": null
+      }
+     ],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（bad_tagger）——缺 tagger.id",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "bad_tagger：id 太长": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "bad_tagger",
+     "reason": "tagger.id 超过 64 个字符",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [
+      {
+       "code": "bad_tagger",
+       "index": null
+      }
+     ],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（bad_tagger）——tagger.id 超过 64 个字符",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "bad_tagger：id 里有不允许的字符": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "bad_tagger",
+     "reason": "tagger.id 里有不允许的字符",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [
+      {
+       "code": "bad_tagger",
+       "index": null
+      }
+     ],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（bad_tagger）——tagger.id 里有不允许的字符",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "bad_tagger：没有 version": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "bad_tagger",
+     "reason": "缺 tagger.version（必填，字符串）",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [
+      {
+       "code": "bad_tagger",
+       "index": null
+      }
+     ],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（bad_tagger）——缺 tagger.version（必填，字符串）",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "bad_tagger：version 太长": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "bad_tagger",
+     "reason": "tagger.version 超过 64 个字符",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [
+      {
+       "code": "bad_tagger",
+       "index": null
+      }
+     ],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（bad_tagger）——tagger.version 超过 64 个字符",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "bad_tagger：version 里有控制字符": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "bad_tagger",
+     "reason": "tagger.version 里有控制字符",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（bad_tagger）——tagger.version 里有控制字符",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "bad_model_id": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "bad_model_id",
+     "reason": "tagger.id 只能用小写字母、数字、. _ -（以字母或数字开头，最长 64 个字符）",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（bad_model_id）——tagger.id 只能用小写字母、数字、. _ -（以字母或数字开头，最长 64 个字符）",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "reserved_model_id：被不是贡献包的记录用着": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "reserved_model_id",
+     "reason": "模型 id fixture-model 已经被仓里不是贡献包写进来的记录用着，换一个",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（reserved_model_id）——模型 id fixture-model 已经被仓里不是贡献包写进来的记录用着，换一个",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "reserved_model_id：冒用本仓打标签器的 id": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": "reserved_model_id",
+     "reason": "模型 id smt-vocabulary 只给本仓打标签器自己生成的文件用，换一个",
+     "tagger": null,
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "❌ imports/a.json：整包拒绝（reserved_model_id）——模型 id smt-vocabulary 只给本仓打标签器自己生成的文件用，换一个",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  },
+  "overlapping_package：同一个模型的两个包回答同一篇（后一个用别名）": {
+   "packages": [
+    {
+     "file": "imports/a.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "fixture-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/b.json",
+     "refused": "overlapping_package",
+     "reason": "第 2 条（openalex:W1000000001）已经由同一个模型的另一个包 imports/a.json 回答过；同一个模型的两个包不能回答同一篇——出新包时把旧包从 imports/ 拿走",
+     "tagger": {
+      "id": "fixture-model",
+      "version": "v2"
+     },
+     "works": 0,
+     "suggestions": 0,
+     "added": 0,
+     "existing": 0,
+     "issues": [
+      {
+       "code": "overlaps imports/a.json",
+       "index": null
+      }
+     ],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    },
+    {
+     "file": "imports/zz-good.json",
+     "refused": null,
+     "reason": null,
+     "tagger": {
+      "id": "good-model",
+      "version": "v1"
+     },
+     "works": 1,
+     "suggestions": 1,
+     "added": 1,
+     "existing": 0,
+     "issues": [],
+     "details": [],
+     "dropped": {
+      "invalid": 0,
+      "out_of_vocabulary": 0,
+      "below_threshold": 0,
+      "over_limit": 0
+     }
+    }
+   ],
+   "logs": [
+    "imports/a.json：模型 fixture-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0",
+    "❌ imports/b.json：整包拒绝（overlapping_package）——第 2 条（openalex:W1000000001）已经由同一个模型的另一个包 imports/a.json 回答过；同一个模型的两个包不能回答同一篇——出新包时把旧包从 imports/ 拿走",
+    "imports/zz-good.json：模型 good-model@v1 · 1 篇 · 1 条建议 · 有包被拒、这次没写；本来会新增 1 · 已有 0 · 逐条问题 0 · 丢弃 0"
+   ]
+  }
+ },
+ "rerun_logs": [
+  "imports/fixture-model.json：模型 fixture-model@v1 · 3 篇 · 8 条建议 · 新增 0 · 已有 8 · 逐条问题 0 · 丢弃 2",
+  "  · 第 1 条（doi:10.1000/one）：收下 3 个标签，另有 1 个没收：\"Too low\"（置信度 0.2 低于门槛 0.5）",
+  "  · 第 3 条（pmid:31900000）：收下 4 个标签，另有 1 个没收：\"E\"（超出每篇 4 个的上限）"
+ ]
+}

@@ -1,0 +1,760 @@
+{
+ "导出检查": {
+  "清单不在": [
+   {
+    "where": "<导出目录>",
+    "what": "manifest.json missing"
+   }
+  ],
+  "清单列着的分片不在": [
+   {
+    "where": "works/0b.jsonl",
+    "what": "shard listed in manifest is missing"
+   }
+  ],
+  "分片多了一个字节": [
+   {
+    "where": "works/0b.jsonl",
+    "what": "bytes 8582 ≠ manifest 8581"
+   },
+   {
+    "where": "works/0b.jsonl",
+    "what": "sha256 does not match manifest"
+   }
+  ],
+  "分片同长度改了一个字": [
+   {
+    "where": "works/0b.jsonl",
+    "what": "sha256 does not match manifest"
+   }
+  ],
+  "分片里有坏行": [
+   {
+    "where": "works/0b.jsonl",
+    "what": "bytes 8587 ≠ manifest 8581"
+   },
+   {
+    "where": "works/0b.jsonl",
+    "what": "sha256 does not match manifest"
+   },
+   {
+    "where": "works/0b.jsonl:2",
+    "what": "unparsable JSONL line (<解析器的原话>)"
+   }
+  ],
+  "分片的行数与清单对不上（哈希与字节数都对）": [
+   {
+    "where": "works/59.jsonl",
+    "what": "works 2 ≠ manifest 1"
+   },
+   {
+    "where": "export:shards[2][1]",
+    "what": "duplicate_work"
+   }
+  ],
+  "引擎读回有问题：作品行不成形": [
+   {
+    "where": "export:shards[2][0]",
+    "what": "bad_work"
+   }
+  ],
+  "引擎读回有问题：绑定、概念、frame 文件不成形": [
+   {
+    "where": "export:concepts[0]",
+    "what": "bad_concept"
+   },
+   {
+    "where": "candidates.json",
+    "what": "does not match data/model-candidates"
+   }
+  ],
+  "引擎不认这份清单：契约版本": [
+   {
+    "where": "export:manifest.contract",
+    "what": "contract_mismatch"
+   },
+   {
+    "where": "export",
+    "what": "readCommunityExport refused the manifest"
+   },
+   {
+    "where": "candidates.json",
+    "what": "does not match data/model-candidates"
+   }
+  ],
+  "引擎不认这份清单：导出版本": [
+   {
+    "where": "export:manifest.export_version",
+    "what": "bad_manifest"
+   },
+   {
+    "where": "export",
+    "what": "readCommunityExport refused the manifest"
+   },
+   {
+    "where": "candidates.json",
+    "what": "does not match data/model-candidates"
+   }
+  ],
+  "suggestions·索引不在": [
+   {
+    "where": "suggestions.json",
+    "what": "missing (the export always writes it, even when empty)"
+   }
+  ],
+  "suggestions·索引不是 JSON": [
+   {
+    "where": "suggestions.json",
+    "what": "not JSON"
+   }
+  ],
+  "suggestions·索引列着的片不在": [
+   {
+    "where": "suggestions/0b.jsonl",
+    "what": "suggestion shard listed in suggestions.json is missing"
+   },
+   {
+    "where": "suggestions.json",
+    "what": "counts.works 5 ≠ 4 rows in shards"
+   },
+   {
+    "where": "suggestions.json",
+    "what": "counts.suggestions 15 ≠ 8 in shards"
+   },
+   {
+    "where": "suggestions.json",
+    "what": "ledger has 15 current model tag suggestions, the export shows 8"
+   }
+  ],
+  "suggestions·片的校验码对不上": [
+   {
+    "where": "suggestions/0b.jsonl",
+    "what": "sha256 does not match suggestions.json"
+   }
+  ],
+  "suggestions·片里有坏行": [
+   {
+    "where": "suggestions/0b.jsonl:2",
+    "what": "unparsable JSONL line (<解析器的原话>)"
+   }
+  ],
+  "suggestions·片里的行不成形": [
+   {
+    "where": "suggestions/0b.jsonl:1",
+    "what": "bad suggestion row"
+   },
+   {
+    "where": "suggestions/0b.jsonl",
+    "what": "suggestions 0 ≠ suggestions.json 7"
+   },
+   {
+    "where": "suggestions.json",
+    "what": "counts.suggestions 15 ≠ 8 in shards"
+   },
+   {
+    "where": "suggestions.json",
+    "what": "ledger has 15 current model tag suggestions, the export shows 8"
+   }
+  ],
+  "suggestions·目录里有索引没列的文件": [
+   {
+    "where": "suggestions/zz.jsonl",
+    "what": "file is not listed in suggestions.json"
+   }
+  ],
+  "suggestions·索引的篇数对不上": [
+   {
+    "where": "suggestions/0b.jsonl",
+    "what": "works 1 ≠ suggestions.json 2"
+   },
+   {
+    "where": "suggestions.json",
+    "what": "counts.works 6 ≠ 5 rows in shards"
+   }
+  ],
+  "suggestions·片的条数与索引对不上": [
+   {
+    "where": "suggestions/0b.jsonl",
+    "what": "suggestions 6 ≠ suggestions.json 7"
+   },
+   {
+    "where": "suggestions.json",
+    "what": "counts.suggestions 15 ≠ 14 in shards"
+   },
+   {
+    "where": "suggestions.json",
+    "what": "ledger has 15 current model tag suggestions, the export shows 14"
+   }
+  ],
+  "suggestions·索引的总条数对不上": [
+   {
+    "where": "suggestions.json",
+    "what": "counts.suggestions 16 ≠ 15 in shards"
+   }
+  ],
+  "suggestions·与账本对不上（导出之后账本又多了一条模型建议）": [
+   {
+    "where": "suggestions.json",
+    "what": "ledger has 16 current model tag suggestions, the export shows 15"
+   }
+  ],
+  "neighbors·索引不在": [
+   {
+    "where": "neighbors.json",
+    "what": "missing (the export always writes it, even when empty)"
+   }
+  ],
+  "neighbors·索引不是 JSON": [
+   {
+    "where": "neighbors.json",
+    "what": "not JSON"
+   }
+  ],
+  "neighbors·索引列着的片不在": [
+   {
+    "where": "neighbors/0b.jsonl",
+    "what": "neighbor shard listed in neighbors.json is missing"
+   },
+   {
+    "where": "neighbors.json",
+    "what": "counts.works 6 ≠ 5 rows in shards"
+   }
+  ],
+  "neighbors·片的校验码对不上": [
+   {
+    "where": "neighbors/0b.jsonl",
+    "what": "sha256 does not match neighbors.json"
+   }
+  ],
+  "neighbors·片里有坏行": [
+   {
+    "where": "neighbors/0b.jsonl:2",
+    "what": "unparsable JSONL line (<解析器的原话>)"
+   }
+  ],
+  "neighbors·片里的行不成形": [
+   {
+    "where": "neighbors/0b.jsonl:1",
+    "what": "bad neighbor row"
+   },
+   {
+    "where": "neighbors.json",
+    "what": "counts.works 6 ≠ 5 rows in shards"
+   }
+  ],
+  "neighbors·目录里有索引没列的文件": [
+   {
+    "where": "neighbors/zz.jsonl",
+    "what": "file is not listed in neighbors.json"
+   }
+  ],
+  "neighbors·索引的篇数对不上": [
+   {
+    "where": "neighbors/0b.jsonl",
+    "what": "works 1 ≠ neighbors.json 2"
+   },
+   {
+    "where": "neighbors.json",
+    "what": "counts.works 7 ≠ 6 rows in shards"
+   }
+  ],
+  "neighbors·行放错了片": [
+   {
+    "where": "neighbors/0b.jsonl:1",
+    "what": "work doi:10.1000/second belongs in neighbors/3e.jsonl"
+   },
+   {
+    "where": "neighbors/3e.jsonl:1",
+    "what": "work doi:10.1000/second appears twice"
+   },
+   {
+    "where": "neighbors.json",
+    "what": "counts.works 6 ≠ 5 rows in shards"
+   }
+  ],
+  "neighbors·没列出的篇数对不上": [
+   {
+    "where": "neighbors/0b.jsonl:1",
+    "what": "truncated does not match the ring counts"
+   }
+  ],
+  "neighbors·对齐串、圈、地图格子不成形": [
+   {
+    "where": "neighbors/0b.jsonl:1",
+    "what": "bad neighbor row"
+   },
+   {
+    "where": "neighbors.json",
+    "what": "counts.works 6 ≠ 5 rows in shards"
+   }
+  ],
+  "neighbors·同一篇出现两次": [
+   {
+    "where": "neighbors/0b.jsonl:2",
+    "what": "work doi:10.1016/j.jad.2020.01.001 appears twice"
+   },
+   {
+    "where": "neighbors/0b.jsonl",
+    "what": "works 2 ≠ neighbors.json 1"
+   }
+  ],
+  "候选文件不在": [
+   {
+    "where": "candidates.json",
+    "what": "missing"
+   }
+  ],
+  "候选文件与仓里的对不上": [
+   {
+    "where": "candidates.json",
+    "what": "does not match data/model-candidates"
+   }
+  ],
+  "导出里有邮箱": [
+   {
+    "where": "queues.json",
+    "what": "looks like an email address"
+   }
+  ],
+  "几处一起坏：不同规则之间的先后": [
+   {
+    "where": "works/0b.jsonl",
+    "what": "bytes 8582 ≠ manifest 8581"
+   },
+   {
+    "where": "works/0b.jsonl",
+    "what": "sha256 does not match manifest"
+   },
+   {
+    "where": "works/3e.jsonl",
+    "what": "shard listed in manifest is missing"
+   },
+   {
+    "where": "suggestions/zz.jsonl",
+    "what": "file is not listed in suggestions.json"
+   },
+   {
+    "where": "neighbors/0b.jsonl",
+    "what": "sha256 does not match neighbors.json"
+   },
+   {
+    "where": "candidates.json",
+    "what": "missing"
+   },
+   {
+    "where": "queues.json",
+    "what": "looks like an email address"
+   }
+  ]
+ },
+ "结构闸": {
+  "词表·研究设计的取值与引擎不同": [
+   {
+    "where": "vocab/facets.json",
+    "what": "design.values must equal EVIDENCE_STUDY_DESIGNS exactly ([\"rct\",\"non_randomised_controlled\",\"cohort\",\"case_control\",\"cross_sectional\",\"case_series\",\"qualitative\",\"mixed_methods\",\"systematic_review\",\"meta_analysis\",\"narrative_review\",\"other\"])"
+   }
+  ],
+  "概念·没有 id": [
+   {
+    "where": "vocab/concepts",
+    "what": "concept without id"
+   }
+  ],
+  "概念·id 重复": [
+   {
+    "where": "c:outcome/adhd-symptoms",
+    "what": "duplicate concept id"
+   }
+  ],
+  "概念·id 不成形": [
+   {
+    "where": "c:outcome/Bad_ID",
+    "what": "id should look like c:<facet>/<slug>"
+   }
+  ],
+  "概念·id 与分面对不上": [
+   {
+    "where": "c:outcome/misfiled",
+    "what": "id facet does not match facet field (population)"
+   }
+  ],
+  "概念·停用却没有替代": [
+   {
+    "where": "c:outcome/retired",
+    "what": "deprecated concept needs replaced_by"
+   }
+  ],
+  "概念·替代指向不存在的": [
+   {
+    "where": "c:outcome/retired",
+    "what": "replaced_by points to unknown c:outcome/nowhere"
+   }
+  ],
+  "概念·上位指向不存在的": [
+   {
+    "where": "c:outcome/orphan",
+    "what": "broader points to unknown c:outcome/nowhere"
+   }
+  ],
+  "概念·上位成环": [
+   {
+    "where": "c:outcome/loop-a",
+    "what": "broader cycle through c:outcome/loop-a"
+   },
+   {
+    "where": "c:outcome/loop-b",
+    "what": "broader cycle through c:outcome/loop-b"
+   }
+  ],
+  "概念·上位超过三层": [
+   {
+    "where": "c:outcome/deep-0",
+    "what": "broader chain deeper than 3 (4)"
+   }
+  ],
+  "概念·上位跨分面": [
+   {
+    "where": "c:outcome/crossing",
+    "what": "broader is in another facet: c:population/adults (population)"
+   }
+  ],
+  "概念·一个写法指向两个概念": [
+   {
+    "where": "c:outcome/twin",
+    "what": "label or alias already used by another concept: psqi → c:outcome/sleep-quality"
+   }
+  ],
+  "标签词表·键没归一": [
+   {
+    "where": "vocab/tags.json:Not Normalised",
+    "what": "tag key is not in normalised form"
+   },
+   {
+    "where": "vocab/tags.json:Not Normalised",
+    "what": "label must normalise to the tag key"
+   }
+  ],
+  "标签词表·显示名对不上键": [
+   {
+    "where": "vocab/tags.json:sleep",
+    "what": "label must normalise to the tag key"
+   }
+  ],
+  "标签词表·别名不是数组": [
+   {
+    "where": "vocab/tags.json:sleep",
+    "what": "aliases must be an array"
+   }
+  ],
+  "标签词表·别名归一不了": [
+   {
+    "where": "vocab/tags.json:sleep",
+    "what": "alias cannot be normalised:    "
+   },
+   {
+    "where": "vocab/tags.json:sleep",
+    "what": "alias cannot be normalised: 7"
+   }
+  ],
+  "标签词表·一个写法指向两个标签": [
+   {
+    "where": "vocab/tags.json:adults",
+    "what": "\"adult\" is also a spelling of \"sleep\""
+   }
+  ],
+  "候选·不是 JSON": [
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json",
+    "what": "candidate: not_json"
+   }
+  ],
+  "候选·格式号不对": [
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json",
+    "what": "candidate: format"
+   }
+  ],
+  "候选·模型不成形": [
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json",
+    "what": "candidate: model"
+   }
+  ],
+  "候选·items 不是数组": [
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json",
+    "what": "candidate: items"
+   }
+  ],
+  "候选·逐条：不认识的作品、重复、摘要指纹、条数、数值": [
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[0]",
+    "what": "candidate: unknown_work"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[2]",
+    "what": "candidate: duplicate_work"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[3]",
+    "what": "candidate: abstract_sha256"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[4]",
+    "what": "candidate: estimates"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[5].estimates[0]",
+    "what": "candidate: unknown_field:extra"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[5].estimates[0]",
+    "what": "candidate: ci_order"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[5].estimates[0]",
+    "what": "candidate: ratio_not_positive"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[5].estimates[0]",
+    "what": "candidate: n"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[5].estimates[0]",
+    "what": "candidate: p_value"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[5].estimates[0]",
+    "what": "candidate: higher_is_better"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[5].estimates[0]",
+    "what": "candidate: direction"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[5].estimates[0]",
+    "what": "candidate: outcome"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[5].estimates[1]",
+    "what": "candidate: not_object"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json items[5].estimates[2]",
+    "what": "candidate: ci_half"
+   }
+  ],
+  "文件·到了 50 MB": [
+   {
+    "where": "data/big.bin",
+    "what": "file is 50.0 MB (limit 50 MB)"
+   }
+  ],
+  "文件·有邮箱": [
+   {
+    "where": "data/REDACTIONS.md",
+    "what": "looks like an email address: s…@example.org"
+   }
+  ],
+  "文件·JSON 里用转义写的邮箱": [
+   {
+    "where": "config/extra.json",
+    "what": "looks like an email address: s…@example.org"
+   }
+  ],
+  "文件·贡献包目录里有邮箱": [
+   {
+    "where": "imports/notes.txt",
+    "what": "looks like an email address: s…@example.org"
+   }
+  ],
+  "账本·断言目录里不认识的文件名": [
+   {
+    "where": "data/assertions/2026/extra.jsonl",
+    "what": "unexpected file under data/assertions (expected <yyyy>/<mm>.jsonl or <yyyy>/<mm>-NNN.jsonl)"
+   }
+  ],
+  "账本·坏行（不是 JSON、不是对象）": [
+   {
+    "where": "data/assertions/2026/03.jsonl:59",
+    "what": "unparsable JSONL line (<解析器的原话>)"
+   },
+   {
+    "where": "data/assertions/2026/03.jsonl:60",
+    "what": "unparsable JSONL line (not_an_object)"
+   }
+  ],
+  "账本·断言没有 by": [
+   {
+    "where": "data/assertions/2026/03.jsonl:59",
+    "what": "assertion without by.id"
+   }
+  ],
+  "账本·模型断言缺版本": [
+   {
+    "where": "data/assertions/2026/03.jsonl:59",
+    "what": "model actor needs a model id, tier model and model_version: Bad Model"
+   }
+  ],
+  "账本·账号不成形": [
+   {
+    "where": "data/assertions/2026/03.jsonl:59",
+    "what": "by.id must look like gh:<digits> or redacted:<12 hex>: alice"
+   }
+  ],
+  "账本·不认识的层级": [
+   {
+    "where": "data/assertions/2026/03.jsonl:59",
+    "what": "unknown tier wizard"
+   }
+  ],
+  "账本·断言编号不成形": [
+   {
+    "where": "data/assertions/2026/03.jsonl:59",
+    "what": "bad assertion id A_1"
+   },
+   {
+    "where": "data/assertions/2026/03.jsonl:60",
+    "what": "bad assertion id 7"
+   }
+  ],
+  "账本·作品键不成形": [
+   {
+    "where": "data/assertions/2026/03.jsonl:59",
+    "what": "bad work_id doi:10.1000/UPPER"
+   },
+   {
+    "where": "data/assertions/2026/03.jsonl:60",
+    "what": "bad work_id isbn:1"
+   }
+  ],
+  "账本·同一个编号出现两次": [
+   {
+    "where": "data/assertions/2026/04.jsonl:2",
+    "what": "duplicate assertion id a_8f3f97bcc61040402fa5 (first seen at data/assertions/2026/03.jsonl:1)"
+   }
+  ],
+  "登录名快照·账号不成形、没有登录名": [
+   {
+    "where": "data/actors.jsonl:3",
+    "what": "actor id must look like gh:<digits>: redacted:0123456789ab"
+   },
+   {
+    "where": "data/actors.jsonl:4",
+    "what": "actor row needs a login"
+   },
+   {
+    "where": "data/actors.jsonl:5",
+    "what": "actor id must look like gh:<digits>: undefined"
+   }
+  ],
+  "标准答案·逐项": [
+   {
+    "where": "data/gold/gold.jsonl:3",
+    "what": "bad gold work_id isbn:1"
+   },
+   {
+    "where": "data/gold/gold.jsonl:4",
+    "what": "gold tags must be an array of valid tags (an empty array means: none of them)"
+   },
+   {
+    "where": "data/gold/gold.jsonl:4",
+    "what": "gold design not in the engine vocabulary: astrology"
+   },
+   {
+    "where": "data/gold/gold.jsonl:4",
+    "what": "gold by must look like gh:<digits>: model:reader"
+   },
+   {
+    "where": "data/gold/gold.jsonl:4",
+    "what": "gold at must be an ISO time"
+   },
+   {
+    "where": "data/gold/gold.jsonl:5",
+    "what": "gold tags must be an array of valid tags (an empty array means: none of them)"
+   }
+  ],
+  "模型参考标注·逐项": [
+   {
+    "where": "data/model-reference/reader.jsonl:3",
+    "what": "bad model-reference work_id isbn:1"
+   },
+   {
+    "where": "data/model-reference/reader.jsonl:4",
+    "what": "model-reference tag is not in vocab/tags.json: not in vocabulary"
+   },
+   {
+    "where": "data/model-reference/reader.jsonl:4",
+    "what": "model-reference by must look like model:<id> (human labels belong in data/gold): gh:9"
+   },
+   {
+    "where": "data/model-reference/reader.jsonl:4",
+    "what": "model-reference at must be an ISO time"
+   },
+   {
+    "where": "data/model-reference/reader.jsonl:4",
+    "what": "model-reference rows carry tags only (no design)"
+   },
+   {
+    "where": "data/model-reference/reader.jsonl:5",
+    "what": "model-reference tags must be an array of valid tags"
+   }
+  ],
+  "名片·带摘要、没有作品键、作品键不成形": [
+   {
+    "where": "data/works/0b.jsonl:3",
+    "what": "card.abstract must be null"
+   },
+   {
+    "where": "data/works/0b.jsonl:4",
+    "what": "work snapshot without work_id"
+   },
+   {
+    "where": "data/works/0b.jsonl:5",
+    "what": "bad work_id pmid:0123"
+   }
+  ],
+  "几处一起坏：不同规则之间的先后": [
+   {
+    "where": "vocab/facets.json",
+    "what": "design.values must equal EVIDENCE_STUDY_DESIGNS exactly ([\"rct\",\"non_randomised_controlled\",\"cohort\",\"case_control\",\"cross_sectional\",\"case_series\",\"qualitative\",\"mixed_methods\",\"systematic_review\",\"meta_analysis\",\"narrative_review\",\"other\"])"
+   },
+   {
+    "where": "c:outcome/retired",
+    "what": "deprecated concept needs replaced_by"
+   },
+   {
+    "where": "vocab/tags.json:sleep",
+    "what": "label must normalise to the tag key"
+   },
+   {
+    "where": "data/model-candidates/smt-abstract-effects-m1.json",
+    "what": "candidate: items"
+   },
+   {
+    "where": "data/REDACTIONS.md",
+    "what": "looks like an email address: s…@example.org"
+   },
+   {
+    "where": "data/actors.jsonl:3",
+    "what": "actor id must look like gh:<digits>: x"
+   },
+   {
+    "where": "data/assertions/2026/03.jsonl:59",
+    "what": "bad assertion id bad"
+   },
+   {
+    "where": "data/gold/gold.jsonl:3",
+    "what": "unparsable JSONL line (<解析器的原话>)"
+   },
+   {
+    "where": "config/extra.json",
+    "what": "looks like an email address: s…@example.org"
+   },
+   {
+    "where": "imports/notes.txt",
+    "what": "looks like an email address: s…@example.org"
+   }
+  ]
+ }
+}
