@@ -3,12 +3,11 @@
 // 检查分成具名的段（segment），每段自己开页面、自己走到起点，一段出错不拖垮别的段；夹具、服务器、跑法与找元素的选择器表在 harness.mjs。
 // 这个文件只管「每一段在页面上核对什么」。找元素按属性与结构，不按界面文字；等页面用 open / settled 或等具体的元素，不用固定的毫秒数（留下的每处写了原因）。
 // 用法：pnpm site:test（先导出并构建页面）。可选 --shots <目录> 存截图、--only <段名> 单跑一段、--list 列出段名；PW_CHROMIUM 指定浏览器可执行文件。
-import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { SEL, USAGE, checkNameProblems, createRunner, go, onlyInFlight, open, openBrowser, openRoots, parseArgs, payloadOf, setLocale, settled, shard, text, watchRequests } from './harness.mjs'
+import { SEL, USAGE, checkNameProblems, createRunner, go, onlyInFlight, open, openBrowser, openRoots, parseArgs, payloadOf, setLocale, settled, shard, suggestionShard, text } from './harness.mjs'
 
 // --help / -h：只打印用法，不起浏览器、不读构建目录
 const args = parseArgs(process.argv.slice(2))
@@ -42,7 +41,7 @@ function realExport() {
   const rows = nIndex && nIndex.counts.with_core > 0 ? nIndex.shards.flatMap((sh) => readFileSync(join(real, sh.path), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))) : []
   // 打标签器建议的（账本里有）与只来自名片关键词的（账本里没有）都要有：两种按钮都测得到
   const ledgerKeysOf = (workId) => {
-    const f = join(real, 'suggestions', createHash('sha256').update(workId).digest('hex').slice(0, 2) + '.jsonl')
+    const f = join(real, suggestionShard(workId))
     const sugRows = existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
     return new Set((sugRows.find((r) => r.work_id === workId)?.models ?? []).flatMap((m) => m.tags.map((x) => x.tag_key)))
   }
@@ -1047,8 +1046,7 @@ segment('narrow screen', async (s) => {
   const wide = [...nRows].sort((a, b) => b.map.o.length - a.map.o.length)[0]
   for (const width of [375, 320]) {
     const mctx = await s.context({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true, locale: 'zh-CN' })
-    const p = await mctx.newPage()
-    watchRequests(p)
+    const p = await s.pageIn(mctx)
     p.setDefaultTimeout(8000)
     const over = async () => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     try {
@@ -1139,6 +1137,7 @@ segment('no export', async (s) => {
 })
 
 const realErrors = () => consoleErrors.filter((e) => !/Failed to load resource.*404/.test(e))
+// 每条消息前面带着出处的段名（台面记的）：这一条不过时，单跑括号里那一段
 segment('console', async () => {
   // @spec SMT-SITE-011
   check('console: no script errors', realErrors().length === 0, realErrors().join(' || ').slice(0, 800))
@@ -1151,7 +1150,7 @@ if (args.list) {
 }
 const unknown = runner.unknown(args.only)
 if (unknown.length > 0) {
-  console.error(`不认识的段名：${unknown.join('、')}\n有这些段：\n  ${runner.names().join('\n  ')}`)
+  console.error(`不认识的段名：${unknown.map((name) => name || '（--only 后面没有写段名）').join('、')}\n有这些段：\n  ${runner.names().join('\n  ')}`)
   process.exit(2)
 }
 if (!existsSync(join(dist, 'index.html')) || !existsSync(join(dist, 'export', 'v1', 'manifest.json'))) {

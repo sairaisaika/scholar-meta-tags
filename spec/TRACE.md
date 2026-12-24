@@ -60,8 +60,8 @@
 | SMT-HYGIENE-013 | 超宽的行只减不增 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-014 | 同一条规则只定义一处 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-015 | 贡献包入库的规则与读写分开，换一种来源不用改规则 | 已实现 | `scripts/import-core.test.ts` ×3 |
-| SMT-HYGIENE-016 | 浏览器测试的一段失败，不拖垮别的段 | 已实现 | `scripts/site-test.test.ts` ×3 |
-| SMT-HYGIENE-017 | 浏览器测试不按界面文字找元素 | 已实现 | `scripts/site-test.test.ts` ×2 |
+| SMT-HYGIENE-016 | 浏览器测试的一段失败，不拖垮别的段 | 已实现 | `scripts/site-test.test.ts` ×4 |
+| SMT-HYGIENE-017 | 浏览器测试不按界面文字找元素 | 已实现 | `scripts/site-test.test.ts` ×5 |
 
 ## 贡献包：模型的标签成批入库（`spec/import.feature`）
 

@@ -1,8 +1,12 @@
 /**
  * 浏览器测试自己的结构（spec/hygiene.feature 末尾那条规则）：分段跑法一段坏了不拖垮别的段、段可以点名单跑、
  * 检查的名字清单对得上；找元素不按界面文字与占位符；固定毫秒数的等待只减不增、每处写明原因。
- * 这里不起浏览器：分段跑法用假的段来测，其余读源码。页面上核对什么由 site/test/e2e.mjs 自己在浏览器里跑（pnpm site:test）。
+ * 这里不起浏览器：分段跑法用假的段来测，台面与等待工具（每段一个新的上下文、settled / onlyInFlight / go / setLocale）用假的浏览器与假的页面来测，
+ * 其余读源码。页面上核对什么由 site/test/e2e.mjs 自己在浏览器里跑（pnpm site:test）。
  * 不查的：选择器是拼出来的（变量、模板插值里的文字）看不出来；按序号（nth）找元素不在这条里。
+ * 固定等待只认 sleep(…)、waitForTimeout(…) 与直接调用的 setTimeout(…)：把句柄存下来的 setTimeout（`x = setTimeout(…)`，带 clearTimeout 的上限）不算，
+ * 换个名字引进来的定时器、跨行拼出来的写法认不出，靠评审。
+ * 假页面只按先后记下等待工具对页面做了什么、按脚本回答它问的话：钉住的是「等到什么才返回」，页面在真浏览器里是否真的那样变，仍由 e2e.mjs 整套在跑。
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -18,6 +22,31 @@ const read = (file: string): string => readFileSync(join(TEST_DIR, file), 'utf8'
 
 interface Result { segment: string | null; name: string; ok: unknown; detail: string }
 interface Stage { close: () => Promise<void> }
+interface FakeRequest { url: () => string; failure: () => { errorText: string } }
+interface FakePage {
+  calls: string[]
+  /** 接下来还要答几次「页面还在取」 */
+  busyLeft: number
+  lang: string
+  at: string
+  on: (event: string, fn: (x: never) => void) => void
+  emit: (event: string, x: unknown) => void
+  url: () => string
+  waitForEvent: (name: string, options?: { timeout?: number }) => Promise<void>
+  evaluate: (fn: unknown) => Promise<unknown>
+  goto: (to: string) => Promise<void>
+  waitForSelector: (selector: string) => Promise<void>
+  getAttribute: (selector: string, name: string) => Promise<string>
+  click: (selector: string) => Promise<void>
+  setDefaultTimeout: (ms: number) => void
+}
+interface FakeContext { options: unknown; closed: boolean; newPage: () => Promise<FakePage>; close: () => Promise<void> }
+interface BrowserStage extends Stage {
+  context: (options?: unknown) => Promise<FakeContext>
+  page: () => Promise<FakePage>
+  faultPage: (options?: { timeout?: number }) => Promise<FakePage>
+  pageIn: (context: FakeContext) => Promise<FakePage>
+}
 interface Runner {
   segment: (name: string, run: (s: Stage) => Promise<void>, options?: { always?: boolean }) => void
   check: (name: string, ok: unknown, detail?: string) => void
@@ -33,6 +62,12 @@ interface Harness {
   createRunner: (options?: { log?: (line: string) => void }) => Runner
   checkNameProblems: (baseline: Record<string, string[]>, actual: Record<string, string[]>, full: boolean) => string[]
   parseArgs: (argv: string[]) => { help: boolean; list: boolean; updateChecks: boolean; shots: string | null; only: string[] | null }
+  openBrowser: (options: { shots: string | null; consoleErrors: string[]; launch: () => Promise<unknown> }) => Promise<{ open: (segment?: string) => Promise<BrowserStage>; close: () => Promise<void> }>
+  settled: (p: FakePage, options?: { timeout?: number }) => Promise<void>
+  onlyInFlight: (p: FakePage, hung: (url: string) => boolean, options?: { timeout?: number }) => Promise<void>
+  go: (p: FakePage, to: string) => Promise<void>
+  open: (p: FakePage, to: string) => Promise<void>
+  setLocale: (p: FakePage, locale: string) => Promise<void>
 }
 const harness = (): Promise<Harness> => import(pathToFileURL(join(TEST_DIR, 'harness.mjs')).href) as Promise<Harness>
 
@@ -84,6 +119,10 @@ test('浏览器测试的分段跑法：点名单跑只跑那一段（收尾的�
   // 段名里可以有逗号：--only 后面整个是一个段名，要跑几段就写几次
   assert.deepEqual(parseArgs(['--only', 'b, with a comma', '--shots', 'out', '--only', 'a']), { help: false, list: false, updateChecks: false, shots: 'out', only: ['b, with a comma', 'a'] })
   assert.equal(parseArgs([]).only, null)
+  // --only 后面没跟段名：不当成没写（那样会悄悄跑整套），记成一个空的段名，开跑前按不认识的段名退出
+  assert.deepEqual(parseArgs(['--only']).only, [''])
+  assert.deepEqual(parseArgs(['--only', 'a', '--only']).only, ['a', ''])
+  assert.deepEqual(runner.unknown(['']), [''])
   // 真的命令：--list 列出的段名与名字清单里的段一一对应；不认识的段名退出 2 并列出有哪些段（都不需要构建好的页面）
   const list = spawnSync(process.execPath, [E2E, '--list'], { encoding: 'utf8' })
   assert.equal(list.status, 0, list.stderr)
@@ -92,6 +131,218 @@ test('浏览器测试的分段跑法：点名单跑只跑那一段（收尾的�
   assert.equal(bad.status, 2)
   assert.match(bad.stderr, /不认识的段名：no such segment/)
   assert.ok(bad.stderr.includes(Object.keys(BASELINE)[0]!), bad.stderr)
+  const bare = spawnSync(process.execPath, [E2E, '--only'], { encoding: 'utf8' })
+  assert.equal(bare.status, 2)
+  assert.match(bare.stderr, /不认识的段名：（--only 后面没有写段名）/)
+  assert.ok(bare.stderr.includes(Object.keys(BASELINE)[0]!), bare.stderr)
+})
+
+// ── 台面与等待工具：假的浏览器、假的页面 ────────────────────────────────────────
+
+/**
+ * 假页面：记下等待工具对它做了什么（calls），按脚本回答。页面里跑的函数在这里不跑，
+ * 靠函数源码里的标志认出问的是哪一句（过两帧 / 还在取吗 / 给旧的 main 做记号）；等待工具换了问法，这里认不出就抛错。
+ */
+function fakePage(): FakePage {
+  const handlers = new Map<string, Array<(x: unknown) => void>>()
+  const page: FakePage = {
+    calls: [],
+    busyLeft: 0,
+    lang: 'zh-CN',
+    at: 'about:blank',
+    on: (event, fn) => { handlers.set(event, [...(handlers.get(event) ?? []), fn as (x: unknown) => void]) },
+    emit: (event, x) => { for (const fn of handlers.get(event) ?? []) fn(x) },
+    url: () => page.at,
+    // 真的那个等到事件或超时；这里一律很快超时，等待工具自己会回头再看在途的请求
+    waitForEvent: () => new Promise((_, no) => { setTimeout(() => no(new Error('timeout')), 2) }),
+    evaluate: async (fn) => {
+      const source = String(fn)
+      if (source.includes('requestAnimationFrame')) { page.calls.push('two frames'); return undefined }
+      if (source.includes('data-export-gap')) { page.calls.push('busy?'); if (page.busyLeft > 0) { page.busyLeft--; return true } return false }
+      if (source.includes('data-stale')) { page.calls.push('mark old main'); return undefined }
+      if (source === '() => 0') { page.calls.push('tick'); return 0 }
+      throw new Error(`假页面不认识这段页面脚本：${source.slice(0, 80)}`)
+    },
+    goto: async (to) => { page.calls.push(`goto ${to}`); page.at = to },
+    waitForSelector: async (selector) => { page.calls.push(`wait ${selector}`) },
+    getAttribute: async () => page.lang,
+    click: async (selector) => { page.calls.push(`click ${selector}`) },
+    setDefaultTimeout: () => {},
+  }
+  return page
+}
+
+/** 假浏览器：只会开上下文，上下文只会开假页面；记下开过哪些、收了哪些 */
+function fakeBrowser(): { contexts: FakeContext[]; newContext: (options?: unknown) => Promise<FakeContext>; close: () => Promise<void> } {
+  const contexts: FakeContext[] = []
+  return {
+    contexts,
+    newContext: async (options) => {
+      const context: FakeContext = { options, closed: false, newPage: async () => Object.assign(fakePage(), { context }), close: async () => { context.closed = true } }
+      contexts.push(context)
+      return context
+    },
+    close: async () => {},
+  }
+}
+
+async function fakeStages(): Promise<{ browser: ReturnType<typeof fakeBrowser>; errors: string[]; open: (segment?: string) => Promise<BrowserStage> }> {
+  const { openBrowser } = await harness()
+  const browser = fakeBrowser()
+  const errors: string[] = []
+  const { open } = await openBrowser({ shots: null, consoleErrors: errors, launch: async () => browser })
+  return { browser, errors, open }
+}
+
+/** 一个等待现在到哪了：已经返回、抛了错，还是仍在等（给它 40 毫秒） */
+const stateOf = (waiting: Promise<void>): Promise<string> => Promise.race([
+  waiting.then(() => 'returned', (e: Error) => `threw: ${e.message}`),
+  new Promise<string>((ok) => { setTimeout(() => ok('waiting'), 40) }),
+])
+const request = (url: string): FakeRequest => ({ url: () => url, failure: () => ({ errorText: 'net::ERR_FAILED' }) })
+const contextOf = (p: FakePage): FakeContext => (p as FakePage & { context: FakeContext }).context
+
+// @spec SMT-HYGIENE-016
+test('浏览器测试的台面：每段一个新的浏览器上下文，段收了上下文也收；记下的脚本错误带着出处的段名', async () => {
+  const { browser, errors, open } = await fakeStages()
+  const a = await open('seg a')
+  const a1 = await a.page()
+  const a2 = await a.faultPage()
+  const b = await open('seg b')
+  const b1 = await b.page()
+  // 同一段里的页面共用一个上下文（草稿要留着），另一段是另一个
+  assert.equal(contextOf(a1), contextOf(a2))
+  assert.notEqual(contextOf(a1), contextOf(b1))
+  assert.equal(browser.contexts.length, 2)
+  // 段自己另开的上下文（窄屏）也算在这一段名下，一起收
+  const narrow = await a.context({ viewport: { width: 320, height: 667 } })
+  assert.deepEqual(narrow.options, { viewport: { width: 320, height: 667 } })
+  await a.close()
+  assert.deepEqual(browser.contexts.map((c) => c.closed), [true, false, true])
+  await b.close()
+  assert.deepEqual(browser.contexts.map((c) => c.closed), [true, true, true])
+  // 脚本错误、控制台错误与警告、失败的请求：记下来时带着是哪一段的页面；faultPage 只收脚本异常
+  a1.emit('pageerror', { message: 'boom' })
+  a1.emit('console', { type: () => 'warning', text: () => 'careful' })
+  a1.emit('console', { type: () => 'log', text: () => 'chatter' })
+  a2.emit('console', { type: () => 'error', text: () => 'injected failure' })
+  a2.emit('pageerror', { message: 'boom in the fault page' })
+  b1.emit('requestfailed', { url: () => 'http://x/y', failure: () => ({ errorText: 'net::ERR_ABORTED' }) })
+  assert.deepEqual(errors, ['(seg a) [pageerror] boom', '(seg a) [warning] careful', '(seg a) [pageerror] boom in the fault page', '(seg b) [requestfailed] http://x/y net::ERR_ABORTED'])
+})
+
+// @spec SMT-HYGIENE-017
+test('浏览器测试等页面静下来（settled）：等在途的请求结束、等「还在取」的占位消失，等不到就抛错；没经台面开的页面直接抛错', async () => {
+  const { settled } = await harness()
+  const { open } = await fakeStages()
+  const s = await open('seg')
+  // 没有在途的请求、没有占位：过两帧、看一眼就返回
+  const idle = await s.page()
+  await settled(idle)
+  assert.deepEqual(idle.calls, ['two frames', 'busy?'])
+  // 请求在途：不返回；一个结束了还有一个：仍不返回；失败也算结束：都结束了才返回
+  const p = await s.page()
+  const r1 = request('http://x/export/v1/works/ab.jsonl')
+  const r2 = request('http://x/export/v1/suggestions/ab.jsonl')
+  p.emit('request', r1)
+  p.emit('request', r2)
+  const waiting = settled(p)
+  assert.equal(await stateOf(waiting), 'waiting')
+  assert.deepEqual(p.calls, [], '请求还在途就去看页面了')
+  p.emit('requestfinished', r1)
+  assert.equal(await stateOf(waiting), 'waiting')
+  p.emit('requestfailed', r2)
+  assert.equal(await stateOf(waiting), 'returned')
+  // 有「还在取」的占位：一直看到它消失
+  const loading = await s.page()
+  loading.busyLeft = 3
+  await settled(loading)
+  assert.equal(loading.calls.filter((c) => c === 'busy?').length, 4)
+  // 看页面的那一下又冒出新的请求：回头接着等
+  const late = await s.page()
+  const r3 = request('http://x/export/v1/neighbors/ab.jsonl')
+  const evaluate = late.evaluate
+  let first = true
+  late.evaluate = async (fn) => { if (first) { first = false; late.emit('request', r3) } return evaluate(fn) }
+  const lateWaiting = settled(late)
+  assert.equal(await stateOf(lateWaiting), 'waiting')
+  late.emit('requestfinished', r3)
+  assert.equal(await stateOf(lateWaiting), 'returned')
+  // 等不到头：抛错并说清是哪一种、哪一页
+  const stuck = await s.page()
+  stuck.at = 'http://x/#/w/stuck'
+  stuck.emit('request', r1)
+  await assert.rejects(settled(stuck, { timeout: 30 }), /settled: 等了 30 毫秒仍有在途的请求（http:\/\/x\/#\/w\/stuck）/)
+  const spinning = await s.page()
+  spinning.busyLeft = Infinity
+  await assert.rejects(settled(spinning, { timeout: 30 }), /settled: 等了 30 毫秒页面仍在加载/)
+  // 自己另开的上下文：经台面的 pageIn 开才登记；直接 newPage 出来的没登记，拿去等就抛错（不当成「没有在途的请求」）
+  const other = await s.context({})
+  const viaStage = await s.pageIn(other)
+  viaStage.emit('request', r1)
+  assert.equal(await stateOf(settled(viaStage, { timeout: 200 })), 'waiting')
+  const direct = await other.newPage()
+  await assert.rejects(settled(direct), /settled: 这个页面没有登记在途的请求/)
+})
+
+// @spec SMT-HYGIENE-017
+test('浏览器测试等到只剩挂住的请求（onlyInFlight）：别的请求没结束不返回，一个挂住的都没有也不返回', async () => {
+  const { onlyInFlight } = await harness()
+  const { open } = await fakeStages()
+  const s = await open('seg')
+  const hung = (url: string): boolean => url.includes('/neighbors/')
+  const p = await s.page()
+  const held = request('http://x/export/v1/neighbors/ab.jsonl')
+  const other = request('http://x/export/v1/works/ab.jsonl')
+  p.emit('request', held)
+  p.emit('request', other)
+  const waiting = onlyInFlight(p, hung)
+  assert.equal(await stateOf(waiting), 'waiting')
+  p.emit('requestfinished', other)
+  assert.equal(await stateOf(waiting), 'returned')
+  // 返回之前让页面转了两下、又看了一眼
+  assert.deepEqual(p.calls, ['tick', 'tick'])
+  // 一个在途的都没有（挂住的那个还没发出去）：不算数，等到超时抛错
+  const none = await s.page()
+  await assert.rejects(onlyInFlight(none, hung, { timeout: 30 }), /onlyInFlight: 等了 30 毫秒/)
+  // 别的请求一直不结束：抛错并列出还在途的
+  const busy = await s.page()
+  busy.emit('request', held)
+  busy.emit('request', other)
+  await assert.rejects(onlyInFlight(busy, hung, { timeout: 30 }), /在途的请求还有 .*neighbors\/ab\.jsonl .*works\/ab\.jsonl/)
+  const direct = await (await s.context({})).newPage()
+  await assert.rejects(onlyInFlight(direct, hung), /onlyInFlight: 这个页面没有登记在途的请求/)
+})
+
+// @spec SMT-HYGIENE-017
+test('浏览器测试换地址与切语言（go / open / setLocale）：换地址等到新的一页画出来，切语言等到 <html lang> 换过来', async () => {
+  const { go, open: openPage, setLocale } = await harness()
+  const { open } = await fakeStages()
+  const s = await open('seg')
+  // 换地址：先给旧的 main 做记号，换过去，等到没有记号的 main 出现
+  const p = await s.page()
+  await go(p, 'http://x/#/about')
+  assert.deepEqual(p.calls, ['mark old main', 'goto http://x/#/about', 'wait main:not([data-stale])'])
+  // 地址没变：不做记号（页面不会重画，做了记号就等不到头）
+  p.calls.length = 0
+  await go(p, 'http://x/#/about')
+  assert.deepEqual(p.calls, ['goto http://x/#/about', 'wait main:not([data-stale])'])
+  // open＝换地址，再等页面静下来
+  p.calls.length = 0
+  p.busyLeft = 1
+  await openPage(p, 'http://x/#/')
+  assert.deepEqual(p.calls, ['mark old main', 'goto http://x/#/', 'wait main:not([data-stale])', 'two frames', 'busy?', 'two frames', 'busy?'])
+  // 切语言：现在不是那种语言就按没按下的那个按钮，然后等 <html lang>；已经是了只等不按
+  p.calls.length = 0
+  await setLocale(p, 'en')
+  assert.deepEqual(p.calls, ['click .lang button[aria-pressed="false"]', 'wait html[lang="en"]'])
+  p.calls.length = 0
+  p.lang = 'en'
+  await setLocale(p, 'en')
+  assert.deepEqual(p.calls, ['wait html[lang="en"]'])
+  p.calls.length = 0
+  await setLocale(p, 'zh')
+  assert.deepEqual(p.calls, ['click .lang button[aria-pressed="false"]', 'wait html[lang="zh-CN"]'])
 })
 
 /** 源码里 check( 后面写死的名字；带插值的模板换成能匹配任何取值的正则 */
@@ -158,7 +409,8 @@ const FIXED_WAITS: Record<string, number> = {
   'site/test/e2e.mjs': 1,
 }
 const FIXED_WAITS_MAX = 5
-const FIXED_WAIT = /(?<![\w$.])sleep\(|\.waitForTimeout\(/
+/** sleep(…)、waitForTimeout(…)、直接调用的 setTimeout(…)（`new Promise((ok) => setTimeout(ok, 300))` 这一类）。句柄存下来的 setTimeout、别的对象上的 .setTimeout 不算。 */
+const FIXED_WAIT = /(?<![\w$.])sleep\(|\.waitForTimeout\(|(?<![\w$.]|=\s*)setTimeout\(/
 
 function fixedWaits(source: string): Array<{ line: number; explained: boolean }> {
   const lines = source.split('\n')
@@ -212,5 +464,7 @@ test('浏览器测试的固定等待：不比登记的多，合计不超过 5 �
   for (const [file, allowed] of Object.entries(FIXED_WAITS)) assert.equal(actual.get(file)?.length ?? 0, allowed, `登记表过期：${file} 现在是 ${actual.get(file)?.length ?? 0} 处，把登记的 ${allowed} 改掉`)
   assert.ok(Object.values(FIXED_WAITS).reduce((a, b) => a + b, 0) <= FIXED_WAITS_MAX, `固定等待合计超过 ${FIXED_WAITS_MAX} 处`)
   // 数法：sleep(…) 与 waitForTimeout(…) 都算；注释里写的、带超时上限的等待（等事件、等元素）不算
+  // 用 setTimeout 包一层的固定等待同样算；存下句柄、等到了就 clearTimeout 的上限不算，别的对象上的 .setTimeout（套接字的超时）不算
+  assert.deepEqual(fixedWaits('await new Promise((ok) => setTimeout(ok, 300))\nawait new Promise((ok) => {\n  setTimeout(ok, 300)\n})\nconst giveUp = setTimeout(ok, 5000)\nsocket.setTimeout(1500, () => done(false))\nimport { setTimeout as sleep } from \'node:timers/promises\'\n').map((w) => w.line), [1, 3])
   assert.deepEqual(fixedWaits('await sleep(200)\n// 固定等待：要证明什么都没发生\nawait p.waitForTimeout(700)\n// await sleep(1)\nawait p.waitForSelector(\'x\', { timeout: 5000 })\n'), [{ line: 1, explained: false }, { line: 3, explained: true }])
 })

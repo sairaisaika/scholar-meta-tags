@@ -20,13 +20,13 @@ export const USAGE = `用法：pnpm site:test [--shots <目录>]        先导�
   --help          只打印这段用法，什么都不做
   读的环境变量：PW_CHROMIUM（浏览器可执行文件的路径；不设就用 playwright 自带的）`
 
-/** 命令行参数。不认识的参数原样忽略（与原先一致）。 */
+/** 命令行参数。不认识的参数原样忽略（与原先一致）。`--only` 后面没跟段名：记成一个空的段名，开跑前按不认识的段名退出（不悄悄跑整套）。 */
 export function parseArgs(argv) {
   const only = []
   let shots = null
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--shots') shots = argv[++i] ?? null
-    else if (argv[i] === '--only' && argv[i + 1] !== undefined) only.push(argv[++i])
+    else if (argv[i] === '--only') only.push(argv[++i] ?? '')
   }
   return {
     help: argv.includes('--help') || argv.includes('-h'),
@@ -138,7 +138,7 @@ loneWork.tags.push({ tag_key: 'solo', label: 'Solo', state: 'present', decided_b
 const loneShard = JSON.stringify(loneWork) + '\n'
 const zero = { works: 0, assertions: 0, contributors: 0, accepted: 0, pending: 0, disputed: 0, frames: 0 }
 
-/** 一篇作品的模型建议在旁路文件的哪一片 */
+/** 一篇作品的模型建议在旁路文件的哪一片（相对导出目录；夹具在这里写，e2e.mjs 读真实导出时也用它） */
 export const suggestionShard = (workId) => `suggestions/${createHash('sha256').update(workId).digest('hex').slice(0, 2)}.jsonl`
 
 /** 在临时目录里摆出三个根：构建好的页面各拷一份，导出换成夹具的 */
@@ -200,10 +200,17 @@ export async function openRoots(dist) {
 
 // ── 浏览器与每段的台面 ──────────────────────────────────────────────────────────
 
-/** 每个页面在途的请求（Node 这一侧记）：settled 靠它知道「还在取」 */
+/**
+ * 每个页面在途的请求（Node 这一侧记）：settled 靠它知道「还在取」。
+ * 页面只经台面开（page / faultPage / pageIn），开的时候登记；没登记过的页面拿去等会直接抛错，不当成「没有在途的请求」。
+ */
 const pending = new WeakMap()
-const inFlight = (p) => pending.get(p)?.size ?? 0
-export function watchRequests(p) {
+function requestsOf(p, who) {
+  const set = pending.get(p)
+  if (!set) throw new Error(`${who}: 这个页面没有登记在途的请求——页面要经台面开（s.page / s.faultPage / s.pageIn），不要直接 context.newPage()`)
+  return set
+}
+function watchRequests(p) {
   const set = new Set()
   pending.set(p, set)
   p.on('request', (r) => set.add(r))
@@ -216,12 +223,17 @@ export function watchRequests(p) {
  * 台面上：page() 收全部控制台错误、警告与失败的请求；faultPage() 只收脚本异常——故意注入失败的段用它，
  * 注入的失败会让浏览器报「资源加载失败 / 请求中止」，那些不算脚本错误。
  */
-export async function openBrowser({ shots, consoleErrors }) {
+const launchChromium = async () => {
   const { chromium } = await import('playwright')
-  const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
+  return chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
+}
+export async function openBrowser({ shots, consoleErrors, launch = launchChromium }) {
+  const browser = await launch()
   if (shots) mkdirSync(shots, { recursive: true })
-  const open = async () => {
+  const open = async (segmentName = null) => {
     const contexts = []
+    // 记下的每条控制台消息前面带上是哪一段的页面出的：收尾的 console 检查不过时，看得出该单跑哪一段
+    const from = segmentName === null ? '' : `(${segmentName}) `
     const context = async (options) => { const c = await browser.newContext(options); contexts.push(c); return c }
     let main = null
     const newPage = async () => {
@@ -234,16 +246,18 @@ export async function openBrowser({ shots, consoleErrors }) {
       browser,
       shots,
       context,
+      /** 在自己另开的上下文（s.context）里开一页：同样登记在途的请求，settled / open 才等得到它 */
+      pageIn: async (c) => { const p = await c.newPage(); watchRequests(p); return p },
       page: async () => {
         const p = await newPage()
-        p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleErrors.push(`[${m.type()}] ${m.text()}`) })
-        p.on('pageerror', (e) => consoleErrors.push(`[pageerror] ${e.message}`))
-        p.on('requestfailed', (r) => consoleErrors.push(`[requestfailed] ${r.url()} ${r.failure()?.errorText}`))
+        p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleErrors.push(`${from}[${m.type()}] ${m.text()}`) })
+        p.on('pageerror', (e) => consoleErrors.push(`${from}[pageerror] ${e.message}`))
+        p.on('requestfailed', (r) => consoleErrors.push(`${from}[requestfailed] ${r.url()} ${r.failure()?.errorText}`))
         return p
       },
       faultPage: async ({ timeout } = {}) => {
         const p = await newPage()
-        p.on('pageerror', (e) => consoleErrors.push(`[pageerror] ${e.message}`))
+        p.on('pageerror', (e) => consoleErrors.push(`${from}[pageerror] ${e.message}`))
         if (timeout) p.setDefaultTimeout(timeout)
         return p
       },
@@ -265,15 +279,17 @@ export const payloadOf = async (p) => JSON.parse(await p.locator('textarea.json'
  * 不能用在请求被故意挂住的页面上（在途数永远不归零）——那些段自己等具体的东西。
  */
 export async function settled(p, { timeout = 15000 } = {}) {
+  const requests = requestsOf(p, 'settled')
+  const inFlight = () => requests.size
   const deadline = Date.now() + timeout
   for (;;) {
-    while (inFlight(p) > 0) {
+    while (inFlight() > 0) {
       if (Date.now() > deadline) throw new Error(`settled: 等了 ${timeout} 毫秒仍有在途的请求（${p.url()}）`)
       await p.waitForEvent('requestfinished', { timeout: 250 }).catch(() => {})
     }
     await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))))
     const busy = await p.evaluate(() => !!document.querySelector('[data-export-gap="loading"]') || [...document.querySelectorAll('[aria-live]')].some((e) => e.textContent === '…'))
-    if (!busy && inFlight(p) === 0) return
+    if (!busy && inFlight() === 0) return
     if (Date.now() > deadline) throw new Error(`settled: 等了 ${timeout} 毫秒页面仍在加载（${p.url()}）`)
   }
 }
@@ -284,7 +300,8 @@ export async function settled(p, { timeout = 15000 } = {}) {
  */
 export async function onlyInFlight(p, hung, { timeout = 15000 } = {}) {
   const deadline = Date.now() + timeout
-  const urls = () => [...(pending.get(p) ?? [])].map((r) => r.url())
+  const requests = requestsOf(p, 'onlyInFlight')
+  const urls = () => [...requests].map((r) => r.url())
   for (;;) {
     const now = urls()
     if (now.length > 0 && now.every(hung)) {
