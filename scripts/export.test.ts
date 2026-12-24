@@ -18,7 +18,7 @@ import { EXPORT_FILES, runExport, selfCheck, writeExport } from './lib/export-ru
 import type { ExportFileEntry } from './lib/export-run.js'
 import { buildExport, shardPath } from './lib/export-core.js'
 import type { ExportInput } from './lib/export-core.js'
-import { checkExport } from './check.js'
+import { checkExport } from './lib/check-export.js'
 import { diffExports } from './replay.js'
 
 const W2 = 'doi:10.1000/second'

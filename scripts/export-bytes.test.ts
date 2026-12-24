@@ -19,7 +19,8 @@ import { buildExport, serializeShard, serializeSuggestions } from './lib/export-
 import { serializeNeighbors } from './lib/export-neighbors.js'
 import type { ExportFiles } from './lib/export-core.js'
 import { loadAssertions, loadBlocklist, loadConfig, loadVocab, loadWorks, policyOf } from './lib/store.js'
-import { checkExport, checkRepo } from './check.js'
+import { checkRepo } from './lib/check-data.js'
+import { checkExport } from './lib/check-export.js'
 
 const SNAP = join(dirname(fileURLToPath(import.meta.url)), 'export-bytes.snap.json')
 const { WA, WC, WD, WE, WF, WG, WH } = FROZEN_WORKS

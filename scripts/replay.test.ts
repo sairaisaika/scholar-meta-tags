@@ -12,7 +12,7 @@ import { appendJsonl, loadAssertions, loadConfig, loadVocab, monthFile } from '.
 import { W, fakeGitHub, makeTempRepo } from './lib/test-fixtures.js'
 import { comparableManifest, runExport } from './lib/export-run.js'
 import { REMOTE_ATTEMPTS, main as replayMain, mutualEndorsements, runReplay } from './replay.js'
-import { checkExport } from './check.js'
+import { checkExport } from './lib/check-export.js'
 
 // @spec SMT-EXPORT-006
 test('重放：与已发布导出一致 ⇒ 无差异；分片改了 ⇒ 报；manifest 只比内容', async () => {

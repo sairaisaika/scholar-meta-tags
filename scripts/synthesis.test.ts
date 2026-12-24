@@ -14,7 +14,7 @@ import type { Actor } from './lib/intake-core.js'
 import { appendJsonl, appendWork, loadConfig, loadVocab, monthFile, readJsonl } from './lib/store.js'
 import { card, makeTempRepo, reExtractItem, renderIssueBody, rowItem } from './lib/test-fixtures.js'
 import { runExport } from './lib/export-run.js'
-import { checkExport } from './check.js'
+import { checkExport } from './lib/check-export.js'
 
 const now = new Date('2026-10-31T09:00:00Z')
 const STUDIES = [1, 2, 3, 4, 5]

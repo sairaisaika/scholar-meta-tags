@@ -14,7 +14,7 @@ import type { Actor, IntakeContext } from './lib/intake-core.js'
 import { loadConfig, loadVocab, monthFile, readJsonl, annotationId } from './lib/store.js'
 import { FIXTURE_NOW, W, comment, fakeGit, fakeGitHub, fakeOpenAlex, issue, makeTempRepo, reExtractItem, renderIssueBody, rowItem, user } from './lib/test-fixtures.js'
 import { runIntake } from './intake.js'
-import { checkAnnotation } from './check.js'
+import { checkAnnotation } from './lib/check-data.js'
 
 const root = makeTempRepo()
 const config = loadConfig(root)

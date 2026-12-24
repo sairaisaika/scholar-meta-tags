@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url'
 import { FROZEN_DAY, FROZEN_T0, FROZEN_WORKS, buildFrozenLedger, matchSnapshot } from './lib/test-fixtures.js'
 import { sha256, workShard } from './lib/store.js'
 import { runExport } from './lib/export-run.js'
-import { MAX_FILE_BYTES, checkExport, checkRepo } from './check.js'
+import { MAX_FILE_BYTES, checkRepo } from './lib/check-data.js'
+import { checkExport } from './lib/check-export.js'
 
 const SNAP = join(dirname(fileURLToPath(import.meta.url)), 'check-problems.snap.json')
 const { WA, WB } = FROZEN_WORKS

@@ -11,7 +11,7 @@ import type { Actor } from './lib/intake-core.js'
 import { appendJsonl, loadActors, loadAssertions, loadConfig, loadVocab, monthFile, policyOf } from './lib/store.js'
 import { W, makeTempRepo, rowItem } from './lib/test-fixtures.js'
 import { redact, redactedId } from './redact.js'
-import { checkRepo } from './check.js'
+import { checkRepo } from './lib/check-data.js'
 
 // @spec SMT-LEDGER-007
 test('redact：替换、删行、记录、裁决不变', () => {

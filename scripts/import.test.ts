@@ -11,7 +11,7 @@ import { annotationId, loadAssertions, loadConfig } from './lib/store.js'
 import { checkSources, importRulesOf, planAssertions, replayLedger } from './lib/import-core.js'
 import { makeTempRepo } from './lib/test-fixtures.js'
 import { main as importMain, runImport } from './import.js'
-import { checkRepo } from './check.js'
+import { checkRepo } from './lib/check-data.js'
 
 const AT = '2026-12-01T00:00:00Z'
 const tagger = { id: 'item-model', version: '1' }

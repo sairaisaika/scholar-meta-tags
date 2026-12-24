@@ -190,7 +190,7 @@ test('文案键：每个都在词典变量上被页面直接用到，或按前�
  */
 const TEST_ONLY_EXPORTS: Record<string, string> = {
   'scripts/lib/store.ts#loadRecentAssertions': '现无生产调用方；整个函数删不删等维护者定，在那之前留着并由基本盘测试守着',
-  'scripts/check.ts#isRedactionOf': '只追加闸内部判据的是非版，测试用它逐条验「什么算抹名」',
+  'scripts/lib/check-append-only.ts#isRedactionOf': '只追加闸内部判据的是非版，测试用它逐条验「什么算抹名」',
 }
 
 /** `{ a, type b, c as d }` 里的每一项：本地名与对外名 */
@@ -363,23 +363,26 @@ const SINGLE_DEFINITIONS: Array<{ rule: string; pattern: RegExp; home: string; t
   { rule: '模型 id 的形状', pattern: /\[a-z0-9\]\[a-z0-9\._-\]\{0,63\}/g, home: 'scripts/lib/store.ts', times: 1 },
   // 两次：入库的拼法（cardSnapshot）与冷启动书架的拼法（snapshotOf，摘要置空、作品键从名片里取），并排放着、各留各的名字
   { rule: '名片快照里其他键的拼法', pattern: /\.pmid \? `pmid:\$\{/g, home: 'scripts/lib/store.ts', times: 2 },
-  // 贡献包备注的格式住在入库规则库。结构闸（check.ts）对着账本把「当前生效的建议数」另数一遍，自己又写了一份读法：
+  // 贡献包备注的格式住在入库规则库。结构闸的导出读回（lib/check-export.ts）对着账本把「当前生效的建议数」另数一遍，自己又写了一份读法：
   // 这是有名字的第二处（独立核对），次数钉死——格式要改，两处一起改；它改不改成从规则库引，留给维护者定。
-  { rule: '备注里回答指纹的读法', pattern: /answer=\(\[0-9a-f\]\{12\}\)/g, home: 'scripts/lib/import-core.ts', times: 1, recount: { file: 'scripts/check.ts', times: 1 } },
-  { rule: '贡献包断言的来源标记', pattern: /'import\/1'/g, home: 'scripts/lib/import-core.ts', times: 1, recount: { file: 'scripts/check.ts', times: 2 } },
+  { rule: '备注里回答指纹的读法', pattern: /answer=\(\[0-9a-f\]\{12\}\)/g, home: 'scripts/lib/import-core.ts', times: 1, recount: { file: 'scripts/lib/check-export.ts', times: 1 } },
+  { rule: '贡献包断言的来源标记', pattern: /'import\/1'/g, home: 'scripts/lib/import-core.ts', times: 1, recount: { file: 'scripts/lib/check-export.ts', times: 2 } },
 ]
 
 /** 各文件里超过宽度上限的行数。只许删、只许改小；搬家时可以换键或拆开，合计不许涨。 */
 const WIDE_LINES: Record<string, number> = {
   'scripts/abstracts.ts': 11,
   'scripts/check-spec.mjs': 3,
-  'scripts/check.ts': 30,
   'scripts/evaluate.ts': 17,
   'scripts/export.ts': 1,
   'scripts/import.ts': 1,
   'scripts/intake.ts': 6,
   'scripts/lib/abstract-runs.ts': 21,
   'scripts/lib/candidates.ts': 3,
+  'scripts/lib/check-append-only.ts': 6,
+  'scripts/lib/check-data.ts': 7,
+  'scripts/lib/check-export.ts': 8,
+  'scripts/lib/check-vocab.ts': 1,
   'scripts/lib/export-core.ts': 16,
   'scripts/lib/export-neighbors.ts': 7,
   'scripts/lib/export-run.ts': 4,
@@ -411,7 +414,7 @@ const WIDE_LINES: Record<string, number> = {
 }
 
 /** 超宽行的合计上限。只许改小。 */
-const WIDE_LINES_TOTAL = 324
+const WIDE_LINES_TOTAL = 316
 
 interface FunctionSpan { name: string; line: number; lines: number }
 
@@ -870,8 +873,8 @@ test('同一条规则只定义一处：模型 id 的形状、名片快照的拼�
   ])
   // 登记了「另数一遍」的那一处：次数对得上不报；多写一次、别的文件再写一遍、那个文件没了，都报
   const reread = '\nconst again = (note: string) => /answer=([0-9a-f]{12})/.exec(note)\n'
-  assert.deepEqual(singleDefinitionProblems(new Map([...SOURCE, ['scripts/check.ts', SOURCE.get('scripts/check.ts')! + reread]]), SINGLE_DEFINITIONS), [
-    '「备注里回答指纹的读法」在另数一遍的 scripts/check.ts 里登记的是 1 次，现在 2 次（改成从 scripts/lib/import-core.ts 引入了就把这一项登记删掉）',
+  assert.deepEqual(singleDefinitionProblems(new Map([...SOURCE, ['scripts/lib/check-export.ts', SOURCE.get('scripts/lib/check-export.ts')! + reread]]), SINGLE_DEFINITIONS), [
+    '「备注里回答指纹的读法」在另数一遍的 scripts/lib/check-export.ts 里登记的是 1 次，现在 2 次（改成从 scripts/lib/import-core.ts 引入了就把这一项登记删掉）',
   ])
   assert.deepEqual(singleDefinitionProblems(new Map([...SOURCE, ['scripts/lib/export-core.ts', SOURCE.get('scripts/lib/export-core.ts')! + reread]]), SINGLE_DEFINITIONS), [
     '「备注里回答指纹的读法」只许定义在 scripts/lib/import-core.ts，scripts/lib/export-core.ts 里又写了 1 次（改成从那里引入）',
