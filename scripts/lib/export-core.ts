@@ -17,6 +17,7 @@ import type {
   EvidenceStudyFrame, EvidenceTagBinding, EvidenceWorkTag,
 } from 'scholar-meta'
 import { canonical, sha256, workShard } from './store.js'
+import { IMPORT_FORM, answerOfNote, confidenceOfNote } from './import-core.js'
 import type { FacetVocab, WorkSnapshot } from './store.js'
 
 export interface ExportInput {
@@ -258,26 +259,13 @@ export const recordIdOf = (workId: string, rowId: string) => `community:${workId
 
 export const suggestionPath = (workId: string) => `suggestions/${workShard(workId)}.jsonl`
 export const serializeSuggestions = (rows: readonly SuggestionRow[]) => rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length > 0 ? '\n' : '')
-/** 贡献包入库时把置信度记在 note 里（`import:<文件>;confidence=<x>`）；没有 ⇒ null */
-export const confidenceOfNote = (note: string | null | undefined): number | null => {
-  const m = /(?:^|;)confidence=([0-9]*\.?[0-9]+)(?:;|$)/.exec(note ?? '')
-  const n = m ? Number(m[1]) : NaN
-  return Number.isFinite(n) && n >= 0 && n <= 1 ? n : null
-}
-
-/** 贡献包写成的断言的来源标记（`source.form`） */
-export const IMPORT_FORM = 'import/1'
-
 export interface ModelTagSet { version: string | null; tags: Map<string, EvidenceAnnotation> }
-
-/** 贡献包入库时记在 note 里的「回答指纹」（`…;answer=<12 位十六进制>`）：同一个包条目写出来的各行带同一个指纹 */
-export const answerOfNote = (note: string | null | undefined): string | null => /(?:^|;)answer=([0-9a-f]{12})(?:;|$)/.exec(note ?? '')?.[1] ?? null
 
 /**
  * 每篇作品、每个模型**当前生效**的标签建议（作品 → 模型 → 那一组）。导出的旁路文件与质量评估都用它。
  *   · 贡献包的一条是模型对这一篇的完整回答，入库时整组写进来、各行带同一个（版本, 回答指纹）。同一个模型在同一篇上
  *     只有**最后写进来的那一组**生效——新回答不再给的标签随之退场。入库保证最后写进来的就是 `imports/` 里现在的那一份
- *     （见 import.ts）。模型对某篇不再回答时，旧的那组仍然留着（模型不能撤回）。
+ *     （见 import-core.ts）。模型对某篇不再回答时，旧的那组仍然留着（模型不能撤回）。
  *   · 其他来源（样本脚本）的「版本」只是运行日期，逐个标签键累积。
  *   · 同一个标签键留最新一条；这一组的版本取其中最新一条断言的版本。`canon` 把作品键换成同一个（别名 → 导出里的键）。
  */

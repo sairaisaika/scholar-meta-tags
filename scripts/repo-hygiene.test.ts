@@ -338,7 +338,6 @@ const SHARED_RULES = 'scripts/lib/shared-rules.ts'
 /** 超过上限的函数：`文件#函数名` → 登记时的行数。只许删、只许改小；搬家时可以换键或拆开，合计不许涨。 */
 const LONG_FUNCTIONS: Record<string, number> = {
   'scripts/evaluate.ts#main': 90,
-  'scripts/import.ts#runImport': 189,
   'scripts/intake.ts#runIntake': 173,
   'scripts/lib/export-core.ts#buildExport': 157,
   'scripts/lib/github.ts#createGitHub': 90,
@@ -352,7 +351,7 @@ const LONG_FUNCTIONS: Record<string, number> = {
 }
 
 /** 超长函数的合计上限：个数与行数之和。只许改小。 */
-const LONG_FUNCTIONS_TOTAL = { count: 12, lines: 1962 }
+const LONG_FUNCTIONS_TOTAL = { count: 11, lines: 1773 }
 
 /** 命令文件之间的引入：`引入方 → 被引方`。已经清零，钉为零：几个命令都要用的东西放 scripts/lib/。 */
 const COMMAND_IMPORTS: string[] = []
@@ -374,12 +373,13 @@ const WIDE_LINES: Record<string, number> = {
   'scripts/check.ts': 30,
   'scripts/evaluate.ts': 17,
   'scripts/export.ts': 1,
-  'scripts/import.ts': 8,
+  'scripts/import.ts': 1,
   'scripts/intake.ts': 6,
   'scripts/lib/abstract-runs.ts': 21,
   'scripts/lib/candidates.ts': 3,
   'scripts/lib/export-core.ts': 24,
   'scripts/lib/export-run.ts': 4,
+  'scripts/lib/import-core.ts': 5,
   'scripts/lib/github.ts': 1,
   'scripts/lib/intake-core.ts': 24,
   'scripts/lib/openalex.ts': 2,
@@ -407,7 +407,7 @@ const WIDE_LINES: Record<string, number> = {
 }
 
 /** 超宽行的合计上限。只许改小。 */
-const WIDE_LINES_TOTAL = 327
+const WIDE_LINES_TOTAL = 325
 
 interface FunctionSpan { name: string; line: number; lines: number }
 

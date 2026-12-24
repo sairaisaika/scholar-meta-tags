@@ -116,7 +116,7 @@ prompts/                            读摘要的模型用的提示词
 vocab/                              词表：分面、概念（上下位）、标签与别名、编辑的绑定
 config/                             规则参数、角色、黑名单、冷启动种子
 scripts/                            intake · import · tag · abstracts · export · evaluate · sample · replay · check · redact（一个文件一条命令，互不引入）
-scripts/lib/                        几条命令都要用的：仓库读写、打标签器的定义（冻结，改了要重出包）、导出、入库规则、外部端口
+scripts/lib/                        几条命令都要用的：仓库读写、打标签器的定义（冻结，改了要重出包）、导出、入库规则（issue 一份、贡献包一份）、外部端口
 spec/                               行为场景（先写场景、再写测试、再写实现；见 spec/README.md）
 site/                               标注页（浏览器里直接用引擎）；site/test 是它的浏览器测试
 .github/workflows/                  intake · import · tag · export · sample · replay · check

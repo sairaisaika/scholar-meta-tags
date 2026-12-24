@@ -91,7 +91,7 @@ export function serializePackage(pkg: PackageFile): string {
 }
 
 export const packageName = (version: string, part: number) => `${TAGGER_ID}-${version}-${String(part).padStart(3, '0')}.json`
-/** `imports/` 里属于本模型的包文件名：只认 `pnpm tag` 生成的那种形状。本模型的 id 只有这些文件能用（见 import.ts 与 `checkPackages`） */
+/** `imports/` 里属于本模型的包文件名：只认 `pnpm tag` 生成的那种形状。本模型的 id 只有这些文件能用（见 lib/import-core.ts 与 tag.ts 的 `checkPackages`） */
 export const isOwnPackage = (name: string) => name.startsWith(`${TAGGER_ID}-`) && /^-r\d+-[0-9a-f]{12}-\d{3}\.json$/.test(name.slice(TAGGER_ID.length))
 
 /**
