@@ -144,11 +144,60 @@ test('结构闸逐行的规则组：一行走完组里每条规则再走下一�
   const root = copy()
   const lines = read(root, LEDGER).split('\n').filter((l) => l !== '').length
   const bad = { ...firstLine(root, LEDGER), id: 'a_00000000000000000077', by: { kind: 'person', id: 'gh:1', tier: 'wizard' } }
-  add(root, LEDGER, bad, bad)
+  // 三行才分得开两种走法：按行走是「2 的两条、3 的两条」，按规则走会是「三条断言、再两条重复」
+  add(root, LEDGER, bad, bad, bad)
   assert.deepEqual(checkRepo(root).map((p) => [p.rule, p.where]), [
     ['ledger.assertion', `${LEDGER}:${lines + 1}`],
     ['ledger.assertion', `${LEDGER}:${lines + 2}`],
     ['ledger.duplicate-id', `${LEDGER}:${lines + 2}`],
+    ['ledger.assertion', `${LEDGER}:${lines + 3}`],
+    ['ledger.duplicate-id', `${LEDGER}:${lines + 3}`],
   ])
+  rmSync(root, { recursive: true, force: true })
+})
+
+// @spec SMT-HYGIENE-020
+test('导出检查的旁路分片：索引列的路径不成形（指到别的目录里一个确实在的文件），当作片不在，不去读它', () => {
+  for (const [kind, noun] of [['suggestions', 'suggestion shard'], ['neighbors', 'neighbor shard']] as const) {
+    for (const elsewhere of [`works/${workShard(WA)}.jsonl`, '../v1/manifest.json', `${kind}/${workShard(WA).toUpperCase()}X.jsonl`]) {
+      const root = copy()
+      const listed = `${kind}/${workShard(WA)}.jsonl`
+      if (elsewhere.startsWith(`${kind}/`)) write(root, `${EX}/${elsewhere}`, read(root, `${EX}/${listed}`))
+      assert.ok(readFileSync(join(root, EX, elsewhere)).length > 0, `${elsewhere} 得是个确实在的文件`)
+      const index = JSON.parse(read(root, `${EX}/${kind}.json`)) as { shards: Array<{ path: string }> }
+      index.shards.find((s) => s.path === listed)!.path = elsewhere
+      write(root, `${EX}/${kind}.json`, `${JSON.stringify(index, null, 2)}\n`)
+      const problems = checkExport(join(root, EX)).filter((p) => p.where.split(':')[0] === elsewhere && !/not listed/.test(p.what))
+      assert.deepEqual(problems.map((p) => [p.rule, p.where, p.what]), [[`export.${kind}`, elsewhere, `${noun} listed in ${kind}.json is missing`]])
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+})
+
+test('导出检查与账本对账：黑名单里的模型写的建议不算在账本的条数里', () => {
+  const root = copy()
+  const sample = JSON.parse(read(root, LEDGER).split('\n').find((l) => l.includes('"sample/1"'))!) as Record<string, any>
+  add(root, 'data/assertions/2026/04.jsonl', { ...sample, id: 'a_00000000000000000088', work_id: FROZEN_WORKS.WB, at: '2026-04-20T00:00:00.000Z', by: { ...sample.by, id: 'smt-blocked' } })
+  const ledgerRule = () => checkExport(join(root, EX), root).filter((p) => p.rule === 'export.suggestions-ledger').length
+  assert.equal(ledgerRule(), 1)   // 没进黑名单：账本比导出多一条
+  write(root, 'config/blocklist.json', `${JSON.stringify({ blocked: ['smt-blocked'] })}\n`)
+  assert.equal(ledgerRule(), 0)
+  rmSync(root, { recursive: true, force: true })
+})
+
+test('只追加闸：一个文件里改了六行，只报前五行', () => {
+  const root = copy()
+  const before = readFileSync(join(root, LEDGER))
+  const old = before.toString('utf8').split('\n').filter((l) => l !== '')
+  assert.ok(old.length >= 6)
+  write(root, LEDGER, old.map((l, i) => (i < 6 ? l.replace(/\}$/, ' }') : l)).join('\n') + '\n')
+  const git = (args: string[]): Buffer | null => {
+    if (args[0] === 'rev-parse') return Buffer.from('base')
+    if (args[0] === 'ls-tree') return Buffer.from(`${LEDGER}\0`)
+    if (args[0] === 'show' && args[1] === `base:${LEDGER}`) return before
+    return args[0] === 'show' ? readFileSync(join(root, 'data', 'REDACTIONS.md')) : null
+  }
+  const result = checkAppendOnly(root, 'base', git)
+  assert.deepEqual(result.problems.map((p) => [p.rule, p.where]), [1, 2, 3, 4, 5].map((n) => ['append-only', `${LEDGER}:${n}`]))
   rmSync(root, { recursive: true, force: true })
 })

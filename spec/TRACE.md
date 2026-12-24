@@ -62,7 +62,7 @@
 | SMT-HYGIENE-015 | 贡献包入库的规则与读写分开，换一种来源不用改规则 | 已实现 | `scripts/import-core.test.ts` ×3 |
 | SMT-HYGIENE-018 | 导出目录里的文件与导出文件清单一一对应 | 已实现 | `scripts/export.test.ts` |
 | SMT-HYGIENE-019 | 加一个导出文件只在清单里加一行 | 已实现 | `scripts/export.test.ts` |
-| SMT-HYGIENE-020 | 给结构闸加一条规则就是登记一行，报出的问题带着规则的编号 | 已实现 | `scripts/check-rules.test.ts` ×4 |
+| SMT-HYGIENE-020 | 给结构闸加一条规则就是登记一行，报出的问题带着规则的编号 | 已实现 | `scripts/check-rules.test.ts` ×5 |
 | SMT-HYGIENE-016 | 浏览器测试的一段失败，不拖垮别的段 | 已实现 | `scripts/site-test.test.ts` ×4 |
 | SMT-HYGIENE-017 | 浏览器测试不按界面文字找元素 | 已实现 | `scripts/site-test.test.ts` ×5 |
 
