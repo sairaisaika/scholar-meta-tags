@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 116 个：已实现 116，计划 0。
+场景 121 个：已实现 121，计划 0。
 
 ## 读摘要：让模型判角色、找数字（`spec/abstract.feature`）
 
@@ -53,6 +53,11 @@
 | SMT-HYGIENE-006 | Node 版本只有一个说法 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-007 | 规矩文件里没有指向仓库外面的相对链接 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-008 | 文档不断链 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-009 | 没有新的超长函数 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-010 | 命令之间不互相引入 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-011 | 页面不把脚本侧的代码带进浏览器 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-012 | 结构豁免表不留过期条目 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-013 | 超宽的行只减不增 | 已实现 | `scripts/repo-hygiene.test.ts` |
 
 ## 贡献包：模型的标签成批入库（`spec/import.feature`）
 
