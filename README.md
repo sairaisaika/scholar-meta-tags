@@ -143,7 +143,7 @@ pnpm bulk --dry-run                           # 检查 imports/ 里的包（不�
 pnpm tag && pnpm tag --check                  # 出词表打标签器的包；核对能逐字节重算
 pnpm replay --against export/v1               # 从账本重算一遍，与这份导出逐文件比（不写 --against 就只重放、不比）
 pnpm evaluate                                 # 模型建议对社区结论 / 标准答案
-pnpm site:test                                # 出文件 + 构建页面 + 浏览器测试（不连网）
+pnpm site:test                                # 出文件 + 构建页面 + 浏览器测试 + 页面结构快照（不连网）
 ```
 
 **在本机看页面**（先出公开文件、构建，再起一个只听本机的静态服务）：
@@ -154,7 +154,7 @@ pnpm export && pnpm site:build && pnpm site:serve   # 打印 http://127.0.0.1:41
 
 直接双击 `site/dist/index.html` 不行：浏览器不让从 `file://` 打开的页面读旁边的数据文件，只会看到空书架。`pnpm site:dev` 只是改了源码就重新构建，不起服务，可以和 `pnpm site:serve` 各开一个终端同时用（改完刷新页面；改了账本要重跑 `pnpm export && pnpm site:build`）。
 
-命令都认 `--help`（或 `-h`）：只打印用法——有哪些参数、读哪些环境变量——然后退出，不写文件、不出网。`pnpm site:test`（先导出、再构建、再跑浏览器检查）与 `pnpm site:live`（看线上页面）也一样，带上它一步都不跑。
+命令都认 `--help`（或 `-h`）：只打印用法——有哪些参数、读哪些环境变量——然后退出，不写文件、不出网。`pnpm site:test`（先导出、再构建、再跑浏览器检查与页面结构快照）与 `pnpm site:live`（看线上页面）也一样，带上它一步都不跑。
 只有三条例外：`pnpm test`、`pnpm test:scale`、`pnpm typecheck` 把参数原样交给测试器与编译器，带 `--help` 得到的是那两个工具自己的行为（前两条会照常跑测试），不是这里的用法。
 
 <details>
@@ -173,7 +173,7 @@ pnpm export && pnpm site:build && pnpm site:serve   # 打印 http://127.0.0.1:41
 | `pnpm sample` | 冷启动书架，要出网 | — | `OPENALEX_API_KEY`（可选） |
 | `pnpm abstracts` | 读摘要的流程（本机） | `prepare <design\|roles\|effects>`、`audit <目录>`、`build <目录>`、`discard <目录>` | — |
 | `pnpm site:serve` | 在本机把构建好的页面开起来看；只听 127.0.0.1，只读构建目录，不出网 | `--port <端口>`（缺省 4173；`0` 由系统挑）、`--dir <目录>`（缺省 `site/dist`） | — |
-| `pnpm site:test` | 先 `pnpm export`、再 `pnpm site:build`、再跑页面的浏览器检查（离线）；只跑最后一步用 `node site/test/e2e.mjs` | `--shots <目录>`（存截图） | `PW_CHROMIUM`（浏览器的路径，可选） |
+| `pnpm site:test` | 先 `pnpm export`、再 `pnpm site:build`、再跑页面的浏览器检查（离线）、最后比页面结构快照；只跑后两步用 `node site/test/e2e.mjs`、`node site/test/dom-shape.mjs`（后者发现 `site/dist` 比源码旧会退出 2，要先重新构建） | `--shots <目录>`（存截图） | `PW_CHROMIUM`（浏览器的路径，可选） |
 | `pnpm site:live <站点根地址>` | 用浏览器看已发布的页面读到的是不是线上那份导出，只读 | 站点根地址（不写就由 `GH_REPO` 推出） | `GH_REPO`、`PW_CHROMIUM`（都可选） |
 
 上面的命令大多还认 `--root <目录>`（拿另一个目录当仓根，测试用）。

@@ -4,18 +4,20 @@
 // 数据是冻结夹具仓的导出（site/test/frozen-export.ts），与真实账本无关；页面本身用 site/dist 里构建好的那一份。
 // 为了不随词表长短变：<select> 与 <datalist> 里的 <option> 只记「有」，不记个数；相邻、结构完全相同的兄弟元素并成一行并记个数。
 // 表单行的 id 是随机的（f-xxxxxxx），记成 f-*。
+// site/dist 要与源码同步：构建产物比它的任何一份输入旧（页面源码、样式、构建脚本、构建期注入的配置与词表、引擎包）就不比、直接退出 2——
+// 否则改了页面没重新构建时，拿旧产物比出来的「相同」是假的。pnpm site:test 在浏览器检查之后接着跑这一条。
 // 用法：pnpm site:build && node site/test/dom-shape.mjs [--update]
 //   --update  确认结构是有意改的之后，重写 site/test/dom-shape.snap.json（提交里要说明改了什么）
 //   --help    只打印这段用法
 //   读的环境变量：PW_CHROMIUM（浏览器可执行文件的路径；不设就用 playwright 自带的）
-// 退出码：0 一致；1 不一致或页面有脚本错误；2 页面还没构建。
+// 退出码：0 一致；1 不一致或页面有脚本错误；2 页面还没构建，或构建产物比源码旧。
 import { chromium } from 'playwright'
 import { spawnSync } from 'node:child_process'
 import { createServer } from 'node:http'
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, extname, join, normalize } from 'node:path'
+import { dirname, extname, join, normalize, relative } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
@@ -29,6 +31,16 @@ const SNAP = join(here, 'dom-shape.snap.json')
 const dist = join(here, '..', 'dist')
 if (!existsSync(join(dist, 'index.html')) || !existsSync(join(dist, 'main.js'))) {
   console.error('先运行 pnpm site:build（需要 site/dist）')
+  process.exit(2)
+}
+// 构建的输入（site/build.ts 读的、打包进去的）：哪一份比 dist/main.js 新，产物就是旧的
+const repo = join(here, '..', '..')
+const INPUTS = ['site/src', 'site/build.ts', 'site/config.json', 'site/style.css', 'scripts/lib/shared-rules.ts', 'vocab', 'config/smt.config.json', 'node_modules/scholar-meta/package.json']
+const filesUnder = (p) => (!existsSync(p) ? [] : statSync(p).isDirectory() ? readdirSync(p).flatMap((name) => filesUnder(join(p, name))) : [p])
+const builtAt = statSync(join(dist, 'main.js')).mtimeMs
+const newer = INPUTS.flatMap((p) => filesUnder(join(repo, p))).filter((f) => statSync(f).mtimeMs > builtAt).map((f) => relative(repo, f).split('\\').join('/')).sort()
+if (newer.length > 0) {
+  console.error(`site/dist 比源码旧（${newer.slice(0, 5).join('、')}${newer.length > 5 ? ` 等 ${newer.length} 个文件` : ''} 在上次构建之后改过）：先运行 pnpm site:build，再比页面结构`)
   process.exit(2)
 }
 

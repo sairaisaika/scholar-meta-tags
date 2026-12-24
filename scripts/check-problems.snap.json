@@ -15,7 +15,7 @@
   "分片多了一个字节": [
    {
     "where": "works/0b.jsonl",
-    "what": "bytes 8582 ≠ manifest 8581"
+    "what": "bytes 9345 ≠ manifest 9344"
    },
    {
     "where": "works/0b.jsonl",
@@ -31,14 +31,14 @@
   "分片里有坏行": [
    {
     "where": "works/0b.jsonl",
-    "what": "bytes 8587 ≠ manifest 8581"
+    "what": "bytes 9350 ≠ manifest 9344"
    },
    {
     "where": "works/0b.jsonl",
     "what": "sha256 does not match manifest"
    },
    {
-    "where": "works/0b.jsonl:2",
+    "where": "works/0b.jsonl:3",
     "what": "unparsable JSONL line (<解析器的原话>)"
    }
   ],
@@ -115,15 +115,15 @@
    },
    {
     "where": "suggestions.json",
-    "what": "counts.works 5 ≠ 4 rows in shards"
+    "what": "counts.works 6 ≠ 4 rows in shards"
    },
    {
     "where": "suggestions.json",
-    "what": "counts.suggestions 15 ≠ 8 in shards"
+    "what": "counts.suggestions 17 ≠ 8 in shards"
    },
    {
     "where": "suggestions.json",
-    "what": "ledger has 15 current model tag suggestions, the export shows 8"
+    "what": "ledger has 17 current model tag suggestions, the export shows 8"
    }
   ],
   "suggestions·片的校验码对不上": [
@@ -134,7 +134,7 @@
   ],
   "suggestions·片里有坏行": [
    {
-    "where": "suggestions/0b.jsonl:2",
+    "where": "suggestions/0b.jsonl:3",
     "what": "unparsable JSONL line (<解析器的原话>)"
    }
   ],
@@ -145,15 +145,15 @@
    },
    {
     "where": "suggestions/0b.jsonl",
-    "what": "suggestions 0 ≠ suggestions.json 7"
+    "what": "suggestions 7 ≠ suggestions.json 9"
    },
    {
     "where": "suggestions.json",
-    "what": "counts.suggestions 15 ≠ 8 in shards"
+    "what": "counts.suggestions 17 ≠ 15 in shards"
    },
    {
     "where": "suggestions.json",
-    "what": "ledger has 15 current model tag suggestions, the export shows 8"
+    "what": "ledger has 17 current model tag suggestions, the export shows 15"
    }
   ],
   "suggestions·目录里有索引没列的文件": [
@@ -165,37 +165,37 @@
   "suggestions·索引的篇数对不上": [
    {
     "where": "suggestions/0b.jsonl",
-    "what": "works 1 ≠ suggestions.json 2"
+    "what": "works 2 ≠ suggestions.json 3"
    },
    {
     "where": "suggestions.json",
-    "what": "counts.works 6 ≠ 5 rows in shards"
+    "what": "counts.works 7 ≠ 6 rows in shards"
    }
   ],
   "suggestions·片的条数与索引对不上": [
    {
     "where": "suggestions/0b.jsonl",
-    "what": "suggestions 6 ≠ suggestions.json 7"
+    "what": "suggestions 8 ≠ suggestions.json 9"
    },
    {
     "where": "suggestions.json",
-    "what": "counts.suggestions 15 ≠ 14 in shards"
+    "what": "counts.suggestions 17 ≠ 16 in shards"
    },
    {
     "where": "suggestions.json",
-    "what": "ledger has 15 current model tag suggestions, the export shows 14"
+    "what": "ledger has 17 current model tag suggestions, the export shows 16"
    }
   ],
   "suggestions·索引的总条数对不上": [
    {
     "where": "suggestions.json",
-    "what": "counts.suggestions 16 ≠ 15 in shards"
+    "what": "counts.suggestions 18 ≠ 17 in shards"
    }
   ],
   "suggestions·与账本对不上（导出之后账本又多了一条模型建议）": [
    {
     "where": "suggestions.json",
-    "what": "ledger has 16 current model tag suggestions, the export shows 15"
+    "what": "ledger has 18 current model tag suggestions, the export shows 17"
    }
   ],
   "neighbors·索引不在": [
@@ -217,7 +217,7 @@
    },
    {
     "where": "neighbors.json",
-    "what": "counts.works 6 ≠ 5 rows in shards"
+    "what": "counts.works 7 ≠ 5 rows in shards"
    }
   ],
   "neighbors·片的校验码对不上": [
@@ -228,7 +228,7 @@
   ],
   "neighbors·片里有坏行": [
    {
-    "where": "neighbors/0b.jsonl:2",
+    "where": "neighbors/0b.jsonl:3",
     "what": "unparsable JSONL line (<解析器的原话>)"
    }
   ],
@@ -239,7 +239,7 @@
    },
    {
     "where": "neighbors.json",
-    "what": "counts.works 6 ≠ 5 rows in shards"
+    "what": "counts.works 7 ≠ 6 rows in shards"
    }
   ],
   "neighbors·目录里有索引没列的文件": [
@@ -251,11 +251,11 @@
   "neighbors·索引的篇数对不上": [
    {
     "where": "neighbors/0b.jsonl",
-    "what": "works 1 ≠ neighbors.json 2"
+    "what": "works 2 ≠ neighbors.json 3"
    },
    {
     "where": "neighbors.json",
-    "what": "counts.works 7 ≠ 6 rows in shards"
+    "what": "counts.works 8 ≠ 7 rows in shards"
    }
   ],
   "neighbors·行放错了片": [
@@ -269,7 +269,7 @@
    },
    {
     "where": "neighbors.json",
-    "what": "counts.works 6 ≠ 5 rows in shards"
+    "what": "counts.works 7 ≠ 6 rows in shards"
    }
   ],
   "neighbors·没列出的篇数对不上": [
@@ -285,17 +285,21 @@
    },
    {
     "where": "neighbors.json",
-    "what": "counts.works 6 ≠ 5 rows in shards"
+    "what": "counts.works 7 ≠ 6 rows in shards"
    }
   ],
   "neighbors·同一篇出现两次": [
    {
-    "where": "neighbors/0b.jsonl:2",
+    "where": "neighbors/0b.jsonl:3",
+    "what": "work doi:10.1000/same-shard-758 appears twice"
+   },
+   {
+    "where": "neighbors/0b.jsonl:4",
     "what": "work doi:10.1016/j.jad.2020.01.001 appears twice"
    },
    {
     "where": "neighbors/0b.jsonl",
-    "what": "works 2 ≠ neighbors.json 1"
+    "what": "works 4 ≠ neighbors.json 2"
    }
   ],
   "候选文件不在": [
@@ -319,7 +323,7 @@
   "几处一起坏：不同规则之间的先后": [
    {
     "where": "works/0b.jsonl",
-    "what": "bytes 8582 ≠ manifest 8581"
+    "what": "bytes 9345 ≠ manifest 9344"
    },
    {
     "where": "works/0b.jsonl",
@@ -576,55 +580,55 @@
   ],
   "账本·坏行（不是 JSON、不是对象）": [
    {
-    "where": "data/assertions/2026/03.jsonl:59",
+    "where": "data/assertions/2026/03.jsonl:61",
     "what": "unparsable JSONL line (<解析器的原话>)"
    },
    {
-    "where": "data/assertions/2026/03.jsonl:60",
+    "where": "data/assertions/2026/03.jsonl:62",
     "what": "unparsable JSONL line (not_an_object)"
    }
   ],
   "账本·断言没有 by": [
    {
-    "where": "data/assertions/2026/03.jsonl:59",
+    "where": "data/assertions/2026/03.jsonl:61",
     "what": "assertion without by.id"
    }
   ],
   "账本·模型断言缺版本": [
    {
-    "where": "data/assertions/2026/03.jsonl:59",
+    "where": "data/assertions/2026/03.jsonl:61",
     "what": "model actor needs a model id, tier model and model_version: Bad Model"
    }
   ],
   "账本·账号不成形": [
    {
-    "where": "data/assertions/2026/03.jsonl:59",
+    "where": "data/assertions/2026/03.jsonl:61",
     "what": "by.id must look like gh:<digits> or redacted:<12 hex>: alice"
    }
   ],
   "账本·不认识的层级": [
    {
-    "where": "data/assertions/2026/03.jsonl:59",
+    "where": "data/assertions/2026/03.jsonl:61",
     "what": "unknown tier wizard"
    }
   ],
   "账本·断言编号不成形": [
    {
-    "where": "data/assertions/2026/03.jsonl:59",
+    "where": "data/assertions/2026/03.jsonl:61",
     "what": "bad assertion id A_1"
    },
    {
-    "where": "data/assertions/2026/03.jsonl:60",
+    "where": "data/assertions/2026/03.jsonl:62",
     "what": "bad assertion id 7"
    }
   ],
   "账本·作品键不成形": [
    {
-    "where": "data/assertions/2026/03.jsonl:59",
+    "where": "data/assertions/2026/03.jsonl:61",
     "what": "bad work_id doi:10.1000/UPPER"
    },
    {
-    "where": "data/assertions/2026/03.jsonl:60",
+    "where": "data/assertions/2026/03.jsonl:62",
     "what": "bad work_id isbn:1"
    }
   ],
@@ -636,15 +640,15 @@
   ],
   "登录名快照·账号不成形、没有登录名": [
    {
-    "where": "data/actors.jsonl:3",
+    "where": "data/actors.jsonl:4",
     "what": "actor id must look like gh:<digits>: redacted:0123456789ab"
    },
    {
-    "where": "data/actors.jsonl:4",
+    "where": "data/actors.jsonl:5",
     "what": "actor row needs a login"
    },
    {
-    "where": "data/actors.jsonl:5",
+    "where": "data/actors.jsonl:6",
     "what": "actor id must look like gh:<digits>: undefined"
    }
   ],
@@ -702,15 +706,15 @@
   ],
   "名片·带摘要、没有作品键、作品键不成形": [
    {
-    "where": "data/works/0b.jsonl:3",
+    "where": "data/works/0b.jsonl:4",
     "what": "card.abstract must be null"
    },
    {
-    "where": "data/works/0b.jsonl:4",
+    "where": "data/works/0b.jsonl:5",
     "what": "work snapshot without work_id"
    },
    {
-    "where": "data/works/0b.jsonl:5",
+    "where": "data/works/0b.jsonl:6",
     "what": "bad work_id pmid:0123"
    }
   ],
@@ -736,11 +740,11 @@
     "what": "looks like an email address: s…@example.org"
    },
    {
-    "where": "data/actors.jsonl:3",
+    "where": "data/actors.jsonl:4",
     "what": "actor id must look like gh:<digits>: x"
    },
    {
-    "where": "data/assertions/2026/03.jsonl:59",
+    "where": "data/assertions/2026/03.jsonl:61",
     "what": "bad assertion id bad"
    },
    {

@@ -12,14 +12,15 @@ import {
 } from './lib/intake-core.js'
 import type { Actor, IntakeContext } from './lib/intake-core.js'
 import { loadConfig, loadVocab, monthFile, readJsonl, annotationId } from './lib/store.js'
-import { W, comment, fakeGit, fakeGitHub, fakeOpenAlex, issue, makeTempRepo, reExtractItem, renderIssueBody, rowItem, user } from './lib/test-fixtures.js'
+import { FIXTURE_NOW, W, comment, fakeGit, fakeGitHub, fakeOpenAlex, issue, makeTempRepo, reExtractItem, renderIssueBody, rowItem, user } from './lib/test-fixtures.js'
 import { runIntake } from './intake.js'
 import { checkAnnotation } from './check.js'
 
 const root = makeTempRepo()
 const config = loadConfig(root)
 const vocab = loadVocab(root)
-const now = new Date('2026-10-31T09:00:00Z')
+// 与夹具里假账号的注册时刻用同一个「现在」（写死的），账号年龄不随运行那天变
+const now = FIXTURE_NOW
 const actor = (id: number, tier: Actor['tier'] = 'contributor', ageDays = 400): Actor =>
   ({ id: `gh:${id}`, login: `u${id}`, tier, type: 'User', created_at: new Date(now.getTime() - ageDays * 86_400_000).toISOString() })
 const ctx = (existing: EvidenceAnnotation[] = [], issueNo = 1, over: Partial<IntakeContext> = {}): IntakeContext =>

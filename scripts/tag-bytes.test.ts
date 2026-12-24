@@ -61,7 +61,7 @@ test('冻结夹具仓该有的包：文件名、分包、每个文件的字节�
   const version = taggerVersion(vocabularyEntries(FROZEN_TAGS), { minConfidence: FROZEN_CONFIG.model_min_confidence, maxTags: FROZEN_CONFIG.import.max_tags_per_work })
   assert.equal(run.tagger.version, version)
   const mask = (s: string) => s.split(version).join('<version>')
-  // 每包最多 3 篇：打出标签的有 5 篇，所以分两个文件；没打出标签的记在第一个文件里
+  // 每包最多 3 篇：打出标签的有 6 篇，所以分两个文件；没打出标签的记在第一个文件里
   assert.deepEqual([...files.keys()], [packageName(version, 1), packageName(version, 2)])
   matchSnapshot(SNAP, 'frozen_packages', { works: run.works, suggestions: run.suggestions, untagged: run.untagged, files: Object.fromEntries([...files].map(([name, text]) => [mask(name), mask(text)])) })
   // 只打一部分作品：包里只有那几篇

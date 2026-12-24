@@ -53,7 +53,7 @@
 | SMT-HYGIENE-006 | Node 版本只有一个说法 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-007 | 规矩文件里没有指向仓库外面的相对链接 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-008 | 文档不断链 | 已实现 | `scripts/repo-hygiene.test.ts` |
-| SMT-HYGIENE-009 | 没有新的超长函数 | 已实现 | `scripts/repo-hygiene.test.ts` |
+| SMT-HYGIENE-009 | 没有新的超长函数 | 已实现 | `scripts/repo-hygiene.test.ts` ×2 |
 | SMT-HYGIENE-010 | 命令之间不互相引入 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-011 | 页面不把脚本侧的代码带进浏览器 | 已实现 | `scripts/repo-hygiene.test.ts` |
 | SMT-HYGIENE-012 | 结构豁免表不留过期条目 | 已实现 | `scripts/repo-hygiene.test.ts` |
@@ -192,11 +192,12 @@
 
 ## 还没挂到任何场景的测试文件
 
-这些文件里的测试照常在跑，只是还没有对应的场景（6 个）——补场景时从这里挑：
+这些文件里的测试照常在跑，只是还没有对应的场景（7 个）——补场景时从这里挑：
 
 - `scripts/check-problems.test.ts`
 - `scripts/export-bytes.test.ts`
 - `scripts/import-bytes.test.ts`
 - `scripts/intake-exits.test.ts`
 - `scripts/site-text.test.ts`
+- `scripts/snapshot.test.ts`
 - `scripts/tag-bytes.test.ts`

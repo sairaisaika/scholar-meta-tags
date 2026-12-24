@@ -83,8 +83,12 @@ export function fakeGitHub(input: { issues: GhIssue[]; comments?: Record<number,
   return { gh, log, issues }
 }
 
-export const user = (id: number, login: string, permission: Permission = 'none', ageDays = 400): FakeUser =>
-  ({ id, login, type: 'User', created_at: new Date(Date.now() - ageDays * 86_400_000).toISOString(), permission })
+/** 假 issue、假评论、假账号共用的「现在」：写死，测试不随真实日期变 */
+export const FIXTURE_NOW = new Date('2026-10-31T09:00:00Z')
+
+/** 假账号：注册于 `now` 之前 `ageDays` 天。`now` 要与流程里用的「现在」是同一个（默认 FIXTURE_NOW），不取真实时间——否则账号年龄会随运行那天变 */
+export const user = (id: number, login: string, permission: Permission = 'none', ageDays = 400, now: Date = FIXTURE_NOW): FakeUser =>
+  ({ id, login, type: 'User', created_at: new Date(now.getTime() - ageDays * 86_400_000).toISOString(), permission })
 
 export const issue = (number: number, login: string, id: number, body: string, labels: string[] = ['annotation']): GhIssue =>
   ({ number, title: '[annotate]', body, state: 'open', labels: labels.map((name) => ({ name })), user: { id, login, type: 'User' }, created_at: '2026-10-31T00:00:00Z', updated_at: '2026-10-31T00:00:00Z' })
@@ -161,7 +165,7 @@ export function makeFrozenRepo(designs: readonly string[]): string {
   const root = mkdtempSync(join(tmpdir(), 'smt-frozen-'))
   const put = (rel: string, text: string) => { mkdirSync(dirname(join(root, rel)), { recursive: true }); writeFileSync(join(root, rel), text) }
   put('config/smt.config.json', `${JSON.stringify(FROZEN_CONFIG, null, 2)}\n`)
-  put('config/roles.json', `${JSON.stringify({ roles: { 'gh:9': 'maintainer', 'gh:7': 'editor' } })}\n`)
+  put('config/roles.json', `${JSON.stringify({ roles: { 'gh:9': 'maintainer', 'gh:7': 'editor', 'gh:10': 'maintainer' } })}\n`)
   put('config/blocklist.json', `${JSON.stringify({ blocked: [] })}\n`)
   put('config/seeds.json', `${JSON.stringify({ filters: 'has_doi:true', topics: [{ id: 'openalex:T10537', name: 'ADHD', take: 2, recent: 1 }] })}\n`)
   put('vocab/facets.json', `${JSON.stringify({ facets: {
@@ -181,23 +185,55 @@ export function makeFrozenRepo(designs: readonly string[]): string {
   return root
 }
 
-const snapshotStores = new Map<string, Record<string, unknown>>()
+interface SnapshotState { store: Record<string, unknown>; used: Set<string> }
+const snapshotStates = new Map<string, SnapshotState>()
+const UPDATING = process.env.SMT_UPDATE_SNAPSHOTS === '1'
+/** 只跑一部分测试（按名字挑、跳过，或只跑标了 only 的）：这时没用到的名字不能当成过期的 */
+const PARTIAL_RUN = [...process.execArgv, ...(process.env.NODE_OPTIONS ?? '').split(/\s+/)].some((arg) => /^--test-(name-pattern|skip-pattern|only)\b/.test(arg))
+const writeSnapshot = (file: string, store: Record<string, unknown>): void => {
+  writeFileSync(file, `${JSON.stringify(Object.fromEntries(Object.entries(store).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`)
+}
+/** 这个进程里某份快照有哪些名字没被用到。只在整份都跑、全部通过时才有意义（见 settleSnapshots） */
+export const unusedSnapshotNames = (file: string): string[] => {
+  const state = snapshotStates.get(file)
+  return state ? Object.keys(state.store).filter((name) => !state.used.has(name)).sort() : []
+}
+/**
+ * 进程收尾时处理没用到的名字：比对模式下报出来并让进程失败；更新模式下从文件里去掉。
+ * 只跑了一部分测试、或有测试失败（后面的快照可能根本没走到）时不动——否则会把别的测试的快照当成过期的删掉。
+ */
+function settleSnapshots(): void {
+  if (PARTIAL_RUN || (process.exitCode !== undefined && process.exitCode !== 0)) return
+  for (const [file, state] of snapshotStates) {
+    const unused = unusedSnapshotNames(file)
+    if (unused.length === 0) continue
+    if (UPDATING) { for (const name of unused) delete state.store[name]; writeSnapshot(file, state.store); continue }
+    console.error(`快照 ${file} 里有没人用的名字：${unused.join('、')}。测试删了或改了名的话，带 SMT_UPDATE_SNAPSHOTS=1 整份重跑这个测试文件，把它们去掉`)
+    process.exitCode = 1
+  }
+}
 /**
  * 特征测试的快照：`file` 是一份 JSON（名字 → 值），值先过一遍 JSON（与存进文件的样子一致）再逐字比。
- * 有意改了行为、确认差异之后，带 `SMT_UPDATE_SNAPSHOTS=1` 重跑那个测试文件，快照整份重写（没再用到的名字随之去掉）。
+ * 有意改了行为、确认差异之后，带 `SMT_UPDATE_SNAPSHOTS=1` 重跑那个测试文件：用到的名字写成新值，其余的原样留着；
+ * 整份都跑了且全部通过时，没再用到的名字在进程收尾时去掉（带 `--test-name-pattern` 之类只跑一部分时不去）。
+ * 平时比对：快照里多出来、没有测试在用的名字，同样在进程收尾时报出来并让这个测试文件失败。
  */
 export function matchSnapshot(file: string, name: string, actual: unknown): void {
   const value: unknown = JSON.parse(JSON.stringify(actual ?? null))
-  if (process.env.SMT_UPDATE_SNAPSHOTS === '1') {
-    const store = snapshotStores.get(file) ?? {}
-    snapshotStores.set(file, store)
-    store[name] = value
-    writeFileSync(file, `${JSON.stringify(Object.fromEntries(Object.entries(store).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`)
+  let state = snapshotStates.get(file)
+  if (!state) {
+    if (snapshotStates.size === 0) process.once('exit', settleSnapshots)
+    state = { store: existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>) : {}, used: new Set() }
+    snapshotStates.set(file, state)
+  }
+  state.used.add(name)
+  if (UPDATING) {
+    state.store[name] = value
+    writeSnapshot(file, state.store)
     return
   }
-  const store = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>) : {}
-  assert.ok(name in store, `快照 ${file} 里没有「${name}」：确认是有意新增之后，带 SMT_UPDATE_SNAPSHOTS=1 重跑`)
-  assert.deepEqual(value, store[name], `「${name}」与快照不同（${file}）。这是特征测试：不是有意改行为就是改坏了；有意的话带 SMT_UPDATE_SNAPSHOTS=1 重跑并在提交里说明`)
+  assert.ok(name in state.store, `快照 ${file} 里没有「${name}」：确认是有意新增之后，带 SMT_UPDATE_SNAPSHOTS=1 重跑`)
+  assert.deepEqual(value, state.store[name], `「${name}」与快照不同（${file}）。这是特征测试：不是有意改行为就是改坏了；有意的话带 SMT_UPDATE_SNAPSHOTS=1 重跑并在提交里说明`)
 }
 
 /** 目录下每个文件的字节数与 sha256（相对路径、按路径排序） */
@@ -228,8 +264,10 @@ const WD = 'pmid:123'
 const WE = 'doi:10.1000/nosnap'
 const WF = 'doi:10.1000/animal'
 const WG = 'doi:10.1000/exposure'
+/** 与 WA 落在同一个分片（作品键的 sha256 前两位相同），键排在 WA 前面、写入却在它后面：分片内的先后只能靠导出自己排 */
+const WH = 'doi:10.1000/same-shard-758'
 
-export const FROZEN_WORKS = { WA, WB, WC, WD, WE, WF, WG }
+export const FROZEN_WORKS = { WA, WB, WC, WD, WE, WF, WG, WH }
 
 const cardOf = (over: Partial<EvidenceWorkCard>): EvidenceWorkCard => ({ ...card, abstract: null, pmid: null, ...over })
 
@@ -258,19 +296,22 @@ export async function buildFrozenLedger(): Promise<string> {
   const facet = (name: string, value: string, locator?: string) => ({ kind: 'facet', op: 'add', payload: { kind: 'facet', facet: name, value, ...(locator ? { locator } : {}) } })
   const snap = (work_id: string, aliases: string[], c: EvidenceWorkCard | null, day = 0) => appendWork({ work_id, aliases, card: c, snapshot_at: new Date(T0 - DAY + day * 1000).toISOString(), snapshot_source: 'openalex' }, root)
 
-  // 名片：WA 有别名；WB 普通；WC 名片为空；WD 只有名片没人表态；WE 没有名片；WF 动物研究；WG 暴露类干预
-  snap(WA, ['openalex:W3001234567', 'pmid:31900000'], cardOf({ keywords: ['Methylphenidate', 'Adults', 'PSQI', 'Hyperactivity', 'Cohort Studies'], mesh: ['Methylphenidate', 'Adult', 'Double-Blind Method'] }))
-  snap(WA, ['openalex:W3001234567', 'pmid:31900000'], cardOf({ keywords: ['Methylphenidate', 'Adults', 'PSQI', 'Hyperactivity', 'Cohort Studies'], mesh: ['Methylphenidate', 'Adult', 'Double-Blind Method'], cited_by_count: 32 }), 1)
+  // 名片：WA 有别名；WB 普通；WC 名片为空；WD 只有名片没人表态；WE 没有名片；WF 动物研究；WG 暴露类干预；WH 与 WA 同分片、只有模型建议
+  // 输入故意不按导出的次序摆（别名倒着写、后提交的出处字典序在前、维护者登录名逆序、WH 的键小却写在后）：
+  // 导出里的排序要靠它自己排出来。账本读进来时已按时刻排好，所以「断言次序」这一项由 export-bytes.test.ts 里倒着喂的那条测试守
+  snap(WA, ['pmid:31900000', 'openalex:W3001234567'], cardOf({ keywords: ['Methylphenidate', 'Adults', 'PSQI', 'Hyperactivity', 'Cohort Studies'], mesh: ['Methylphenidate', 'Adult', 'Double-Blind Method'] }))
+  snap(WA, ['pmid:31900000', 'openalex:W3001234567'], cardOf({ keywords: ['Methylphenidate', 'Adults', 'PSQI', 'Hyperactivity', 'Cohort Studies'], mesh: ['Methylphenidate', 'Adult', 'Double-Blind Method'], cited_by_count: 32 }), 1)
   snap(WB, ['openalex:W2'], cardOf({ id: 'openalex:W2', doi: '10.1000/second', title: 'Atomoxetine and methylphenidate in children: a cohort', year: 2021, keywords: ['Atomoxetine', 'Methylphenidate', 'Child', 'PSQI'], mesh: ['Child'], topics: [] }))
   snap(WC, [], null)
   snap(WD, ['openalex:W4'], cardOf({ id: 'openalex:W4', doi: null, pmid: '123', title: 'Methylphenidate versus placebo in adults with ADHD', year: 2019, keywords: ['Methylphenidate', 'Adults', 'PSQI'], mesh: ['Double-Blind Method'] }))
   snap(WF, [], cardOf({ id: 'openalex:W6', doi: '10.1000/animal', title: 'Methylphenidate in a rat model', year: 2018, keywords: ['Methylphenidate', 'PSQI'], mesh: ['Animals', 'Rats'] }))
+  snap(WH, [], cardOf({ id: 'openalex:W8', doi: '10.1000/same-shard-758', title: 'Methylphenidate dosing in adults: a secondary analysis', year: 2022, keywords: ['Methylphenidate', 'Adults'], mesh: [] }))
   snap(WG, [], cardOf({ id: 'openalex:W7', doi: '10.1000/exposure', title: 'Prenatal exposure and later ADHD symptoms in children', year: 2017, keywords: ['Prenatal exposure', 'PSQI', 'Children'], mesh: [] }))
 
   // WA：标签四种去向
   ingest(1, actor(1), WA, [
     tag('ADHD'), tag('Sleep'), tag('Stimulants'), tag('Withdrawn'),
-    facet('design', 'rct', 'Abstract-Methods'), facet('population_age', 'adults'),
+    facet('design', 'rct', 'Methods para 2'), facet('population_age', 'adults'),
     rowItem('o1', -0.42, { reviewed: true }), rowItem('o2', -0.1, { outcome: 'Sleep quality' }), rowItem('o3', -0.5, { outcome: 'Some unlisted scale', population: 'Mixed sample', timepoint: 'Day 3' }),
     { kind: 'row', op: 'add', payload: { kind: 'row', context: rowContext('o4', { outcome: 'Another unlisted scale', kind: 'binary' }), effect: null, direction: 'favours' } },
   ])
@@ -278,7 +319,7 @@ export async function buildFrozenLedger(): Promise<string> {
     review('endorse', 'tag:adhd'), review('dispute', 'tag:sleep', 'the paper does not measure sleep at all'), review('dispute', 'tag:stimulants', 'not about stimulants as a class'),
     review('endorse', 'facet:design'), reExtractItem('o1', -0.421), reExtractItem('o2', -0.4),
   ])
-  ingest(3, actor(3), WA, [review('dispute', 'tag:stimulants', 'agree with the objection above'), review('unsure', 'tag:sleep'), facet('design', 'rct', 'Methods para 2'), reExtractItem('o1', -0.42, true)])
+  ingest(3, actor(3), WA, [review('dispute', 'tag:stimulants', 'agree with the objection above'), review('unsure', 'tag:sleep'), facet('design', 'rct', 'Abstract-Methods'), reExtractItem('o1', -0.42, true)])
   ingest(4, actor(1), WA, [{ kind: 'tag', op: 'remove', payload: { kind: 'tag', tag: 'Withdrawn' } }])
   // 黑名单里的人：留档不计
   ingest(5, actor(8), WA, [tag('Blocked tag'), facet('design', 'rct', 'Blocked locator'), review('unsure', 'tag:adhd'), review('endorse', 'tag:sleep')])
@@ -329,6 +370,7 @@ export async function buildFrozenLedger(): Promise<string> {
   pkg('roles.json', 'smt-abstract-roles', 'p1', [
     { work_id: WA, tags: [t('Methylphenidate'), t('vs placebo'), t('Adults'), t('ADHD-RS total score')] },
     { work_id: WF, tags: [t('PSQI')] },
+    { work_id: WH, tags: [t('Methylphenidate'), t('Adults', 0.7)] },
   ])
   await runImport({ root, now: () => new Date(T0 + 3 * DAY), log: () => {} })
 
@@ -339,7 +381,7 @@ export async function buildFrozenLedger(): Promise<string> {
     binding('twice', 'curated', '2026-01-01T00:00:00Z'), binding('twice', 'rejected', '2026-02-01T00:00:00Z', null),
   ])
   writeFileSync(join(root, 'config', 'blocklist.json'), `${JSON.stringify({ blocked: ['gh:8'] })}\n`)
-  appendJsonl(join(root, 'data', 'actors.jsonl'), [{ id: 'gh:9', login: 'maint', seen_at: '2026-03-01T00:00:00.000Z' }, { id: 'gh:7', login: 'ed', seen_at: '2026-03-01T00:00:00.000Z' }])
+  appendJsonl(join(root, 'data', 'actors.jsonl'), [{ id: 'gh:9', login: 'maint', seen_at: '2026-03-01T00:00:00.000Z' }, { id: 'gh:7', login: 'ed', seen_at: '2026-03-01T00:00:00.000Z' }, { id: 'gh:10', login: 'admin', seen_at: '2026-03-01T00:00:00.000Z' }])
   appendJsonl(join(root, 'data', 'gold', 'gold.jsonl'), [{ work_id: WA, tags: ['ADHD', 'Methylphenidate'], design: 'rct', by: 'gh:9', at: '2026-03-02T00:00:00Z' }, { work_id: WB, tags: [], design: 'cohort', by: 'gh:9', at: '2026-03-02T00:00:00Z' }])
   appendJsonl(join(root, 'data', 'model-reference', 'reader.jsonl'), [{ work_id: WA, tags: ['adhd', 'adults'], by: 'model:reader', at: '2026-03-02T00:00:00Z' }, { work_id: WD, tags: ['methylphenidate'], by: 'model:reader', at: '2026-03-02T00:00:00Z' }])
   mkdirSync(join(root, 'data', 'model-candidates'), { recursive: true })
