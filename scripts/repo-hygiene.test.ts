@@ -961,7 +961,10 @@ test('作品页一节一个文件：节与节互不引入，只收上下文；�
   // 检查没有落空：共用零件都在，拼装文件引着每一节，每一节都只有拼装文件在引
   for (const file of WORK_SHARED) assert.ok(SOURCE.has(file), `登记的共用零件 ${file} 不在了`)
   const sections = [...SOURCE.keys()].filter((f) => f.startsWith(WORK_SECTIONS) && !WORK_SHARED.includes(f)).sort()
-  assert.deepEqual(sections.map((f) => f.slice(WORK_SECTIONS.length)), ['candidates.ts', 'card.ts', 'derived.ts', 'form.ts', 'frames.ts', 'model.ts', 'status.ts'])
+  assert.ok(sections.length > 0, `${WORK_SECTIONS} 下一节都没找到`)
+  // 现有的七节都要在；多出来的不管——加一节不用回来改这份测试
+  const present = ['candidates.ts', 'card.ts', 'derived.ts', 'form.ts', 'frames.ts', 'model.ts', 'status.ts'].map((name) => WORK_SECTIONS + name)
+  assert.deepEqual(present.filter((f) => !sections.includes(f)), [])
   const assembled = new Set(importEdges(SOURCE).filter((e) => e.from === WORK_PAGE).map((e) => e.target))
   assert.deepEqual(sections.filter((f) => !assembled.has(f)), [])
   assert.match(SOURCE.get(`${WORK_SECTIONS}context.ts`)!, /^export interface WorkContext extends WorkData \{$/m)

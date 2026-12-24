@@ -875,6 +875,24 @@ segment('work page: focus and links between sections', async (s) => {
   await p.waitForSelector('.candidates li.cand input[data-field="value"]')
   check('candidates: switching the language keeps an opened blind copy and what was typed into it', (await p.locator('.candidates li.cand').first().locator('input[data-field="value"]').inputValue()) === '-1.4')
   await setLocale(p, 'zh')
+  // 三个下拉（度量、哪边更好、方向）与数字格一样：比对之后改了，旧的比对结果就作废
+  await p.waitForSelector('.candidates li.cand input[data-field="value"]')
+  const stale = []
+  for (const [i, value] of [[0, 'smd'], [1, 'false'], [2, 'favours']]) {
+    await li.locator('button[data-action="compare"]').click()
+    const before = await li.locator('[data-result]').count()
+    const box = li.locator('.reextract select').nth(i)
+    await box.selectOption((await box.inputValue()) === value ? '' : value)
+    stale.push(`${before}→${await li.locator('[data-result]').count()}`)
+  }
+  check('candidates: changing the metric, which side is better, or the direction after a comparison withdraws that comparison', stale.join() === '1→0,1→0,1→0', stale.join())
+  await open(p, fixA())
+  const chip = p.locator(SEL.fixtureModelChip).first()
+  await chip.click()
+  const tagBox = p.locator('input[data-focus="newtag"]')
+  const filled = await tagBox.inputValue()
+  const hint = (await p.locator('fieldset.q small[aria-live="polite"]').innerText()).trim()
+  check('model suggestions: clicking one fills the tag box, moves the focus there and writes out the normalised form', filled !== '' && hint.includes(`「${filled.toLowerCase()}」`) && (await tagBox.evaluate((el) => el === document.activeElement)), `${filled} | ${hint}`)
 })
 
 // 复录比对之后再改数字：要提交的内容跟着变；刷新不丢复录里填的数

@@ -151,7 +151,9 @@
     "votes: pressing a vote button from the keyboard keeps the focus on the same option of the same group, both when voting and when withdrawing",
     "votes: a reason typed character by character on the right shows up in the groups as it is typed, and the focus stays in the box",
     "candidates: typing into the blind copy character by character withdraws the earlier comparison without moving the focus",
-    "candidates: switching the language keeps an opened blind copy and what was typed into it"
+    "candidates: switching the language keeps an opened blind copy and what was typed into it",
+    "candidates: changing the metric, which side is better, or the direction after a comparison withdraws that comparison",
+    "model suggestions: clicking one fills the tag box, moves the focus there and writes out the normalised form"
   ],
   "re-extraction draft": [
     "re-extraction: editing a number after a matching comparison withdraws the endorsement from what will be submitted",
