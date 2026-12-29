@@ -253,7 +253,7 @@ const zh = {
   aboutPolicyHint: '来自 config/smt.config.json（导出里的 manifest.policy 以导出为准）。',
   aboutKnobs: '置信度旋钮：几个人一致才算「认可」',
   aboutKnobsHint: '贡献者层按支持比例裁决：Wilson 区间（两侧 {conf}）整体高于 {thr} ⇒ 认可，整体低于 ⇒ 否决，跨门槛且两边都有人 ⇒ 争议，其余待定；反对不足 {md} 人只算「挑战」，不入 n。',
-  aboutOneSided: '「两侧 80% 区间的下界 > 门槛」等价于单侧 90%：我们只问「支持比例有 90% 把握高于一半吗」，不问上界。',
+  aboutOneSided: '「两侧 {conf} 区间的下界 > 门槛」等价于单侧 {one}：我们只问「支持比例有 {one} 把握高于{thr}吗」，不问上界。',
   knobN: '表态人数', knobAll: '全部认可', knobOne: '1 人反对', knobTwo: '2 人反对', knobLow: '区间下界',
   aboutLicense: '许可',
   aboutLicenseText: '代码 MIT；标注事实与书目快照 CC0 1.0（标签、分面、数值与出处位置；不含引用的原文文字）。',
@@ -503,7 +503,7 @@ const en: typeof zh = {
   aboutPolicyHint: 'From config/smt.config.json (the export’s manifest.policy is authoritative when present).',
   aboutKnobs: 'Confidence knob: how many people must agree for “accepted”',
   aboutKnobsHint: 'Contributors are judged by share of support: a Wilson interval (two-sided {conf}) entirely above {thr} ⇒ accepted, entirely below ⇒ rejected, straddling with votes on both sides ⇒ disputed, otherwise pending; fewer than {md} dissenters only count as a “challenge” and do not enter n.',
-  aboutOneSided: '“Lower bound of the two-sided 80% interval above the threshold” is the same as one-sided 90%: we only ask “are we 90% sure the share of support is above one half”, never about the upper bound.',
+  aboutOneSided: '“Lower bound of the two-sided {conf} interval above the threshold” is the same as one-sided {one}: we only ask “are we {one} sure the share of support is above {thr}”, never about the upper bound.',
   knobN: 'Votes', knobAll: 'All endorse', knobOne: '1 dissenter', knobTwo: '2 dissenters', knobLow: 'Lower bound',
   aboutLicense: 'Licence',
   aboutLicenseText: 'Code MIT; annotation facts and bibliographic snapshots CC0 1.0 (tags, facets, numbers and their locations; not quoted text).',
@@ -521,4 +521,15 @@ export const TEXT: Record<Locale, Strings> = { zh, en }
 
 export function fmt(template: string, vars: Record<string, string | number> = {}): string {
   return template.replace(/\{(\w+)\}/g, (_, k: string) => (k in vars ? String(vars[k]) : `{${k}}`))
+}
+
+/** 0–1 的比例写成百分数：整数就写整数，不是整数留一位小数（0.975 → 97.5%） */
+export const percent = (x: number): string => `${Number((x * 100).toFixed(1))}%`
+
+/** 规则页的裁决参数：两侧置信度、门槛、与它等价的单侧置信度（两侧剩下的一半归另一侧）。三处文字都从这里取，改了参数不会各说各的 */
+export function quorumWords(rule: { confidence: number; threshold: number }, locale: Locale): { conf: string; one: string; thr: string; half: string } {
+  const thr = percent(rule.threshold)
+  const [plain, word] = locale === 'zh' ? [` ${thr} `, '一半'] : [thr, 'one half']
+  const half = rule.threshold === 0.5 ? word : plain
+  return { conf: percent(rule.confidence), one: percent(1 - (1 - rule.confidence) / 2), thr, half }
 }

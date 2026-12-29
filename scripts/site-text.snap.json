@@ -1,9 +1,9 @@
 {
  "整体": {
   "keys": 277,
-  "sha256": "4dc63453867530781ff5555900c962fd7b6eebe1510c91822ef1866d556903d7",
-  "zh": "5091ab1f9c99caada55666720f9bb45609707894ed9842409bdc028995f749f5",
-  "en": "b9fd6f9402964bb8ecf1db1eb9d9b0d1b46140e8a6d8846634970c49b3062dee"
+  "sha256": "d75295e33bca8777e20f9cd61ca2eb5d3b7e3571c0b7ccb7ccd614690a4a1e24",
+  "zh": "766b728a27a5bfead9bd384515b4b7a247ab192ade5310f9da721654da5a2293",
+  "en": "b0fcb2f7c902593f6a50fe5a1847116d75ea19cc212af8b648a52f1975efd69c"
  },
  "逐键（中 / 英）": {
   "aboutEngine": "78a7f252 8e75ebbd",
@@ -14,7 +14,7 @@
   "aboutKnobsHint": "07149db7 ad6781b2",
   "aboutLicense": "310c6254 f3ec8e88",
   "aboutLicenseText": "c181f6bc 71d5d5bb",
-  "aboutOneSided": "d2f56ea8 48d658c8",
+  "aboutOneSided": "ae316ed0 18caeca9",
   "aboutPolicy": "7b0752d5 45d3ba6d",
   "aboutPolicyHint": "2f71c8e7 7470bd21",
   "aboutPrivacy": "86651d17 54a57c31",

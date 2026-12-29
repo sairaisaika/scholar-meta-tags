@@ -1,11 +1,11 @@
 /**
- * `#/about`：裁决参数（config/smt.config.json；导出的 manifest.policy 优先）、置信度旋钮表（`assessQuorum` 现算）、单侧 90% 说明、许可、隐私、荣誉制。
+ * `#/about`：裁决参数（config/smt.config.json；导出的 manifest.policy 优先）、置信度旋钮表（`assessQuorum` 现算）、单侧置信度说明（照同一份参数填）、许可、隐私、荣誉制。
  */
 import { DEFAULT_COMMUNITY_POLICY, assessQuorum, type EvidenceCommunityPolicy, type EvidenceQuorumRule } from 'scholar-meta'
 import type { App } from '../app.js'
 import { buildInfo, policyFile } from '../data.js'
 import { h } from '../dom.js'
-import { fmt } from '../i18n.js'
+import { fmt, quorumWords } from '../i18n.js'
 
 const ENGINE_URL = 'https://github.com/sairaisaika/scholar-meta-visulization'
 
@@ -13,6 +13,7 @@ export function aboutPage(app: App): HTMLElement {
   const { t, locale } = app
   const policy: EvidenceCommunityPolicy = app.data?.exp.manifest.policy ?? policyFromFile()
   const rule = policy.quorum
+  const words = quorumWords(rule, locale)
   const pct = (x: number) => `${Math.round(x * 100)}%`
   const cmp = (q: EvidenceQuorumRule) => (n: number, remove: number) => {
     const r = assessQuorum({ add: n - remove, remove }, q)
@@ -30,13 +31,13 @@ export function aboutPage(app: App): HTMLElement {
     ]),
     h('section', { class: 'card' }, [
       h('h3', {}, [t.aboutKnobs]),
-      h('p', {}, [fmt(t.aboutKnobsHint, { conf: pct(rule.confidence), thr: pct(rule.threshold), md: rule.min_disputers })]),
+      h('p', {}, [fmt(t.aboutKnobsHint, { conf: words.conf, thr: words.thr, md: rule.min_disputers })]),
       h('div', { class: 'scroll' }, [h('table', { class: 'knobs' }, [
         h('thead', {}, [h('tr', {}, [h('th', {}, [t.knobN]), h('th', {}, [t.knobAll]), h('th', {}, [t.knobOne]), h('th', {}, [t.knobTwo])])]),
         h('tbody', {}, knobRows),
       ])]),
       h('p', { class: 'hint' }, [`${t.knobLow}: Wilson · z = ${assessQuorum({ add: 1, remove: 0 }, rule).quorum.z.toFixed(3)}`]),
-      h('p', {}, [t.aboutOneSided]),
+      h('p', {}, [fmt(t.aboutOneSided, { conf: words.conf, one: words.one, thr: words.half })]),
     ]),
     h('section', { class: 'card' }, [h('h3', {}, [t.aboutHonour]), h('p', {}, [t.aboutHonourText])]),
     h('section', { class: 'card' }, [h('h3', {}, [t.aboutLicense]), h('p', {}, [t.aboutLicenseText])]),
