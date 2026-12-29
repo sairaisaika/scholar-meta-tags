@@ -1,11 +1,11 @@
 /**
- * 读摘要的流程（本地、由会话跑）。三步，各一条命令：
+ * 读摘要的流程（在本地跑）。三步，各一条命令：
  *
  *   pnpm abstracts prepare <design|roles|effects> [--model claude-haiku-5-5] [--batch 70] [--limit N] [--works ids.json] [--all]
  *     选作品（默认只选这个模型还没读过的：包里有的，加上本机回执里记着「读过、没出条目」的）→ 从 OpenAlex 临时取摘要 → 在 `local/abstract-runs/<kind>-<时间>/` 写分批文件、
  *     提示词（仓里 `prompts/abstract-<kind>.txt` 原样）、词表清单、抽查样本（种子 7、40 篇）和一页 READ-ME（怎么派读的模型）。
  *     选法：design ＝ 有名片的作品；roles ＝ 分组里有干预的作品；effects ＝ 被别的论文的同组点名、还没抽数字的原始研究。
- *   （会话照 READ-ME 派便宜的模型读各批、派更强的模型不看答案读抽查样本，回答写成 batch-<k>-out.json / batch-audit-out.json）
+ *   （照 READ-ME 派便宜的模型读各批、派更强的模型不看答案读抽查样本，回答写成 batch-<k>-out.json / batch-audit-out.json）
  *   pnpm abstracts audit <运行目录>      抽查：读的模型对参照（参照也是模型），结果写进 audit.json
  *   pnpm abstracts discard <运行目录>    放弃这次运行：删掉带摘要的文件，不出包
  *   pnpm abstracts build <运行目录>      出包：design / roles → imports/，effects → data/model-candidates/；

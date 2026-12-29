@@ -1,6 +1,6 @@
 # 贡献规则 / Contributing
 
-规则与形状都来自引擎 [scholar-meta](https://github.com/sairaisaika/scholar-meta-visulization)；设计与计划在它的共享 Wiki 里（入口见 [AGENTS.md](AGENTS.md)）。
+规则与形状都来自引擎 [scholar-meta](https://github.com/sairaisaika/scholar-meta-visulization)；设计与计划在它的共享 Wiki 里（入口见[工程入口](https://github.com/sairaisaika/scholar-meta-visulization/blob/main/docs/wiki/Engineering-entry.md)与[现状](https://github.com/sairaisaika/scholar-meta-visulization/blob/main/docs/wiki/Project-status.md)；平台改了，那边的页一起改）。
 
 ## 三种贡献，三条路
 
@@ -82,6 +82,20 @@ pnpm site:build && pnpm site:serve   # 想在本机看页面时（打印本机�
 - 找元素按属性与结构，不按界面文字、不按占位符（改一句文案不该打断测试）。页面上没有自己属性的元素，选择器集中放在 `harness.mjs` 的 `SEL` 表里；核对页面上显示的文字不受这条管。
 - 等页面用 `open` / `settled`（没有在途的请求、没有「还在取」的占位）或等具体的元素，不用固定的毫秒数。没经台面开的页面拿去等会直接抛错。留着的固定等待（`sleep`、`waitForTimeout`、直接调用的 `setTimeout`）登记在 `scripts/site-test.test.ts` 的 `FIXED_WAITS` 里，每处写明原因，只许减。
 
+## 加一样东西改哪里
+
+| 要加 | 改哪里 | 漏了什么会红 |
+|---|---|---|
+| 公开导出里的一个文件 | `EXPORT_FILES` 加一行（`scripts/lib/export-run.ts`） | `scripts/export.test.ts` 拿输出目录与这张表比 |
+| 一条查仓库数据的规则 | `DATA_RULES` 加一条（`scripts/lib/check-data.ts`），并在 `scripts/check-rules.test.ts` 加一个会违反它的例子 | 测试要求每条登记的规则都有反例 |
+| 一条查导出的规则 | `EXPORT_RULES` 加一条（`scripts/lib/check-export.ts`），反例同上 | 同上 |
+| 一种断言 | 先改引擎；再在 `scripts/lib/intake-core.ts` 的 `ITEM_BUILDERS` 加构造、`OPS` 加操作 | `pnpm typecheck` |
+| 一种读摘要的任务 | `TASKS` 加一行（`scripts/lib/abstract-runs.ts`），`prompts/` 加提示词 | `scripts/abstracts.test.ts` |
+| 作品页的一节 | `site/src/pages/work/` 加一个文件，在 `site/src/pages/work.ts` 拼进去 | `scripts/repo-hygiene.test.ts` 与 `site/test/` 的页面结构快照 |
+| 页面上的一句话 | `site/src/i18n/` 里那一节的文件，中英文一起写 | `pnpm typecheck`、`scripts/repo-hygiene.test.ts`、`scripts/site-text.test.ts` |
+
+导出体积的上限不在规则表里，在 `scripts/lib/check-size.ts`。
+
 ## 先写行为，再写测试，再写实现
 
 平台承诺的行为写成场景，放在 [`spec/`](spec/README.md)（中文 Gherkin，一个场景一个编号）。改行为时：
@@ -99,9 +113,12 @@ pnpm site:build && pnpm site:serve   # 想在本机看页面时（打印本机�
 
 - 不重写引擎已有的归一、裁决、校验与导出形状；引擎缺东西就先改引擎。
 - 不存摘要、原文段落、邮箱；账号只存 `gh:<数字 id>` 与登录名快照。
+- `imports/` 放每个模型现在的答案，历史在账本里。改了 `vocab/tags.json`、`model_min_confidence`、单篇标签上限或钉的引擎版本，要在同一次提交里跑 `pnpm tag`：`pnpm tag --check` 要求出的包与重算逐字节相同。
+- 机器人的推送不会触发别的工作流：要拦住写入的检查，得放在写入的那个工作流里（`import`、`intake`），不能只放在 `check`。
+- 本仓只有数据、Actions 与静态页面，没有服务进程，也没有给接入方的接口；接入方经引擎读公开导出。
 - 不写任何接了引擎的站点的名字、域名或内部细节。
 - 提交用 GitHub 提供的 noreply 邮箱，避免把个人邮箱留在公开历史里。
-- 本地开发目录是仓根的 `local/`（实验、草稿、给自己看的笔记）：整个目录不进仓；代理的记忆文档（`memory/`、`MEMORY.md`、`.claude/`）与私有项目文档（仓根的 `PROJECT*.md`、`PRODUCT*.md`、`ROADMAP*.md`、`NOTES*.md`、任何 `*.local.md`）也不进仓。`pnpm check` 开头的 `scripts/check-local-files.sh` 查已跟踪与已暂存的路径。
+- 本地开发目录是仓根的 `local/`（实验、草稿、给自己看的笔记）：整个目录不进仓；本机记忆（`memory/`、`MEMORY.md`）与私有项目文档（仓根的 `PROJECT*.md`、`PRODUCT*.md`、`ROADMAP*.md`、`NOTES*.md`、任何 `*.local.md`）也不进仓。`pnpm check` 开头的 `scripts/check-local-files.sh` 查已跟踪与已暂存的路径；仓根的说明文件与点开头的目录只收它列出来的几样。
 
 ---
 

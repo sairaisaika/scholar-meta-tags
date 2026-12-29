@@ -86,7 +86,7 @@ const { community, external } = mergeCommunityRecords(r.snapshot, { tags, extern
 <summary><b>展开：模型的建议怎么进来</b></summary>
 
 - **词表打标签器**：`tag` 工作流（手动触发）按 `config/seeds.json` 的主题从 OpenAlex 取名片（不存摘要），在标题、关键词、主题词里找 `vocab/tags.json` 的词，出一个包，自检后开 PR。合并后 `import` 工作流先检查、再写成**模型层**的记录（只追加），然后重新导出。
-- **读摘要的模型**（会话在本地跑）：
+- **读摘要的模型**（在本地跑）：
   ```bash
   pnpm abstracts prepare roles          # 或 design / effects：选还没读过的论文，临时取摘要
   # 照运行目录里的 READ-ME.md 派模型读，再派一个更强的模型抽查

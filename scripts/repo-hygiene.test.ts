@@ -319,8 +319,8 @@ function relativeLinks(file: string): Array<{ href: string; target: string }> {
 const outside = (target: string): boolean => target === '..' || target.startsWith(`..${sep}`)
 
 // @spec SMT-HYGIENE-007
-test('规矩文件（AGENTS / CLAUDE / CONTRIBUTING）里没有指到仓外的相对链接', () => {
-  const rules = ['AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md'].filter((f) => FILES.includes(f))
+test('规矩文件里没有指到仓外的相对链接', () => {
+  const rules = ['README.md', 'CONTRIBUTING.md'].filter((f) => FILES.includes(f))
   assert.ok(rules.length > 0)
   const bad = rules.flatMap((file) => relativeLinks(file).filter((l) => outside(l.target)).map((l) => `${file} → ${l.href}`))
   assert.deepEqual(bad, [], `这些链接在 GitHub 上是坏的，改成完整的在线地址：${bad.join('、')}`)
