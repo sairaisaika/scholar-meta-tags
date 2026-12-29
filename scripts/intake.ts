@@ -345,6 +345,8 @@ async function readCommands(
   const { submission, workId, results, context } = input
   const n = issue.number
   const comments = await s.gh.listComments(n)
+  // 记过要重做的命令带着当时表单的指纹；issue 重新打开、整条重跑时也要认
+  const recorded = readRetries(comments).pending
   let approved = false
   const heldCommenters: string[] = []
   const commands: number[] = []
@@ -352,7 +354,9 @@ async function readCommands(
   const skipped = new Map<number, 'gone' | 'held' | 'tier'>()
   for (const [id, form] of only ?? []) if (form !== null) skipped.set(id, 'gone')
   for (const c of comments as GhComment[]) {
-    if (only ? !only.has(c.id) : isWritten(s, n, c.id)) continue
+    if (only && !only.has(c.id)) continue
+    const recordedForm = only?.get(c.id) ?? recorded.get(c.id) ?? null
+    if (recordedForm === null && isWritten(s, n, c.id)) continue
     const cmd = parseCommand(c.body)
     if (!cmd) continue
     const commenter = await s.resolveActor(c.user.login)
@@ -362,7 +366,6 @@ async function readCommands(
       if (skipped.has(c.id)) skipped.set(c.id, 'tier')
       continue
     }
-    const recordedForm = only?.get(c.id) ?? null
     const formChanged = recordedForm !== null && recordedForm !== formPrint(issue)
     const ctx = context({ issue: n, comment: c.id, form: COMMAND_FORM_ID }, s.now(), workId)
     const r = validateCommand(cmd, { submission, workId, comment: c, formChanged }, commenter, ctx)

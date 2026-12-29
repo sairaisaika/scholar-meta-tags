@@ -227,8 +227,9 @@ export function maskEmails(content: string): string {
   let out = ''
   let at = 0
   for (const e of emailsIn(content)) {
-    if (e.start < at) continue
-    out += content.slice(at, e.start) + maskEmail(e.text)
+    // 两个地址紧挨着时，后一个的左边会带上前一个的域名：只算还没写出去的那一截
+    const start = Math.max(e.start, at)
+    out += content.slice(at, start) + maskEmail(content.slice(start, e.end))
     at = e.end
   }
   return out + content.slice(at)

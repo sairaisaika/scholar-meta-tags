@@ -350,7 +350,14 @@ test('改了已处理过的 issue 正文：旧命令不按新正文重跑；之�
     assert.ok(first.added.some(([by, , subject]) => by === 'gh:7' && subject === 'tag:adhd'), JSON.stringify(first.added))
     const again = await run({ issues: [make([tag('Sleep'), tag('ADHD')])], comments: { 4: [reject] }, ledger: first.ledger, triggerIssue: 4 })
     assert.deepEqual(again.added, [])
+    // 迟到的评论事件同样不评第二次
+    const late = await run({ issues: [closed(4, [tag('Sleep'), tag('ADHD')])], comments: { 4: [reject] }, ledger: first.ledger, triggerIssue: 4, triggerComment: 103 })
+    assert.deepEqual(late.added, [])
   }
+  // 记过要重做的命令，issue 重新打开后整条重跑：表单改过就不猜
+  const noted = bot(104, retryCommandsText([103], print([tag('ADHD'), tag('Sleep')])))
+  const reopened = await run({ issues: [issue(4, 'alice', 1, body([tag('Sleep'), tag('ADHD')]), ['annotation', 'retry'])], comments: { 4: [reject, noted] }, ledger, triggerIssue: 4 })
+  assert.deepEqual(reopened.added.filter(([by]) => by === 'gh:7'), [])
   // 前一条推送失败、运行提前停下：没处理完就关掉的那条，命令要记下来下一轮重做
   const stopped = await run({ issues: [issue(2, 'alice', 1, body([tag('Memory')])), unfinished], comments: { 3: [comment(102, 'bob', 2, '/agree tag:adhd')] }, ledger, failPushes: 99, triggerIssue: 3 })
   assert.deepEqual(pendingRetries(stopped.said(3).map((text, i) => bot(200 + i, text))), [102])
@@ -380,6 +387,7 @@ test('回执引到的命令与条目：邮箱同样遮掉；少见的写法也�
   assert.equal(findEmail(JSON.stringify({ title: '@example.org' })), null)
   assert.equal(maskEmails('a@example.org clara@example.org'), 'a…@example.org c…@example.org')
   assert.equal(maskEmails('"a\u2028b"@example.org'), '"…@example.org')
+  assert.equal(maskEmails('alice@example.org|bob@example.net'), 'a…@example.org|…@example.net')
   // 几千个不同的邮箱也要很快
   const many = Array.from({ length: 20_000 }, (_, i) => `u${i}@example.org`).join(' ')
   const t0 = performance.now()
@@ -394,4 +402,5 @@ test('外部索引给的名片里有邮箱：遮掉再存，标识不动', () =>
   assert.equal(c.title, 'Reply to s…@example.org')
   assert.deepEqual(c, { ...card, abstract: null, title: c.title })
   assert.equal(storableCard({ ...card, doi: '10.1234/reader@example.org' }).doi, null)
+  assert.equal(storableCard({ ...card, id: 'openalex:bob@example.net' }).id, null)
 })
