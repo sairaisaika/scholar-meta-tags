@@ -188,7 +188,7 @@ export function listFiles(dir: string, filter: (name: string) => boolean = () =>
 
 /**
  * 作品键的形状：三种前缀之一，而且值是引擎归一后的写法——
- * `doi:<小写 DOI>`（`10.<4–9 位数字>/…`）、`openalex:W<数字>`、`pmid:<不带前导零的数字，最多 9 位>`。
+ * `doi:<小写 DOI>`（`10.<4–9 位数字>/…`）、`openalex:W<不带前导零的数字>`、`pmid:<不带前导零的数字，最多 9 位>`。
  * 账本、标准答案、模型参考标注、名片与贡献包用同一条：同一篇论文只有一个写法，值写歪的键也不会混进来。
  */
 export function isWorkKey(key: unknown): key is string {
@@ -197,7 +197,7 @@ export function isWorkKey(key: unknown): key is string {
   const value = key.slice(i + 1)
   switch (key.slice(0, Math.max(0, i))) {
     case 'doi': return normalizeDoi(value) === value
-    case 'openalex': return /^W\d+$/.test(value)
+    case 'openalex': return /^W[1-9]\d*$/.test(value)
     case 'pmid': return /^[1-9]\d{0,8}$/.test(value)
     default: return false
   }

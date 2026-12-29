@@ -68,6 +68,30 @@
     "what": "does not match data/model-candidates"
    }
   ],
+  "绑定文件不在": [
+   {
+    "where": "bindings.json",
+    "what": "missing (the export always writes it, even when empty)"
+   }
+  ],
+  "概念文件不在（候选数字无从比对，不另报一条）": [
+   {
+    "where": "concepts.json",
+    "what": "missing (the export always writes it, even when empty)"
+   }
+  ],
+  "frame 文件不是 JSON": [
+   {
+    "where": "frames.json",
+    "what": "not JSON"
+   }
+  ],
+  "清单不是 JSON": [
+   {
+    "where": "manifest.json",
+    "what": "not JSON"
+   }
+  ],
   "引擎不认这份清单：契约版本": [
    {
     "where": "export:manifest.contract",
@@ -76,10 +100,6 @@
    {
     "where": "export",
     "what": "readCommunityExport refused the manifest"
-   },
-   {
-    "where": "candidates.json",
-    "what": "does not match data/model-candidates"
    }
   ],
   "引擎不认这份清单：导出版本": [
@@ -90,10 +110,6 @@
    {
     "where": "export",
     "what": "readCommunityExport refused the manifest"
-   },
-   {
-    "where": "candidates.json",
-    "what": "does not match data/model-candidates"
    }
   ],
   "suggestions·索引不在": [
@@ -649,7 +665,7 @@
    },
    {
     "where": "data/actors.jsonl:6",
-    "what": "actor id must look like gh:<digits>: undefined"
+    "what": "actor id must look like gh:<digits>: (no value given)"
    }
   ],
   "标准答案·逐项": [

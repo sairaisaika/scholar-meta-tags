@@ -55,11 +55,13 @@ test('评论命令：/agree /disagree /unsure /accept /reject /bind /approve；�
   assert.equal(parseCommand('thanks!'), null)
   assert.equal(parseCommand('/unknown x'), null)
   const sub = { form: FORM_ID, work_id: W, items: [{ kind: 'tag', op: 'add', subject: 'tag:adhd', payload: {} }, { kind: 'row', op: 'add', subject: 'row:o1', payload: {} }] }
-  const acc = commandToItems({ cmd: 'accept', items: 'all' }, sub)
-  assert.ok(acc.ok && acc.items.length === 2 && acc.items.every((i) => i.op === 'endorse'))
-  const rej = commandToItems({ cmd: 'reject', items: [2], reason: 'no' }, sub)
-  assert.ok(rej.ok && rej.items[0]!.subject === 'row:o1' && rej.items[0]!.op === 'dispute')
-  assert.deepEqual(commandToItems({ cmd: 'accept', items: [9] }, sub), { ok: false, code: 'subject_unknown' })
+  const subjectOf = (it: unknown) => (it as { subject: string }).subject
+  const acc = commandToItems({ cmd: 'accept', items: 'all' }, sub, subjectOf)
+  assert.deepEqual([acc.items.map((i) => [i.item.op, i.item.subject, i.form]), acc.problems], [[['endorse', 'tag:adhd', 1], ['endorse', 'row:o1', 2]], []])
+  const rej = commandToItems({ cmd: 'reject', items: [2], reason: 'no' }, sub, subjectOf)
+  assert.deepEqual(rej.items.map((i) => [i.item.op, i.item.subject, i.item.payload]), [['dispute', 'row:o1', { kind: 'review', reason: 'no' }]])
+  const none = commandToItems({ cmd: 'accept', items: [9] }, sub, subjectOf)
+  assert.deepEqual([none.items, none.problems.map((p) => p.form)], [[], [null]])
 })
 
 // @spec SMT-INTAKE-003
@@ -373,7 +375,8 @@ test('按组投票：对模型建议的认可 / 不认可 / 不确定照常收�
 test('入库收下的作品键都过结构闸：编号为零的文献库编号不收；别的写法收下之后结构闸不报', () => {
   const item = [{ kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }]
   // 引擎把这几种写法都归一成 pmid:0；结构闸不认这个键，所以入库这一步就不收
-  for (const raw of ['0', 'pmid:0', 'pmid:00', 'PMID: 0', 'https://pubmed.ncbi.nlm.nih.gov/0/']) {
+  // 外部索引编号同样：零与带前导零的不收（同一篇不能有两种键）
+  for (const raw of ['0', 'pmid:0', 'pmid:00', 'PMID: 0', 'https://pubmed.ncbi.nlm.nih.gov/0/', 'openalex:W0', 'openalex:W007', 'https://openalex.org/W007']) {
     const r = validateSubmission(payload(item, raw), actor(1), ctx())
     assert.deepEqual([r.work_id, r.accepted.length, r.rejected.map((x) => x.code)], [null, 0, ['work_unresolved']], raw)
   }

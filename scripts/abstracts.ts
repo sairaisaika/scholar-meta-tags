@@ -15,7 +15,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { EVIDENCE_CONTRACT_VERSION } from 'scholar-meta'
 import {
   ABSTRACT_KINDS, ABSTRACT_TASKS, AUDIT_SEED, AUDIT_SIZE, MIN_ABSTRACT, abstractFromInverted, auditSample, mergeByWork, promptVersion,
@@ -199,7 +199,7 @@ function packOutput(
     const writeOut = () => {
       if (!r.file.items.length) return
       if (existsSync(target)) { const old = json(target) as CandidateFile; write(target, { ...old, items: mergeByWork(old.items, r.file.items) }) }
-      else { mkdirSync(join(root, PACK_DIR.candidates), { recursive: true }); write(target, r.file) }
+      else write(target, r.file)
     }
     return { target, report: r.report, writeOut }
   }
@@ -215,7 +215,7 @@ function packOutput(
 
 /**
  * 出包。先核对全部输入（每批都有回答、回答覆盖了这一批的每一篇、提示词一致），核对不过就停、摘要留着（修好再 build，或 discard）；
- * 核对过了：算出包 → 删摘要并核对删干净（用摘要原文的片段在剩下的每个文件里找）→ 写包与回执。
+ * 核对过了：算出包 → 建好目标目录 → 删摘要并核对删干净（用摘要原文的片段在剩下的每个文件里找）→ 写包与回执。
  * 回执的 read 只记「有摘要、模型也回答了」的作品——没取到摘要的、模型漏掉的下一轮照样会选。
  */
 export function build(root: string, dirArg: string) {
@@ -249,6 +249,10 @@ export function build(root: string, dirArg: string) {
   const input: PackInput = { answers: ans, abstracts, hashes, vocab, version: run.version, contract: EVIDENCE_CONTRACT_VERSION }
   const { target, report, writeOut } = packOutput(root, run, task.pack, input)
   const auditResult = existsSync(join(dir, 'audit.json')) ? json(join(dir, 'audit.json')) : null
+  // 先把去处的目录建好再删摘要：建不成就停在这里、摘要留着——删了才发现写不进去，就得重新取摘要、重新付模型的钱
+  try { mkdirSync(dirname(target), { recursive: true }) } catch (e) {
+    throw new Error(`包的目标目录建不成（${dirname(target)}）：${e instanceof Error ? e.message : String(e)}；摘要留着，修好再 build`)
+  }
   // 删摘要，再用摘要原文的片段在剩下的每个文件里找（模型留下的草稿、别的键名都算）
   const probes = Object.values(abstracts).filter((a) => a.length >= MIN_ABSTRACT).flatMap((a) => [a.slice(0, 60), a.slice(Math.floor(a.length / 2), Math.floor(a.length / 2) + 60)])
   for (const n of abstractFiles(dir)) rmSync(join(dir, n))

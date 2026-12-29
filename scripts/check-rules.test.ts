@@ -67,6 +67,7 @@ const EXPORT_BREAKS: Record<string, (root: string) => void> = {
     Object.assign(manifest.shards.find((x) => x.path === path)!, { bytes: bytes.length, sha256: sha256(bytes), works: 1 })
     write(r, `${EX}/manifest.json`, `${JSON.stringify(manifest, null, 2)}\n`)
   },
+  'export.extras': (r) => rmSync(join(r, `${EX}/frames.json`)),
   'export.suggestions': (r) => write(r, `${EX}/suggestions/zz.jsonl`, ''),
   'export.neighbors': (r) => write(r, `${EX}/neighbors/zz.jsonl`, ''),
   'export.candidates': (r) => rmSync(join(r, `${EX}/candidates.json`)),
@@ -133,7 +134,7 @@ test('结构闸打印的问题清单不带规则编号：一行一个「位置: 
   const error = console.error
   console.error = (...args: unknown[]) => { lines.push(args.join(' ')) }
   try { assert.equal(await checkMain(['--root', root]), 1) } finally { console.error = error }
-  assert.deepEqual(lines, ['❌ 1 个问题：', '  - data/actors.jsonl:4: actor id must look like gh:<digits>: undefined'])
+  assert.deepEqual(lines, ['❌ 1 个问题：', '  - data/actors.jsonl:4: actor id must look like gh:<digits>: (no value given)'])
   // 只追加闸整道算一条规则
   assert.deepEqual(rulesOf(checkAppendOnly(root, 'no-such-ref', () => null).problems), ['append-only'])
   rmSync(root, { recursive: true, force: true })
@@ -200,4 +201,21 @@ test('只追加闸：一个文件里改了六行，只报前五行', () => {
   const result = checkAppendOnly(root, 'base', git)
   assert.deepEqual(result.problems.map((p) => [p.rule, p.where]), [1, 2, 3, 4, 5].map((n) => ['append-only', `${LEDGER}:${n}`]))
   rmSync(root, { recursive: true, force: true })
+})
+
+// @spec SMT-EXPORT-014
+test('导出检查：清单不被接受时只报清单，不连带报候选；配套文件缺了、坏了点名报，检查照常跑完', () => {
+  const problemsWith = (breakIt: (root: string) => void): Array<[string, string]> => {
+    const root = copy()
+    try { breakIt(root); return checkExport(join(root, EX), root).map((p) => [p.where, p.rule!]) } finally { rmSync(root, { recursive: true, force: true }) }
+  }
+  const refused = problemsWith((r) => {
+    write(r, `${EX}/manifest.json`, read(r, `${EX}/manifest.json`).replace(/"contract": "[^"]+"/, '"contract": "99.0.0"'))
+  })
+  assert.ok(refused.length > 0 && refused.every(([, rule]) => rule === 'export.readback'), JSON.stringify(refused))
+  for (const name of ['bindings.json', 'concepts.json', 'frames.json']) {
+    assert.deepEqual(problemsWith((r) => rmSync(join(r, EX, name))), [[name, 'export.extras']])
+    assert.deepEqual(problemsWith((r) => write(r, `${EX}/${name}`, '{oops')), [[name, 'export.extras']])
+  }
+  assert.deepEqual(problemsWith((r) => write(r, `${EX}/manifest.json`, '{oops')), [['manifest.json', 'export.manifest']])
 })

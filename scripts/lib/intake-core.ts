@@ -96,27 +96,55 @@ export function parseCommand(body: string | null | undefined): Command | null {
 const parseItemNumbers = (s: string): number[] =>
   [...new Set(s.split(',').map((x) => Number(x.replace(/^#/, ''))).filter((n) => Number.isInteger(n) && n >= 1))]
 
-/** 命令 → 与表单同形的条目（`item#` 从 1 数，指 issue 表单里的第几条）。 */
-export function commandToItems(cmd: Command, issue: Submission | null): { ok: true; items: SubmissionItem[] } | { ok: false; code: RejectCode } {
+/** 命令原文，写进回执用：只留命令与它指的东西，理由不重复一遍（评论里看得到） */
+export function commandText(body: string | null | undefined): string {
+  const words = (body ?? '').trim().split(/\s+/)
+  const keep = words[0]?.toLowerCase() === '/bind' ? 3 : 2
+  return words.slice(0, keep).join(' ').replace(/`/g, "'").slice(0, 120)
+}
+
+/** 命令换成的一条评议；`form` ＝ 它指的是表单第几条（从 1 数），命令直接写对象的为 null */
+export interface CommandItem { item: SubmissionItem; form: number | null }
+/** 命令里换不成评议的那一处，与原因 */
+export interface CommandProblem { form: number | null; detail: string }
+
+/**
+ * 命令 → 与表单同形的条目（`item#` 从 1 数，指 issue 表单里的第几条）。
+ * 指到的那一条评的是哪个对象，由 `subjectOf` 按入库的构造规则从内容得出（对象在表单里可以不写）；得不出的、
+ * 表单里没有的，各记一处问题，其余条目照常。
+ */
+export function commandToItems(
+  cmd: Command, submission: unknown, subjectOf: (item: unknown) => string | null,
+): { items: CommandItem[]; problems: CommandProblem[] } {
+  const review = (op: EvidenceAnnotationOp, subject: string, reason: string | null, form: number | null = null): CommandItem =>
+    ({ item: { kind: 'review', op, subject, payload: { kind: 'review', reason } }, form })
   switch (cmd.cmd) {
-    case 'agree': return { ok: true, items: [{ kind: 'review', op: 'endorse', subject: cmd.subject, payload: { kind: 'review', reason: null } }] }
-    case 'unsure': return { ok: true, items: [{ kind: 'review', op: 'unsure', subject: cmd.subject, payload: { kind: 'review', reason: null } }] }
-    case 'disagree': return { ok: true, items: [{ kind: 'review', op: 'dispute', subject: cmd.subject, payload: { kind: 'review', reason: cmd.reason } }] }
+    case 'agree': return { items: [review('endorse', cmd.subject, null)], problems: [] }
+    case 'unsure': return { items: [review('unsure', cmd.subject, null)], problems: [] }
+    case 'disagree': return { items: [review('dispute', cmd.subject, cmd.reason)], problems: [] }
     case 'accept': case 'reject': {
-      if (!issue) return { ok: false, code: 'subject_unknown' }
-      const proposals = issue.items.map((it, i) => ({ it, n: i + 1 })).filter(({ it }) => it.kind !== 'review' && it.kind !== 'independence')
-      const picked = cmd.items === 'all' ? proposals : proposals.filter(({ n }) => (cmd.items as number[]).includes(n))
-      if (picked.length === 0) return { ok: false, code: 'subject_unknown' }
-      return {
-        ok: true,
-        items: picked.map(({ it }) => ({
-          kind: 'review', op: cmd.cmd === 'accept' ? 'endorse' : 'dispute', subject: it.subject ?? null,
-          payload: { kind: 'review', reason: cmd.cmd === 'reject' ? cmd.reason : null },
-        })),
+      const form: unknown[] = isRecord(submission) && Array.isArray(submission.items) ? submission.items : []
+      const reviewable = (it: unknown) => !(isRecord(it) && (it.kind === 'review' || it.kind === 'independence'))
+      const numbers = cmd.items === 'all' ? form.flatMap((it, i) => (reviewable(it) ? [i + 1] : [])) : cmd.items
+      const items: CommandItem[] = []
+      const problems: CommandProblem[] = []
+      if (numbers.length === 0) problems.push({ form: null, detail: `表单里没有可评议的条目，共 ${form.length} 条 / nothing to review among the ${form.length} form items` })
+      for (const n of numbers) {
+        if (n > form.length) {
+          problems.push({ form: null, detail: `表单里没有第 ${n} 条，共 ${form.length} 条 / the form has no item ${n} (${form.length} in total)` })
+          continue
+        }
+        const subject = reviewable(form[n - 1]) ? subjectOf(form[n - 1]) : null
+        if (subject === null) problems.push({ form: n, detail: `第 ${n} 条没有可评议的对象 / item ${n} has nothing to review` })
+        else items.push(cmd.cmd === 'accept' ? review('endorse', subject, null, n) : review('dispute', subject, cmd.reason, n))
       }
+      return { items, problems }
     }
-    case 'bind': return { ok: true, items: [{ kind: 'binding', op: 'add', subject: `binding:${cmd.tag_key}`, payload: { kind: 'binding', topic: cmd.topic } }] }
-    case 'approve': return { ok: true, items: [] }
+    case 'bind': {
+      const item: SubmissionItem = { kind: 'binding', op: 'add', subject: `binding:${cmd.tag_key}`, payload: { kind: 'binding', topic: cmd.topic } }
+      return { items: [{ item, form: null }], problems: [] }
+    }
+    case 'approve': return { items: [], problems: [] }
   }
 }
 
@@ -152,6 +180,7 @@ export type RejectCode =
   | 'bad_form' | 'bad_item' | 'work_unresolved' | 'bots_not_allowed' | 'insufficient_tier' | 'tag_invalid' | 'facet_unknown' | 'facet_value_unknown'
   | 'row_invalid' | 'subject_mismatch' | 'subject_unknown' | 'self_endorse' | 'dispute_reason_too_short' | 'row_endorse_needs_re_extraction'
   | 'daily_limit' | 'issue_limit' | 'rows_per_work_limit' | 'op_invalid' | 'binding_invalid' | 'appraisal_invalid' | 'independence_invalid' | 'review_invalid'
+  | 'command_item_invalid'
 
 export const REJECT_TEXT: Record<RejectCode, { zh: string; en: string }> = {
   bad_form: { zh: '机器读的部分不是 annotate/1 表单的形状', en: 'The machine-readable part is not an annotate/1 payload' },
@@ -176,6 +205,7 @@ export const REJECT_TEXT: Record<RejectCode, { zh: string; en: string }> = {
   appraisal_invalid: { zh: '偏倚评估要有 tool / overall / source', en: 'Appraisal needs tool / overall / source' },
   independence_invalid: { zh: '独立性断言要有 study_id / dependence_id / independence_verified', en: 'Independence needs study_id / dependence_id / independence_verified' },
   review_invalid: { zh: '评议的 payload 形状不对', en: 'Review payload is malformed' },
+  command_item_invalid: { zh: '命令没有对上表单里可评议的条目', en: 'The command does not match a reviewable form item' },
 }
 
 /** 引擎没有词条的行验形问题 */
@@ -196,13 +226,16 @@ export interface IntakeContext {
   work_id?: string | null
 }
 
-export interface IntakeRejection { index: number; subject: string | null; code: RejectCode; text: string }
+/** 这一条出自哪条评论命令：谁、命令原文、评论编号、指的是表单第几条。表单正文的没有 */
+export interface CommandOrigin { login: string; command: string; comment: number; form: number | null }
+/** `index`：在这次提交里的次序（从 0 数，−1 ＝ 整次提交）；带 `from` 的是命令内部的次序，不是表单第几条 */
+export interface IntakeRejection { index: number; subject: string | null; code: RejectCode; text: string; from?: CommandOrigin }
 export interface IntakeResult {
   work_id: string | null
   accepted: EvidenceAnnotation[]
   rejected: IntakeRejection[]
   /** 剥掉的字段（`field_ignored`） */
-  ignored: Array<{ index: number; subject: string; field: string }>
+  ignored: Array<{ index: number; subject: string; field: string; from?: CommandOrigin }>
   /** 已经入过库的条目（同 id），幂等跳过 */
   duplicates: number
   /** 账号太新：整条 issue 搁置等维护者 `/approve` */
@@ -301,6 +334,43 @@ export function validateSubmission(raw: unknown, actor: Actor, ctx: IntakeContex
   return out
 }
 
+/** 表单里的一条评的是哪个对象：照入库的构造规则走一遍，不写任何东西；不成形、收不下的回 null */
+function proposalSubject(item: unknown, actor: Actor, ctx: IntakeContext, workId: string): string | null {
+  if (!isRecord(item) || !isRecord(item.payload) || typeof item.kind !== 'string' || !Object.hasOwn(ITEM_BUILDERS, item.kind)) return null
+  const kind = item.kind as EvidenceAnnotationKind
+  if (!OPS[kind].includes(item.op as EvidenceAnnotationOp)) return null
+  const rowsOnWork = new Set(ctx.existing.filter((a) => a.work_id === workId && a.kind === 'row' && a.op === 'add').map((a) => a.subject))
+  const subjectIn = typeof item.subject === 'string' ? item.subject.trim() : null
+  // 构造规则会从 payload 里剥字段：给它一份拷贝，表单原样不动
+  const b: BuildCtx = { actor, ctx, workId, index: 0, proposed: new Map(), rowsOnWork, ignored: [] }
+  const built = buildItem(kind, item.op as EvidenceAnnotationOp, subjectIn, structuredClone(item.payload), b)
+  return built.ok ? built.subject : null
+}
+
+/**
+ * 一条评论命令 → 断言与拒绝清单。换不成评议的各记一条拒收（没有对象，不造假评议）；账号龄、日上限、机器人照样由
+ * `validateSubmission` 判。每条拒收与剥掉的字段都带着出处，回执据此写「谁的哪条命令」。
+ */
+export function validateCommand(
+  cmd: Command, input: { submission: unknown; workId: string; comment: { id: number; body: string | null } }, actor: Actor, ctx: IntakeContext,
+): IntakeResult {
+  const { submission, workId, comment } = input
+  const { items, problems } = commandToItems(cmd, submission, (item) => proposalSubject(item, actor, ctx, workId))
+  const r = validateSubmission({ form: FORM_ID, work_id: workId, items: items.map((x) => x.item) }, actor, ctx)
+  const from = (form: number | null): CommandOrigin => ({ login: actor.login, command: commandText(comment.body), comment: comment.id, form })
+  return {
+    ...r,
+    rejected: [
+      ...problems.map((p) => {
+        const code = 'command_item_invalid' as const
+        return { index: -1, subject: null, code, text: rejectText(code, p.detail), from: from(p.form) }
+      }),
+      ...r.rejected.map((x) => ({ ...x, from: from(items[x.index]?.form ?? null) })),
+    ],
+    ignored: r.ignored.map((x) => ({ ...x, from: from(items[x.index]?.form ?? null) })),
+  }
+}
+
 /** 同一人在同一 subject 上的上一条（审计链） */
 function supersededBy(forWork: readonly EvidenceAnnotation[], actorId: string, subject: string, kind: EvidenceAnnotationKind): string | null {
   const mine = forWork.filter((a) => a.by.id === actorId && a.subject === subject && (kind === 'review' ? a.kind === 'review' : a.kind === kind)).sort((x, y) => (x.at < y.at ? 1 : -1))
@@ -329,6 +399,7 @@ function buildFacet(_op: EvidenceAnnotationOp, subjectIn: string | null, p: Reco
   if (!text(p.facet)) return { ok: false, code: 'facet_unknown' }
   const spec = ctx.facets.facets[p.facet]
   if (!spec) return { ok: false, code: 'facet_unknown', detail: p.facet }
+  if (p.value === undefined || p.value === null || p.value === '') return { ok: false, code: 'facet_value_unknown', detail: `${p.facet} 没写取值 / no value given` }
   if (!text(p.value) || !spec.values.includes(p.value)) return { ok: false, code: 'facet_value_unknown', detail: `${p.facet} ∌ ${String(p.value)}` }
   const subject = `facet:${p.facet}`
   if (subjectIn && subjectIn !== subject) return { ok: false, code: 'subject_mismatch' }
@@ -485,7 +556,15 @@ export interface ReceiptInput {
   actorLogin: string
 }
 
-const esc = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ')
+const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ')
+const esc = (s: string) => oneLine(s.replace(/\|/g, '\\|'))
+
+/** 一条拒收或剥字段出自哪里：`#N` 只指表单第 N 条；命令引出的写谁的哪条命令、哪条评论，指到表单某一条的再写第几条 */
+function originOf(x: { index: number; from?: CommandOrigin }): string {
+  if (!x.from) return x.index >= 0 ? `#${x.index + 1} ` : ''
+  const { login, command, comment, form } = x.from
+  return `@${login} 的 \`${oneLine(command)}\`（评论 / comment ${comment}${form === null ? '' : `；指表单第 ${form} 条 / form item ${form}`}）`
+}
 
 /** 回评（中英）：表（subject · 值 · 状态 · 区间 · 核验 · 原因）+ 拒收清单 + 剥掉的字段 + 待定提示。 */
 export function renderReceipt({ result, decisions, actorLogin }: ReceiptInput): string {
@@ -507,12 +586,12 @@ export function renderReceipt({ result, decisions, actorLogin }: ReceiptInput): 
   }
   if (result.rejected.length > 0) {
     lines.push('**拒收 / Rejected**')
-    for (const r of result.rejected) lines.push(`- ${r.index >= 0 ? `#${r.index + 1} ` : ''}${r.subject ? `\`${r.subject}\` ` : ''}${r.text}`)
+    for (const r of result.rejected) lines.push(oneLine(`- ${originOf(r)}${r.subject ? `\`${r.subject}\` ` : ''}${r.text}`))
     lines.push('')
   }
   if (result.ignored.length > 0) {
     lines.push('**剥掉的字段 / Fields ignored**（`field_ignored`：审核事实由编辑层另行判定；引文与备注不入库 / review facts are set by editors; quotes and notes are not stored）')
-    for (const i of result.ignored) lines.push(`- #${i.index + 1} \`${i.subject}\` · \`${i.field}\``)
+    for (const i of result.ignored) lines.push(oneLine(`- ${originOf(i)}\`${i.subject}\` · \`${i.field}\``))
     lines.push('')
   }
   if (result.accepted.length > 0) {
@@ -529,3 +608,26 @@ export const HOLD_TEXT = (days: number) =>
 export const DEFERRED_TEXT = '向 OpenAlex 取名片时没问成（不是「没有这篇」）：保持打开，下次运行重试。/ Could not reach OpenAlex for the work card (this is not "no such work"); left open for retry.'
 export const NO_PAYLOAD_TEXT = '正文里没找到机器读的部分（请用标注页面生成的表单提交）。/ No machine-readable payload found; please submit through the annotation page.'
 export const RETRY_TEXT = '写入仓库失败，稍后自动重试。/ Repository write failed; will retry automatically.'
+
+// ── 没写成的评论命令：记下来，下一轮重做 ─────────────────────────────────────────
+
+/** 单独占一行的记录：`<!-- smt-retry: 100,101 -->` 要重做的评论编号，`<!-- smt-retry: done -->` 之前记的都做完了 */
+const RETRY_MARK = /^<!-- smt-retry: (done|\d+(?:,\d+)*) -->$/gm
+export const RETRY_DONE_MARK = '<!-- smt-retry: done -->'
+export const RETRY_ALREADY_TEXT = '上次没写成的命令已经在账本里，不用重做。/ The commands that failed to write are already in the ledger; nothing to redo.'
+
+/** 已处理过的 issue 上评论命令没写成时的回话：下一轮只重做这几条评论 */
+export const retryCommandsText = (comments: readonly number[]): string => `${RETRY_TEXT}\n\n<!-- smt-retry: ${comments.join(',')} -->`
+
+/** 这条 issue 上还要重做哪几条评论。只认机器人账号写的记录——谁都能发评论，照着别人写的重做会把旧命令变成最新立场 */
+export function pendingRetries(comments: ReadonlyArray<{ body: string | null; user: { type: string } }>): number[] {
+  const pending = new Set<number>()
+  for (const c of comments) {
+    if (c.user.type.toLowerCase() !== 'bot') continue
+    for (const m of (c.body ?? '').replace(/\r\n/g, '\n').matchAll(RETRY_MARK)) {
+      if (m[1] === 'done') pending.clear()
+      else for (const id of m[1]!.split(',')) pending.add(Number(id))
+    }
+  }
+  return [...pending]
+}

@@ -82,7 +82,7 @@ function printConsensus(report: QualityReport, locale: Locale): void {
     if (v.macro_text && note) console.log(`  ${note}`)
   }
   const d = presentLabelAgreement(c.design, { locale })
-  console.log(`  ${locale === 'zh' ? '研究设计' : 'Study design'}：${d.agreement_text ?? (locale === 'zh' ? '没有可比的作品（标准答案没写设计，或社区还没裁决）' : 'nothing to compare yet')}${d.kappa_text ? ` · ${d.kappa_text}` : ''}`)
+  console.log(`  ${locale === 'zh' ? '研究设计：' : 'Study design: '}${d.agreement_text ?? (locale === 'zh' ? '没有可比的作品（标准答案没写设计，或社区还没裁决）' : 'nothing to compare yet')}${d.kappa_text ? ` · ${d.kappa_text}` : ''}`)
 }
 
 /** 模型建议对社区投票裁决：不需要标准答案，有人投票就有数 */

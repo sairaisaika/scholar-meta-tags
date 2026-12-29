@@ -9,3 +9,6 @@ export interface Problem { where: string; what: string; rule?: string }
 
 /** 给一条规则报出的问题盖上编号；里层已经盖过更细编号的不动 */
 export const named = (rule: string, problems: readonly Problem[]): Problem[] => problems.map((p) => (p.rule === undefined ? { ...p, rule } : p))
+
+/** 报错里印一个值：没写的直说没写，不印程序里的空值 */
+export const shown = (v: unknown): string => (v === undefined || v === null ? '(no value given)' : String(v))

@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { EVIDENCE_STUDY_DESIGNS, resolveAnnotations } from 'scholar-meta'
 import type { EvidenceAnnotation } from 'scholar-meta'
 import type { GhComment, GhIssue } from './lib/github.js'
-import { DEFERRED_TEXT, FORM_ID, HOLD_TEXT, NO_PAYLOAD_TEXT, REJECT_TEXT, RETRY_TEXT, renderReceipt, validateSubmission } from './lib/intake-core.js'
+import { DEFERRED_TEXT, FORM_ID, HOLD_TEXT, NO_PAYLOAD_TEXT, REJECT_TEXT, RETRY_TEXT, renderReceipt, validateCommand, validateSubmission } from './lib/intake-core.js'
 import type { Actor, IntakeContext } from './lib/intake-core.js'
 import { loadAssertions, loadConfig, loadVocab, policyOf } from './lib/store.js'
 import { FROZEN_T0 as T0, comment, fakeGit, fakeGitHub, fakeOpenAlex, hashTree, issue, makeFrozenRepo, matchSnapshot, reExtractItem, renderIssueBody, rowContext, rowItem } from './lib/test-fixtures.js'
@@ -160,7 +160,7 @@ test('出口 ⑨ 正常做完：收下并关闭（含评论命令）；时刻严
   // 每条 issue 的正文是一个时刻，每条评论命令再各加一毫秒；后一条 issue 比前一条的最后一步还晚
   assert.deepEqual([...new Set(ats)], [...new Set(ats)].sort((x, y) => x - y))
   assert.equal(ats[0], T0)
-  assert.deepEqual([...new Set(ats)].map((x) => x - T0), [0, 1, 4, 7, 8])
+  assert.deepEqual([...new Set(ats)].map((x) => x - T0), [0, 1, 3, 4, 7, 8])
   assert.deepEqual(full.pinned.issues, [{ number: 1, state: 'closed', labels: ['annotation', 'ingested'] }, { number: 2, state: 'closed', labels: ['annotation', 'ingested'] }])
   matchSnapshot(SNAP, '⑨ 收下并关闭（两条 issue、十条评论）', full.pinned)
 
@@ -244,7 +244,7 @@ test('只看评论与评论命令的四处分支：后一条命令评得到前�
 
 test('标签名、四句固定回话、拒收词条全表', () => {
   matchSnapshot(SNAP, '回话与标签', { LABELS, HOLD_TEXT: HOLD_TEXT(7), DEFERRED_TEXT, NO_PAYLOAD_TEXT, RETRY_TEXT, REJECT_TEXT })
-  assert.equal(Object.keys(REJECT_TEXT).length, 22)
+  assert.equal(Object.keys(REJECT_TEXT).length, 23)
 })
 
 test('每种拒收各一例：代码、第几条、对象、原文；回执全文', () => {
@@ -303,7 +303,10 @@ test('每种拒收各一例：代码、第几条、对象、原文；回执全�
   assert.deepEqual([onTag.accepted, onTag.rejected.map((r) => [r.index, r.subject, r.code, 'detail' in r, r.text])], [[], [[0, 'tag:adhd', 'subject_unknown', false, `${REJECT_TEXT.subject_unknown.zh} / ${REJECT_TEXT.subject_unknown.en}`]]])
   const onRow = validateSubmission(form([{ kind: 'independence', op: 'set', subject: 'row:o1', payload: { study_id: 's', dependence_id: 'd', independence_verified: true } }]), actor(7, 'editor'), ctx(seed))
   assert.deepEqual([onRow.accepted.map((a) => a.subject), onRow.rejected], [['row:o1'], []])
-  // 二十二种拒收代码都走到了
+  // 二十三种拒收代码都走到了（指空了的命令那一种只有评论命令走得到）
+  const empty = validateCommand({ cmd: 'reject', items: [9], reason: 'no' }, { submission: form([tag('ADHD')]), workId: W, comment: { id: 5, body: '/reject 9 no' } }, actor(7, 'editor'), ctx(seed))
+  out['command_item_invalid'] = { accepted: empty.accepted.length, held: empty.held, duplicates: empty.duplicates, rejected: empty.rejected, ignored: empty.ignored }
+  for (const x of empty.rejected) codes.add(x.code)
   assert.deepEqual([...codes].sort(), Object.keys(REJECT_TEXT).sort())
   matchSnapshot(SNAP, '拒收各一例', out)
 

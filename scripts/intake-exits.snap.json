@@ -1061,7 +1061,7 @@
    {
     "op": "comment",
     "issue": 1,
-    "args": "@bob 入库完成 / Ingested：收 **1** 条，拒 **0** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `facet:design` | rct | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `row:o1` | — | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | 核验：两人独立一致 | — |\n| `tag:adhd` | ADHD | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build."
+    "args": "@bob 入库完成 / Ingested：收 **1** 条，拒 **0** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `row:o1` | — | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | 核验：两人独立一致 | — |\n| `tag:adhd` | ADHD | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build."
    }
   ],
   "git": [
@@ -1130,7 +1130,7 @@
    {
     "op": "comment",
     "issue": 1,
-    "args": "@alice 入库完成 / Ingested：收 **0** 条，拒 **0** 条，2 条此前已入库（幂等跳过）。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `facet:design` | rct | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `row:o1` | — | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | 核验：两人独立一致 | — |\n| `tag:adhd` | ADHD | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n"
+    "args": "@alice 入库完成 / Ingested：收 **0** 条，拒 **0** 条，2 条此前已入库（幂等跳过）。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `row:o1` | — | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | 核验：两人独立一致 | — |\n| `tag:adhd` | ADHD | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n"
    },
    {
     "op": "addLabels",
@@ -1169,7 +1169,7 @@
    {
     "op": "comment",
     "issue": 1,
-    "args": "@alice @bob @ed 入库完成 / Ingested：收 **7** 条，拒 **4** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `facet:design` | rct | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `row:o1` | — | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | 核验：一人抄录 | 还差一次独立复录 |\n| `tag:adhd` | ADHD | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n\n**拒收 / Rejected**\n- #5 这一条不是 {kind, op, subject, payload} 的形状 / This item is not shaped like {kind, op, subject, payload}\n- #1 `tag:adhd` 不能认可自己提出的条目 / You cannot endorse your own proposal\n- #1 要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet\n- #1 `?` 要评议的对象在这篇作品上还不存在 / The subject under review does not exist on this work yet：?\n\n**剥掉的字段 / Fields ignored**（`field_ignored`：审核事实由编辑层另行判定；引文与备注不入库 / review facts are set by editors; quotes and notes are not stored）\n- #3 `facet:design` · `quote`\n- #4 `row:o1` · `context.reviewed`\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build.\n\n账号太新、这次没计入的评论者 / Commenters held (account too new)：@carol"
+    "args": "@alice @bob @ed 入库完成 / Ingested：收 **8** 条，拒 **3** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `row:o1` | — | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | 核验：一人抄录 | 还差一次独立复录 |\n| `tag:adhd` | ADHD | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n\n**拒收 / Rejected**\n- #5 这一条不是 {kind, op, subject, payload} 的形状 / This item is not shaped like {kind, op, subject, payload}\n- @alice 的 `/agree tag:adhd`（评论 / comment 101）`tag:adhd` 不能认可自己提出的条目 / You cannot endorse your own proposal\n- @ed 的 `/reject 9`（评论 / comment 108）命令没有对上表单里可评议的条目 / The command does not match a reviewable form item：表单里没有第 9 条，共 5 条 / the form has no item 9 (5 in total)\n\n**剥掉的字段 / Fields ignored**（`field_ignored`：审核事实由编辑层另行判定；引文与备注不入库 / review facts are set by editors; quotes and notes are not stored）\n- #3 `facet:design` · `quote`\n- #4 `row:o1` · `context.reviewed`\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build.\n\n账号太新、这次没计入的评论者 / Commenters held (account too new)：@carol"
    },
    {
     "op": "addLabels",
@@ -1191,7 +1191,7 @@
    {
     "op": "comment",
     "issue": 2,
-    "args": "@bob 入库完成 / Ingested：收 **2** 条，拒 **0** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `facet:design` | rct | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50% | — | — |\n| `row:o1` | — | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | 核验：两人独立一致 | — |\n| `tag:adhd` | ADHD | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build."
+    "args": "@bob 入库完成 / Ingested：收 **2** 条，拒 **0** 条。\n\n| subject | 值 / value | 状态 / state | 区间 / interval | 核验 / verification | 原因 / issues |\n|---|---|---|---|---|---|\n| `binding:adhd` | — | 有（编辑确认） / Present (editor confirmed) | — | — | — |\n| `row:o1` | — | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | 核验：两人独立一致 | — |\n| `tag:adhd` | ADHD | 有（社区认可） / Present (community accepted) | 2 人说有、0 人说没有（2 人计票）：支持 100%，80% 区间 54.9%–100%，门槛 50% | — | — |\n| `tag:sleep` | Sleep | 待定（支持还不够，不计入） / Pending (not enough support yet; left out) | 1 人说有、0 人说没有（1 人计票）：支持 100%，80% 区间 37.8%–100%，门槛 50%；另有 1 人反对，人数未达计票门槛，已列入维护者队列 | — | 不认可的理由：the paper never measures sleep |\n\n> 你这条入库后先是「待定」：要再有人认可（数字要盲复录一致）或编辑确认，才计入统计。\n> Your submission starts as “pending”: it is counted only after another person endorses it (numbers need a matching blind re-extraction) or an editor confirms it.\n>\n> 导出将在下一次构建更新 / The export updates on the next build."
    },
    {
     "op": "addLabels",
@@ -1424,6 +1424,30 @@
     "supersedes": null
    },
    {
+    "id": "a_a3c9929cc406c263730f",
+    "at": "2026-03-01T00:00:00.003Z",
+    "work_id": "doi:10.1016/j.jad.2020.01.001",
+    "kind": "review",
+    "op": "endorse",
+    "subject": "facet:design",
+    "by": {
+     "kind": "person",
+     "id": "gh:7",
+     "tier": "editor"
+    },
+    "payload": {
+     "kind": "review",
+     "reason": null
+    },
+    "source": {
+     "issue": 1,
+     "comment": 103,
+     "form": "command/1"
+    },
+    "note": null,
+    "supersedes": null
+   },
+   {
     "id": "a_b3b180be97619762018d",
     "at": "2026-03-01T00:00:00.004Z",
     "work_id": "doi:10.1016/j.jad.2020.01.001",
@@ -1598,8 +1622,8 @@
     "sha256": "04c04cac0c5de9a4d984e3f2ec550fd29b6ec6afd6d0dedbc307d3beaa66dbd3"
    },
    "assertions/2026/03.jsonl": {
-    "bytes": 3730,
-    "sha256": "845dbf49c6283ceaf39a7629129c1bf933a0935ea76aec09bc4ae6d81dbe7054"
+    "bytes": 4069,
+    "sha256": "d8e3d9153f01194ec9229b94aac521846c15116734aa04e7068696c750ae7d17"
    },
    "sample.json": {
     "bytes": 33,
@@ -1774,6 +1798,10 @@
    "review_invalid": {
     "zh": "评议的 payload 形状不对",
     "en": "Review payload is malformed"
+   },
+   "command_item_invalid": {
+    "zh": "命令没有对上表单里可评议的条目",
+    "en": "The command does not match a reviewable form item"
    }
   }
  },
@@ -2021,7 +2049,7 @@
      "index": 3,
      "subject": null,
      "code": "facet_value_unknown",
-     "text": "分面取值不在词表里 / Facet value is not in the vocabulary：design ∌ undefined"
+     "text": "分面取值不在词表里 / Facet value is not in the vocabulary：design 没写取值 / no value given"
     },
     {
      "index": 4,
@@ -2218,6 +2246,26 @@
      "subject": "appraisal:other",
      "code": "subject_mismatch",
      "text": "subject 与 payload 对不上 / subject does not match payload"
+    }
+   ],
+   "ignored": []
+  },
+  "command_item_invalid": {
+   "accepted": 0,
+   "held": false,
+   "duplicates": 0,
+   "rejected": [
+    {
+     "index": -1,
+     "subject": null,
+     "code": "command_item_invalid",
+     "text": "命令没有对上表单里可评议的条目 / The command does not match a reviewable form item：表单里没有第 9 条，共 1 条 / the form has no item 9 (1 in total)",
+     "from": {
+      "login": "u7",
+      "command": "/reject 9",
+      "comment": 5,
+      "form": null
+     }
     }
    ],
    "ignored": []

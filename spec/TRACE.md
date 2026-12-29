@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 133 个：已实现 133，计划 0。
+场景 142 个：已实现 142，计划 0。
 
 ## 读摘要：让模型判角色、找数字（`spec/abstract.feature`）
 
@@ -14,6 +14,7 @@
 | SMT-ABSTRACT-004 | 数字必须在摘要里原样出现，算出来的不收 | 已实现 | `scripts/abstracts.test.ts` |
 | SMT-ABSTRACT-005 | 候选数字自相矛盾的都报出来 | 已实现 | `scripts/candidates.test.ts` |
 | SMT-ABSTRACT-006 | 候选文件里的坏条目报出来，合法的照收 | 已实现 | `scripts/candidates.test.ts` ×2 |
+| SMT-ABSTRACT-007 | 出包的去处还没有时先建好再删摘要，建不成就停下 | 已实现 | `scripts/abstracts.test.ts` |
 
 ## 命令行：先能问用法，缺东西就明说（`spec/cli.feature`）
 
@@ -40,6 +41,7 @@
 | SMT-EXPORT-011 | 研究设计两种取值票数相同时，显示哪个值与谁先提无关，并且不算已成立 | 已实现 | `scripts/rules-edge.test.ts` |
 | SMT-EXPORT-012 | 没有任何人支持的标签或结果行，不进维护者的队列，也不计入待定数 | 已实现 | `scripts/rules-edge.test.ts` |
 | SMT-EXPORT-013 | 盲复录的数字明显在容差内算一致，明显超出算不一致；恰好落在线上的不作保证 | 已实现 | `scripts/rules-edge.test.ts` |
+| SMT-EXPORT-014 | 清单坏了只报清单，配套文件缺了点名报 | 已实现 | `scripts/check-rules.test.ts` |
 
 ## 仓库洁净：东西找得到、没有没人用的、说法只有一个（`spec/hygiene.feature`）
 
@@ -101,6 +103,12 @@
 | SMT-INTAKE-010 | 整条流程：校验、取名片、追加、推送、回执、关闭 | 已实现 | `scripts/intake.test.ts` |
 | SMT-INTAKE-011 | 外部索引没问成就先推迟、什么都不写；查无此文照收 | 已实现 | `scripts/intake.test.ts` ×2 |
 | SMT-INTAKE-012 | 回执写明收了什么、拒了什么、剥掉了什么，中英文都有 | 已实现 | `scripts/intake.test.ts` ×2 |
+| SMT-INTAKE-014 | 编辑评的那一条没写对象，对象从内容得出 | 已实现 | `scripts/intake-commands.test.ts` |
+| SMT-INTAKE-015 | 命令指到不存在的条目，回执写明原命令与原因 | 已实现 | `scripts/intake-commands.test.ts` |
+| SMT-INTAKE-016 | 合并的回执里，井号加数字只指表单第几条 | 已实现 | `scripts/intake-commands.test.ts` |
+| SMT-INTAKE-017 | 已关闭的 issue 上的命令没写成，下一轮重做那几条 | 已实现 | `scripts/intake-commands.test.ts` ×2 |
+| SMT-INTAKE-018 | 前面的一条推送失败、没轮到处理的命令也记下来重做 | 已实现 | `scripts/intake-commands.test.ts` |
+| SMT-INTAKE-019 | 分面条目没写取值，回执直说 | 已实现 | `scripts/intake-commands.test.ts` |
 
 ## 账本：只追加、可分片、可核对（`spec/ledger.feature`）
 
@@ -148,6 +156,7 @@
 | SMT-QUALITY-006 | 「按标签平均」只平均标准答案里出现过的标签，输出里明说 | 已实现 | `scripts/rules-edge.test.ts` |
 | SMT-QUALITY-004 | 模型参考标注分开存、分开评，输出写明不是人标的 | 已实现 | `scripts/tag.test.ts` |
 | SMT-QUALITY-005 | 两个账号总是互相认可，会被标出来 | 已实现 | `scripts/replay.test.ts` ×2 |
+| SMT-QUALITY-007 | 英文的评估输出用英文标点 | 已实现 | `scripts/evaluate-output.test.ts` |
 
 ## 标注页面（`spec/site.feature`）
 
@@ -204,10 +213,9 @@
 
 ## 还没挂到任何场景的测试文件
 
-这些文件里的测试照常在跑，只是还没有对应的场景（9 个）——补场景时从这里挑：
+这些文件里的测试照常在跑，只是还没有对应的场景（8 个）——补场景时从这里挑：
 
 - `scripts/check-problems.test.ts`
-- `scripts/evaluate-output.test.ts`
 - `scripts/export-bytes.test.ts`
 - `scripts/import-bytes.test.ts`
 - `scripts/intake-exits.test.ts`

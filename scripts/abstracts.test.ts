@@ -241,3 +241,29 @@ test('读摘要的任务表：加一种任务只在表里加一行，流程不�
   assert.deepEqual(Object.keys(ABSTRACT_TASKS), ['design', 'roles', 'effects'])
 })
 
+// @spec SMT-ABSTRACT-007
+test('出包的去处：目录不在先建好再删摘要；建不成就停下、摘要一份不少，修好再出一次照样写成', async () => {
+  const root = makeTempRepo()
+  try {
+    cpSync(join(REPO_ROOT, 'prompts'), join(root, 'prompts'), { recursive: true })
+    const card = { id: 'openalex:W1', doi: '10.1/x1', title: 'Trial 1', year: 2020, publication_type: 'article', abstract: null }
+    writeFileSync(join(root, 'data', 'works', '00.jsonl'), `${JSON.stringify({ work_id: 'doi:10.1/x1', aliases: [], card, snapshot_at: '2026-01-01T00:00:00Z' })}\n`)
+    const words = 'Participants were randomly assigned to two groups and followed for twelve weeks in this trial of a new treatment for symptoms.'.split(' ')
+    const abstract_inverted_index = Object.fromEntries(words.map((w, i) => [`${w}${i}`, [i]]))
+    const fakeFetch = (async () => new Response(JSON.stringify({ results: [{ id: 'https://openalex.org/W1', abstract_inverted_index }] }))) as unknown as typeof fetch
+    const out = join(root, 'local', 'abstract-runs', 'run1')
+    const { dir } = await prepare(root, 'design', { model: 'claude-haiku-5-5', batch: 5, limit: null, works: null, all: false, out }, fakeFetch)
+    writeFileSync(join(dir, 'batch-0-out.json'), JSON.stringify({ 'doi:10.1/x1': 'rct' }))
+    // 去处被一个同名文件占着：目录建不成
+    const target = join(root, 'imports')
+    rmSync(target, { recursive: true, force: true })
+    writeFileSync(target, 'in the way')
+    const before = readdirSync(dir).sort()
+    assert.throws(() => build(root, dir), /目标目录建不成.*摘要留着/)
+    assert.deepEqual([readdirSync(dir).sort(), before.includes('batch-0.json')], [before, true])
+    // 挪开之后目录还不存在：先建好再删摘要，包与回执都写成
+    rmSync(target)
+    const receipt = build(root, dir)
+    assert.ok(existsSync(join(root, receipt.written!)) && existsSync(join(dir, 'receipt.json')) && !existsSync(join(dir, 'batch-0.json')))
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

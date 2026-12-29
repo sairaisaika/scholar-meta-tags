@@ -5,6 +5,7 @@
 import { EVIDENCE_STUDY_DESIGNS, checkConceptHierarchy, normalizeTag } from 'scholar-meta'
 import type { EvidenceConcept } from 'scholar-meta'
 import type { Vocab } from './store.js'
+import { shown } from './check-rules.js'
 import type { Problem } from './check-rules.js'
 
 /** 词表检查（纯函数，给测试直接喂概念） */
@@ -16,7 +17,7 @@ export function checkConcepts(concepts: readonly EvidenceConcept[]): Problem[] {
     if (ids.has(c.id)) out.push({ where: c.id, what: 'duplicate concept id' })
     ids.set(c.id, c)
     if (!/^c:[a-z_]+\/[a-z0-9-]+$/.test(c.id)) out.push({ where: c.id, what: 'id should look like c:<facet>/<slug>' })
-    if (c.id.split('/')[0] !== `c:${c.facet}`) out.push({ where: c.id, what: `id facet does not match facet field (${c.facet})` })
+    if (c.id.split('/')[0] !== `c:${c.facet}`) out.push({ where: c.id, what: `id facet does not match facet field (${c.facet ?? 'no value given'})` })
     if (c.status === 'deprecated' && !c.replaced_by) out.push({ where: c.id, what: 'deprecated concept needs replaced_by' })
     if (c.replaced_by && !concepts.some((x) => x.id === c.replaced_by)) out.push({ where: c.id, what: `replaced_by points to unknown ${c.replaced_by}` })
   }
@@ -57,7 +58,7 @@ export function checkTagVocabulary(tags: Vocab['tags']): Problem[] {
     if (!Array.isArray(v.aliases)) { out.push({ where, what: 'aliases must be an array' }); continue }
     for (const raw of [key, ...v.aliases]) {
       const k = typeof raw === 'string' ? normalizeTag(raw) : null
-      if (!k) { out.push({ where, what: `alias cannot be normalised: ${String(raw)}` }); continue }
+      if (!k) { out.push({ where, what: `alias cannot be normalised: ${shown(raw)}` }); continue }
       const prev = owner.get(k)
       if (prev && prev !== key) out.push({ where, what: `"${k}" is also a spelling of "${prev}"` })
       owner.set(k, key)

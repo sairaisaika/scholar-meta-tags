@@ -11,7 +11,7 @@ import { MODEL_ANNOTATOR, MODEL_ID, REPO_ROOT, findEmail, isWorkKey, listFiles, 
 import type { GoldRow, JsonlBad, JsonlLine, ReferenceRow, Vocab, WorkSnapshot } from './store.js'
 import { loadCandidates } from './candidates.js'
 import { checkConcepts, checkFacets, checkTagVocabulary } from './check-vocab.js'
-import { named } from './check-rules.js'
+import { named, shown } from './check-rules.js'
 import type { Problem } from './check-rules.js'
 
 export const MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -24,19 +24,19 @@ export function checkAnnotation(a: EvidenceAnnotation, where: string): Problem[]
   if (!a.by || typeof a.by.id !== 'string') { out.push({ where, what: 'assertion without by.id' }); return out }
   if (a.by.kind === 'model') { if (!MODEL_ID.test(a.by.id) || a.by.tier !== 'model' || !a.by.model_version) out.push({ where, what: `model actor needs a model id, tier model and model_version: ${a.by.id}` }) }
   else if (!BY_ID.test(a.by.id)) out.push({ where, what: `by.id must look like gh:<digits> or redacted:<12 hex>: ${a.by.id}` })
-  if (!(EVIDENCE_TRUST_TIERS as readonly string[]).includes(a.by.tier)) out.push({ where, what: `unknown tier ${String(a.by.tier)}` })
-  if (typeof a.id !== 'string' || !/^a_[0-9a-f]{20}$/.test(a.id)) out.push({ where, what: `bad assertion id ${String(a.id)}` })
-  if (!isWorkKey(a.work_id)) out.push({ where, what: `bad work_id ${String(a.work_id)}` })
+  if (!(EVIDENCE_TRUST_TIERS as readonly string[]).includes(a.by.tier)) out.push({ where, what: `unknown tier ${shown(a.by.tier)}` })
+  if (typeof a.id !== 'string' || !/^a_[0-9a-f]{20}$/.test(a.id)) out.push({ where, what: `bad assertion id ${shown(a.id)}` })
+  if (!isWorkKey(a.work_id)) out.push({ where, what: `bad work_id ${shown(a.work_id)}` })
   return out
 }
 
 /** 标准答案的一行 */
 export function checkGoldRow(g: GoldRow, where: string): Problem[] {
   const out: Problem[] = []
-  if (!g || !isWorkKey(g.work_id)) { out.push({ where, what: `bad gold work_id ${String(g?.work_id)}` }); return out }
+  if (!g || !isWorkKey(g.work_id)) { out.push({ where, what: `bad gold work_id ${shown(g?.work_id)}` }); return out }
   if (!Array.isArray(g.tags) || g.tags.some((t) => typeof t !== 'string' || normalizeTag(t) === null)) out.push({ where, what: 'gold tags must be an array of valid tags (an empty array means: none of them)' })
-  if (g.design !== undefined && g.design !== null && !(EVIDENCE_STUDY_DESIGNS as readonly string[]).includes(g.design)) out.push({ where, what: `gold design not in the engine vocabulary: ${String(g.design)}` })
-  if (typeof g.by !== 'string' || !BY_ID.test(g.by)) out.push({ where, what: `gold by must look like gh:<digits>: ${String(g.by)}` })
+  if (g.design !== undefined && g.design !== null && !(EVIDENCE_STUDY_DESIGNS as readonly string[]).includes(g.design)) out.push({ where, what: `gold design not in the engine vocabulary: ${shown(g.design)}` })
+  if (typeof g.by !== 'string' || !BY_ID.test(g.by)) out.push({ where, what: `gold by must look like gh:<digits>: ${shown(g.by)}` })
   if (typeof g.at !== 'string' || Number.isNaN(Date.parse(g.at))) out.push({ where, what: 'gold at must be an ISO time' })
   return out
 }
@@ -47,10 +47,10 @@ export function checkGoldRow(g: GoldRow, where: string): Problem[] {
  */
 export function checkReferenceRow(r: ReferenceRow, where: string, vocabulary?: ReadonlySet<string>): Problem[] {
   const out: Problem[] = []
-  if (!r || !isWorkKey(r.work_id)) { out.push({ where, what: `bad model-reference work_id ${String(r?.work_id)}` }); return out }
+  if (!r || !isWorkKey(r.work_id)) { out.push({ where, what: `bad model-reference work_id ${shown(r?.work_id)}` }); return out }
   if (!Array.isArray(r.tags) || r.tags.some((t) => typeof t !== 'string' || normalizeTag(t) === null)) out.push({ where, what: 'model-reference tags must be an array of valid tags' })
   else if (vocabulary) for (const t of r.tags) if (!vocabulary.has(normalizeTag(t)!)) out.push({ where, what: `model-reference tag is not in vocab/tags.json: ${t}` })
-  if (typeof r.by !== 'string' || !MODEL_ANNOTATOR.test(r.by)) out.push({ where, what: `model-reference by must look like model:<id> (human labels belong in data/gold): ${String(r.by)}` })
+  if (typeof r.by !== 'string' || !MODEL_ANNOTATOR.test(r.by)) out.push({ where, what: `model-reference by must look like model:<id> (human labels belong in data/gold): ${shown(r.by)}` })
   if (typeof r.at !== 'string' || Number.isNaN(Date.parse(r.at))) out.push({ where, what: 'model-reference at must be an ISO time' })
   if ('design' in (r as object)) out.push({ where, what: 'model-reference rows carry tags only (no design)' })
   return out
@@ -109,7 +109,7 @@ function duplicateAssertionId(row: JsonlLine, where: string, run: RepoRun): Prob
 /** 登录名快照：账号只能是 gh:<数字 id>（抹名时整行删掉，所以这里不该有代号），登录名是字符串 */
 function checkActorRow(row: JsonlLine, where: string): Problem[] {
   const a = row.value as { id?: unknown; login?: unknown } | null
-  if (typeof a?.id !== 'string' || !/^gh:\d+$/.test(a.id)) return [{ where, what: `actor id must look like gh:<digits>: ${String(a?.id)}` }]
+  if (typeof a?.id !== 'string' || !/^gh:\d+$/.test(a.id)) return [{ where, what: `actor id must look like gh:<digits>: ${shown(a?.id)}` }]
   if (typeof a.login !== 'string' || a.login === '') return [{ where, what: 'actor row needs a login' }]
   return []
 }
