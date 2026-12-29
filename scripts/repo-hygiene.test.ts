@@ -15,6 +15,8 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize, sep } from 'node:path'
 import { test } from 'node:test'
+import { pathToFileURL } from 'node:url'
+import { flatten } from '../site/src/i18n/section.js'
 import { TEXT } from '../site/src/i18n.js'
 import { REPO_ROOT } from './lib/store.js'
 
@@ -171,11 +173,40 @@ const UNCOMMENTED = new Map([...SOURCE].map(([f, text]) => [f, stripSource(text,
 /** 页面里拿着词典的写法：`t`、`tr`（同一份词典换了个类型）、`app.t`、`TEXT[…]` / `TEXT.zh` */
 const TEXT_HOLDER = '(?:(?<![\\w$.])(?:t|tr)|(?<![\\w$])app\\.t|(?<![\\w$.])TEXT(?:\\[[^\\]]*\\]|\\.\\w+))'
 
+/** 文案文件住在这里，一节一个 */
+const TEXT_DIR = 'site/src/i18n/'
+/** 一节文案的问题：缺一种语言的、多出别的东西的，点名文件与键 */
+const textProblems = (file: string, section: Readonly<Record<string, unknown>>): string[] => Object.entries(section)
+  .filter(([, words]) => {
+    const w = (words ?? {}) as Record<string, unknown>
+    return Object.keys(w).join() !== 'zh,en' || typeof w.zh !== 'string' || typeof w.en !== 'string' || w.zh === '' || w.en === ''
+  })
+  .map(([key]) => `${file} 的 ${key} 要先中文、后英文各写一份`)
+
+// @spec SMT-HYGIENE-025
+test('文案按节分文件，中英上下挨着：只写了一种语言的点名文件；两节里重名就抛错', async () => {
+  const files = FILES.filter((f) => f.startsWith(TEXT_DIR) && f !== `${TEXT_DIR}section.ts`)
+  const keys: string[] = []
+  for (const file of files) {
+    const sections = Object.values(await import(pathToFileURL(join(REPO_ROOT, file)).href) as Record<string, Record<string, unknown>>)
+    assert.equal(sections.length, 1, `${file} 要正好放一节`)
+    assert.deepEqual(textProblems(file, sections[0]!), [])
+    keys.push(...Object.keys(sections[0]!))
+  }
+  // 每一节都接进了词典，词典里也没有别处来的
+  assert.deepEqual(keys.sort(), Object.keys(TEXT.zh).sort())
+  const words = { zh: '甲', en: 'a' }
+  assert.deepEqual(textProblems('x.ts', { good: words, half: { zh: '甲' }, blank: { zh: '甲', en: '' }, turned: { en: 'a', zh: '甲' } }),
+    ['half', 'blank', 'turned'].map((key) => `x.ts 的 ${key} 要先中文、后英文各写一份`))
+  assert.deepEqual(flatten({ one: { a: words }, two: { b: words } }, 'en'), { a: 'a', b: 'a' })
+  assert.throws(() => flatten({ one: { a: words }, two: { a: words } }, 'zh'), /重名：a（two /)
+})
+
 // @spec SMT-HYGIENE-004
 test('文案键：每个都在词典变量上被页面直接用到，或按前缀成组用到；两种语言的键相同', () => {
   const keys = Object.keys(TEXT.zh)
   assert.deepEqual(Object.keys(TEXT.en).sort(), [...keys].sort())
-  const isPage = (f: string): boolean => f.startsWith('site/src/') && f !== 'site/src/i18n.ts'
+  const isPage = (f: string): boolean => f.startsWith('site/src/') && f !== 'site/src/i18n.ts' && !f.startsWith(TEXT_DIR)
   const code = [...CODE].filter(([f]) => isPage(f)).map(([, text]) => text).join('\n')
   const withStrings = [...UNCOMMENTED].filter(([f]) => isPage(f)).map(([, text]) => text).join('\n')
   // 成组用：t[`kind_${…}`] 这样的写法，前缀是 `kind_`。同前缀的键不逐个核对（后缀的取值要做类型分析才知道）
@@ -336,15 +367,17 @@ const MAX_COLUMNS = 160
 /** 页面与脚本两侧都要用的常量放这里：页面可以普通引入它，它自己不许引入任何东西 */
 const SHARED_RULES = 'scripts/lib/shared-rules.ts'
 
-/** 超过上限的函数：`文件#函数名` → 登记时的行数。只许删、只许改小；搬家时可以换键或拆开，合计不许涨。 */
-const LONG_FUNCTIONS: Record<string, number> = {
-  'scripts/lib/github.ts#createGitHub': 90,
-  'scripts/lib/openalex.ts#createOpenAlex': 85,
-  'site/src/pages/home.ts#homePage': 88,
+/**
+ * 超过上限而有意留着的函数：`文件#函数名` → 行数与为什么不拆。只剩这两个；别的一律不许超——要加一条就得写出原因，合计也会红。
+ */
+const KEPT_LONG_FUNCTIONS: Record<string, { lines: number; why: string }> = {
+  'scripts/lib/github.ts#createGitHub': { lines: 90, why: '外部端口的工厂：一个闭包里共用令牌、重试与翻页，每个接口都只有几行，拆开要把这些状态逐个传来传去' },
+  'scripts/lib/openalex.ts#createOpenAlex': { lines: 85, why: '外部端口的工厂：一个闭包里共用密钥、重试与「没问成」的判法，拆开同样要逐个传' },
 }
+const LONG_FUNCTIONS: Record<string, number> = Object.fromEntries(Object.entries(KEPT_LONG_FUNCTIONS).map(([key, x]) => [key, x.lines]))
 
 /** 超长函数的合计上限：个数与行数之和。只许改小。 */
-const LONG_FUNCTIONS_TOTAL = { count: 3, lines: 263 }
+const LONG_FUNCTIONS_TOTAL = { count: 2, lines: 175 }
 
 /** 命令文件之间的引入：`引入方 → 被引方`。已经清零，钉为零：几个命令都要用的东西放 scripts/lib/。 */
 const COMMAND_IMPORTS: string[] = []
@@ -366,8 +399,23 @@ const SINGLE_DEFINITIONS: Array<{ rule: string; pattern: RegExp; home: string; t
   { rule: '评议的表态清单', pattern: /'endorse',\s*'dispute',\s*'unsure'|'endorse'\s*\|\s*'dispute'\s*\|\s*'unsure'/g, home: SHARED_RULES, times: 1 },
 ]
 
-/** 各文件里超过宽度上限的行数。只许删、只许改小；搬家时可以换键或拆开，合计不许涨。 */
+/** 行宽上有意留着的：冻结文件（改一个字节就要重出全部贡献包）与文案文件（一句话一行，折开了没法对着读、也没法搜）。照样只许改小。 */
+const KEPT_WIDE_LINES: Record<string, { lines: number; why: string }> = {
+  'scripts/lib/tagger.ts': { lines: 5, why: '冻结文件' },
+  'site/src/i18n/about.ts': { lines: 5, why: '文案' },
+  'site/src/i18n/entry.ts': { lines: 1, why: '文案' },
+  'site/src/i18n/export-state.ts': { lines: 8, why: '文案' },
+  'site/src/i18n/facet-values.ts': { lines: 1, why: '文案' },
+  'site/src/i18n/pdf.ts': { lines: 1, why: '文案' },
+  'site/src/i18n/questions.ts': { lines: 1, why: '文案' },
+  'site/src/i18n/re-extract.ts': { lines: 1, why: '文案' },
+  'site/src/i18n/submit.ts': { lines: 1, why: '文案' },
+  'site/src/i18n/tag-page.ts': { lines: 1, why: '文案' },
+  'site/src/i18n/work.ts': { lines: 9, why: '文案' },
+}
+/** 其余文件里超过宽度上限的行数：欠账，只许删、只许改小；搬家时可以换键或拆开，合计不许涨。 */
 const WIDE_LINES: Record<string, number> = {
+  ...Object.fromEntries(Object.entries(KEPT_WIDE_LINES).map(([file, x]) => [file, x.lines])),
   'scripts/abstracts.ts': 10,
   'scripts/check-spec.mjs': 3,
   'scripts/evaluate.ts': 17,
@@ -389,7 +437,6 @@ const WIDE_LINES: Record<string, number> = {
   'scripts/lib/openalex.ts': 2,
   'scripts/lib/quality-core.ts': 13,
   'scripts/lib/store.ts': 2,
-  'scripts/lib/tagger.ts': 5,
   'scripts/redact.ts': 1,
   'scripts/replay.ts': 5,
   'scripts/sample.ts': 2,
@@ -401,7 +448,6 @@ const WIDE_LINES: Record<string, number> = {
   'site/src/dom.ts': 3,
   'site/src/draft.ts': 17,
   'site/src/fetching.ts': 1,
-  'site/src/i18n.ts': 40,
   'site/src/neighbors.ts': 3,
   'site/src/pages/about.ts': 3,
   'site/src/pages/home.ts': 5,
@@ -419,7 +465,7 @@ const WIDE_LINES: Record<string, number> = {
 }
 
 /** 超宽行的合计上限。只许改小。 */
-const WIDE_LINES_TOTAL = 303
+const WIDE_LINES_TOTAL = 292
 
 interface FunctionSpan { name: string; line: number; lines: number }
 
@@ -855,9 +901,9 @@ test('超长函数的数法：返回函数类型的、类型谓词、条件类�
   assert.deepEqual(ratchet(twins, { 'a.ts#render': 202 }, '函数', '行'), ['函数 a.ts#render@2 超过上限（现在 102 行），又不在豁免表里', '函数 a.ts#render@3 超过上限（现在 90 行），又不在豁免表里'])
   // 真实源码里：与已登记的函数同名的、表达式体的、返回函数类型的超长函数，各加一个都要红
   const extraOf = (file: string, text: string): string[] => ratchet(longFunctions(new Map([...SOURCE, [file, SOURCE.get(file)! + text]]), MAX_FUNCTION_LINES), LONG_FUNCTIONS, '函数', '行').filter((p) => !p.startsWith('豁免表过期'))
-  const page = 'site/src/pages/home.ts'
-  assert.ok(SOURCE.has(page) && `${page}#homePage` in LONG_FUNCTIONS, '这几条反例要借一个登记过的函数名')
-  assert.deepEqual(extraOf(page, `\nconst other = { homePage(): void {\n${'  void 0\n'.repeat(84)}} }\n`), [`函数 ${page}#homePage@2 超过上限（现在 86 行），又不在豁免表里`])
+  const page = 'scripts/lib/github.ts'
+  assert.ok(SOURCE.has(page) && `${page}#createGitHub` in LONG_FUNCTIONS, '这几条反例要借一个登记过的函数名')
+  assert.deepEqual(extraOf(page, `\nconst other = { createGitHub(): void {\n${'  void 0\n'.repeat(84)}} }\n`), [`函数 ${page}#createGitHub@2 超过上限（现在 86 行），又不在豁免表里`])
   assert.deepEqual(extraOf(page, `\nconst bigSection = (x: number): unknown => [\n${'  x,\n'.repeat(300)}]\n`), [`函数 ${page}#bigSection 超过上限（现在 302 行），又不在豁免表里`])
   assert.deepEqual(extraOf(page, `\nfunction makeHandler(x: number): () => void {\n${'  void x\n'.repeat(100)}  return () => {}\n}\n`), [`函数 ${page}#makeHandler 超过上限（现在 103 行），又不在豁免表里`])
 })
@@ -1011,6 +1057,8 @@ test('结构豁免表：已经达标的条目要删，变小了的要把数改�
     ...totalsProblems(),
   ].filter((p) => p.startsWith('豁免表过期'))
   assert.deepEqual(stale, [], stale.join('\n'))
+  // 有意留着的都写了原因
+  for (const [key, x] of Object.entries({ ...KEPT_LONG_FUNCTIONS, ...KEPT_WIDE_LINES })) assert.ok(x.why.length > 0 && x.lines > 0, key)
   assert.deepEqual(totalProblems(327, 328, '超宽的行数'), ['豁免表过期：超宽的行数合计已经降到 327，把合计上限从 328 改成 327'])
   // 假如一项已经达标却还留着、另一项变小了没改数：都点出来
   assert.deepEqual(ratchet(new Map([['a.ts#f', 85]]), { 'a.ts#f': 90, 'a.ts#g': 120 }, '函数', '行'), [

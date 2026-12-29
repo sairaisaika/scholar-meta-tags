@@ -46,47 +46,7 @@ export function homePage(app: App): HTMLElement {
     }
   })
 
-  function lookup(raw: string, lead?: HTMLElement) {
-    waitingLookup = null
-    const typed = resolveTypedRef(raw, (k) => !!findWork(app.data, k) || app.cards.has(k))
-    const out: Node[] = lead ? [lead] : []
-    if (!typed) { out.push(h('p', { class: 'warn' }, [t.notRecognised])); result.replaceChildren(...out); return }
-    const ref = typed.ref
-    out.push(h('p', { class: 'muted' }, [fmt(t.recognisedAs, { kind: t[`kind_${ref.kind}`], value: ref.value })]))
-    if (typed.dropped) out.push(h('p', { class: 'hint', 'data-doi-tail': typed.dropped }, [fmt(t.doiTailDropped, { tail: typed.dropped })]))
-    const key = workKeyOf(ref)
-    if (key) {
-      const local = findWork(app.data, key) ?? (app.cards.has(key) ? app.cards.get(key) : null)
-      if (local) {
-        out.push(h('p', { class: 'ok' }, [t.foundInExport]), h('p', {}, [h('a', { class: 'btn primary', href: routeWork(key) }, [t.openWork])]))
-      } else {
-        // 导出里找不到，只有导出是全的才能说「还没有」
-        const gap = exportGap(app)
-        if (gap === 'loading') {
-          waitingLookup = { raw, typed: raw }
-          out.push(h('p', { class: 'muted', 'data-lookup': 'loading' }, [t.lookupLoading]))
-        } else if (gap === 'failed') out.push(h('p', { class: 'warn' }, [t.lookupExportFailed]), ...askOpenAlexBlock(app, ref, key))
-        else if (gap === 'partial') out.push(h('p', { class: 'warn' }, [t.lookupPartial]), ...askOpenAlexBlock(app, ref, key))
-        else out.push(h('p', {}, [t.notInExport]), ...askOpenAlexBlock(app, ref, key))
-      }
-    } else {
-      if (ref.kind !== 'url') {
-        // 标题：先在本站已有的作品里找（不出网）；导出还没到就等它到了再找一遍
-        const hits = app.data ? findByTitle(app.data.exp.works, ref.value) : []
-        if (hits.length) {
-          out.push(h('div', { 'data-local-hits': String(hits.length) }, [
-            h('p', { class: 'ok' }, [t.localTitleHits]),
-            h('ul', { class: 'hits' }, hits.map((w) => h('li', {}, [h('a', { href: routeWork(w.work_id) }, [w.card?.title ?? w.work_id]), h('small', { class: 'muted' }, [[w.card?.year ? String(w.card.year) : null, w.work_id].filter(Boolean).join(' · ')])]))),
-          ]))
-        } else if (exportGap(app) === 'loading') {
-          waitingLookup = { raw, typed: raw }
-          out.push(h('p', { class: 'muted', 'data-lookup': 'loading' }, [t.localTitleLoading]))
-        }
-      }
-      out.push(h('p', {}, [ref.kind === 'url' ? t.urlHint : t.titleHint]), candidatesBlock(app, ref))
-    }
-    result.replaceChildren(...out)
-  }
+  function lookup(raw: string, lead?: HTMLElement) { result.replaceChildren(...lookupNodes(app, raw, lead)) }
 
   const entry = h('section', { class: 'card entry' }, [
     h('h2', {}, [t.inputLabel]),
@@ -108,6 +68,50 @@ export function homePage(app: App): HTMLElement {
   }
 
   return h('div', { class: 'page home' }, [entry, shelf(app)])
+}
+
+/** 查一条的结果：认成什么、本站有没有、没有时能做什么。`lead` ＝ 排在最前的一句（从 PDF 里找到了什么） */
+function lookupNodes(app: App, raw: string, lead?: HTMLElement): Node[] {
+  const { t } = app
+  waitingLookup = null
+  const typed = resolveTypedRef(raw, (k) => !!findWork(app.data, k) || app.cards.has(k))
+  const out: Node[] = lead ? [lead] : []
+  if (!typed) { out.push(h('p', { class: 'warn' }, [t.notRecognised])); return out }
+  const ref = typed.ref
+  out.push(h('p', { class: 'muted' }, [fmt(t.recognisedAs, { kind: t[`kind_${ref.kind}`], value: ref.value })]))
+  if (typed.dropped) out.push(h('p', { class: 'hint', 'data-doi-tail': typed.dropped }, [fmt(t.doiTailDropped, { tail: typed.dropped })]))
+  const key = workKeyOf(ref)
+  if (key) {
+    const local = findWork(app.data, key) ?? (app.cards.has(key) ? app.cards.get(key) : null)
+    if (local) {
+      out.push(h('p', { class: 'ok' }, [t.foundInExport]), h('p', {}, [h('a', { class: 'btn primary', href: routeWork(key) }, [t.openWork])]))
+    } else {
+      // 导出里找不到，只有导出是全的才能说「还没有」
+      const gap = exportGap(app)
+      if (gap === 'loading') {
+        waitingLookup = { raw, typed: raw }
+        out.push(h('p', { class: 'muted', 'data-lookup': 'loading' }, [t.lookupLoading]))
+      } else if (gap === 'failed') out.push(h('p', { class: 'warn' }, [t.lookupExportFailed]), ...askOpenAlexBlock(app, ref, key))
+      else if (gap === 'partial') out.push(h('p', { class: 'warn' }, [t.lookupPartial]), ...askOpenAlexBlock(app, ref, key))
+      else out.push(h('p', {}, [t.notInExport]), ...askOpenAlexBlock(app, ref, key))
+    }
+  } else {
+    if (ref.kind !== 'url') {
+      // 标题：先在本站已有的作品里找（不出网）；导出还没到就等它到了再找一遍
+      const hits = app.data ? findByTitle(app.data.exp.works, ref.value) : []
+      if (hits.length) {
+        out.push(h('div', { 'data-local-hits': String(hits.length) }, [
+          h('p', { class: 'ok' }, [t.localTitleHits]),
+          h('ul', { class: 'hits' }, hits.map((w) => h('li', {}, [h('a', { href: routeWork(w.work_id) }, [w.card?.title ?? w.work_id]), h('small', { class: 'muted' }, [[w.card?.year ? String(w.card.year) : null, w.work_id].filter(Boolean).join(' · ')])]))),
+        ]))
+      } else if (exportGap(app) === 'loading') {
+        waitingLookup = { raw, typed: raw }
+        out.push(h('p', { class: 'muted', 'data-lookup': 'loading' }, [t.localTitleLoading]))
+      }
+    }
+    out.push(h('p', {}, [ref.kind === 'url' ? t.urlHint : t.titleHint]), candidatesBlock(app, ref))
+  }
+  return out
 }
 
 /** 「向 OpenAlex 查询」：明示会把编号与 IP 发给 OpenAlex；三态结果都说清楚 */

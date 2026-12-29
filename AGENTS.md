@@ -10,6 +10,20 @@ Picking up from an earlier session? Read [Project-status](https://github.com/sai
 
 Behaviour is specified before it is built: read [spec/README.md](spec/README.md). Promised behaviour lives in `spec/*.feature`; a change of behaviour starts with a scenario, then a failing test carrying `// @spec <ID>`, then the code. `pnpm test` runs the traceability gate (`pnpm check:spec` on its own); it is deliberately not part of `pnpm check`, which the data pipeline runs on every export.
 
+Where to add things:
+
+| To add | Change | What goes red if you miss a step |
+|---|---|---|
+| A file in the published export | one row in `EXPORT_FILES` (`scripts/lib/export-run.ts`) | `scripts/export.test.ts` compares the output folder with that list |
+| A check on repository data | one rule in `DATA_RULES` (`scripts/lib/check-data.ts`), plus a broken example in `scripts/check-rules.test.ts` | the test needs one failing example per registered rule |
+| A check on the export | one rule in `EXPORT_RULES` (`scripts/lib/check-export.ts`), plus a broken example in `scripts/check-rules.test.ts` | same |
+| A kind of assertion | the engine first; then a builder in `ITEM_BUILDERS` and its operations in `OPS` (`scripts/lib/intake-core.ts`) | `pnpm typecheck` |
+| An abstract-reading task | one row in `TASKS` (`scripts/lib/abstract-runs.ts`) and a prompt in `prompts/` | `scripts/abstracts.test.ts` |
+| A section on the work page | one file in `site/src/pages/work/` that takes the context, placed in `site/src/pages/work.ts` | `scripts/repo-hygiene.test.ts`, and the page structure snapshot in `site/test/` |
+| A sentence on the page | the section's file in `site/src/i18n/`, Chinese and English together | `pnpm typecheck`, `scripts/repo-hygiene.test.ts`, `scripts/site-text.test.ts` |
+
+Structure limits (functions of at most 80 lines, lines of at most 160 columns) are enforced in `scripts/repo-hygiene.test.ts`; anything kept over the limit is listed there with its reason.
+
 Boundaries:
 
 - Rules and shapes come from the `scholar-meta` package (pinned release tarball in `package.json`). Do not re-implement normalisation, quorum rules, intake validation or export shapes here — call the engine. If the engine lacks something, change the engine first.
