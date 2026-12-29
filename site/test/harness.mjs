@@ -141,6 +141,13 @@ const zero = { works: 0, assertions: 0, contributors: 0, accepted: 0, pending: 0
 /** 一篇作品的模型建议在旁路文件的哪一片（相对导出目录；夹具在这里写，e2e.mjs 读真实导出时也用它） */
 export const suggestionShard = (workId) => `suggestions/${createHash('sha256').update(workId).digest('hex').slice(0, 2)}.jsonl`
 
+/** 候选数字与两份旁路索引，一条都没有时的样子 */
+const EMPTY_SIDE_FILES = {
+  'candidates.json': { format: 1, models: [], counts: { works: 0, estimates: 0 }, works: {} },
+  'suggestions.json': { counts: { works: 0, suggestions: 0, models: {} }, shards: [] },
+  'neighbors.json': { format: 1, counts: { works: 0, with_two_groups: 0, with_core: 0, queued: 0 }, limit: 12, shards: [] },
+}
+
 /** 在临时目录里摆出三个根：构建好的页面各拷一份，导出换成夹具的 */
 function makeRoots(dist, tmp) {
   const baseManifest = JSON.parse(readFileSync(join(dist, 'export', 'v1', 'manifest.json'), 'utf8'))
@@ -153,6 +160,8 @@ function makeRoots(dist, tmp) {
       for (const [path, text] of Object.entries(shards)) writeFileSync(join(root, 'export', 'v1', path), text)
       writeFileSync(join(root, 'export', 'v1', 'manifest.json'), JSON.stringify(manifest, null, 2))
       for (const f of ['bindings.json', 'concepts.json', 'frames.json']) writeFileSync(join(root, 'export', 'v1', f), '[]')
+      // 真实导出总会写这三份（空的也写）：夹具里缺了，页面就会真的取到 404，与「缺文件」分不开
+      for (const [f, value] of Object.entries(EMPTY_SIDE_FILES)) writeFileSync(join(root, 'export', 'v1', f), JSON.stringify(value))
     }
     return root
   }
@@ -165,7 +174,12 @@ function makeRoots(dist, tmp) {
   const dir = join(roots.fixture, 'export', 'v1')
   mkdirSync(join(dir, 'suggestions'), { recursive: true })
   const rowA = { work_id: 'doi:10.1234/fixture-a', models: [{ id: 'fixture-tagger', version: 'r1-abc', tags: [{ tag_key: 'neurofeedback', label: 'Neurofeedback', confidence: 0.9 }, { tag_key: 'twin study', label: 'Twin study', confidence: null }] }] }
-  writeFileSync(join(dir, suggestionShard(rowA.work_id)), JSON.stringify(rowA) + '\n')
+  const rowText = JSON.stringify(rowA) + '\n'
+  writeFileSync(join(dir, suggestionShard(rowA.work_id)), rowText)
+  writeFileSync(join(dir, 'suggestions.json'), JSON.stringify({
+    counts: { works: 1, suggestions: 2, models: { 'fixture-tagger': 2 } },
+    shards: [{ path: suggestionShard(rowA.work_id), works: 1, suggestions: 2, sha256: createHash('sha256').update(rowText).digest('hex') }],
+  }))
   return roots
 }
 
@@ -250,7 +264,7 @@ export async function openBrowser({ shots, consoleErrors, launch = launchChromiu
       pageIn: async (c) => { const p = await c.newPage(); watchRequests(p); return p },
       page: async () => {
         const p = await newPage()
-        p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleErrors.push(`${from}[${m.type()}] ${m.text()}`) })
+        p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleErrors.push(`${from}[${m.type()}] ${consoleText(m)}`) })
         p.on('pageerror', (e) => consoleErrors.push(`${from}[pageerror] ${e.message}`))
         p.on('requestfailed', (r) => consoleErrors.push(`${from}[requestfailed] ${r.url()} ${r.failure()?.errorText}`))
         return p
@@ -266,6 +280,23 @@ export async function openBrowser({ shots, consoleErrors, launch = launchChromiu
     }
   }
   return { open, close: () => browser.close() }
+}
+
+// ── 控制台里的 404 ──────────────────────────────────────────────────────────────
+
+/** 一条控制台消息的文字；「资源没取到」的那种后面带上是哪个地址（浏览器只写状态码，不写地址） */
+export const consoleText = (m) => (/^Failed to load resource/.test(m.text()) ? `${m.text()} ${m.location().url}` : m.text())
+
+/**
+ * 这条消息是不是预期中的 404。只放过两种，别的缺文件照报：
+ * 作品没有建议或相邻作品时，页面照样先去取它那一片（取了再对索引，见 site/src/side-file.ts）；
+ * 「没有导出」的那个根（`noExport`）里，页面开头要读的导出文件本来就不在。
+ */
+export const expected404 = (message, noExport = null) => {
+  const url = /Failed to load resource.*\b404\b.* (https?:\/\/\S+)$/.exec(message)?.[1]
+  if (!url) return false
+  if (/\/export\/v1\/(suggestions|neighbors)\/[0-9a-f]{2}\.jsonl$/.test(url)) return true
+  return noExport !== null && url === `${noExport}/export/v1/manifest.json`
 }
 
 // ── 页面上的小工具 ──────────────────────────────────────────────────────────────

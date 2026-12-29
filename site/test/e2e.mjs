@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { SEL, USAGE, checkNameProblems, createRunner, go, onlyInFlight, open, openBrowser, openRoots, parseArgs, payloadOf, setLocale, settled, shard, suggestionShard, text } from './harness.mjs'
+import { SEL, USAGE, checkNameProblems, createRunner, expected404, go, onlyInFlight, open, openBrowser, openRoots, parseArgs, payloadOf, setLocale, settled, shard, suggestionShard, text } from './harness.mjs'
 
 // --help / -h：只打印用法，不起浏览器、不读构建目录
 const args = parseArgs(process.argv.slice(2))
@@ -1199,7 +1199,7 @@ segment('no export', async (s) => {
   noexportErrs = consoleErrors.slice(errsBefore)
 })
 
-const realErrors = () => consoleErrors.filter((e) => !/Failed to load resource.*404/.test(e))
+const realErrors = () => consoleErrors.filter((e) => !expected404(e, url.nodata))
 // 每条消息前面带着出处的段名（台面记的）：这一条不过时，单跑括号里那一段
 segment('console', async () => {
   // @spec SMT-SITE-011

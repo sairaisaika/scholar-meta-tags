@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 142 个：已实现 142，计划 0。
+场景 143 个：已实现 143，计划 0。
 
 ## 读摘要：让模型判角色、找数字（`spec/abstract.feature`）
 
@@ -188,6 +188,7 @@
 | SMT-SITE-026 | 旁路文件没取到时可以就地再取一次；重取与刷新都不丢草稿 | 已实现 | `site/test/e2e.mjs` ×4 |
 | SMT-SITE-010 | 研究框架页写明：圈研究，不把数字合起来 | 已实现 | `site/test/e2e.mjs` ×3 |
 | SMT-SITE-011 | 还没有发布导出时，页面是空书架，不报错 | 已实现 | `site/test/e2e.mjs` ×2 |
+| SMT-SITE-032 | 页面该有的文件缺了，浏览器检查会报出是哪一个 | 已实现 | `scripts/site-test.test.ts` |
 | SMT-SITE-020 | 出版社链接里跟在 DOI 后面的页面尾巴不算进 DOI | 已实现 | `scripts/site-lookup.test.ts` ×2、`site/test/e2e.mjs` ×3 |
 | SMT-SITE-027 | 贴标题时先在本站已有的作品里找；要发给外部索引的是什么写清楚 | 已实现 | `scripts/site-lookup.test.ts`、`site/test/e2e.mjs` ×2 |
 | SMT-SITE-029 | 按标签找作品只算社区说过的标签；地址里的标签不分大小写 | 已实现 | `scripts/rules-edge.test.ts`、`site/test/e2e.mjs` ×3 |

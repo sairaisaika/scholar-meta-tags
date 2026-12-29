@@ -68,6 +68,8 @@ interface Harness {
   go: (p: FakePage, to: string) => Promise<void>
   open: (p: FakePage, to: string) => Promise<void>
   setLocale: (p: FakePage, locale: string) => Promise<void>
+  consoleText: (m: { text: () => string; location: () => { url: string } }) => string
+  expected404: (message: string, noExport?: string | null) => boolean
 }
 const harness = (): Promise<Harness> => import(pathToFileURL(join(TEST_DIR, 'harness.mjs')).href) as Promise<Harness>
 
@@ -467,4 +469,20 @@ test('浏览器测试的固定等待：不比登记的多，合计不超过 5 �
   // 用 setTimeout 包一层的固定等待同样算；存下句柄、等到了就 clearTimeout 的上限不算，别的对象上的 .setTimeout（套接字的超时）不算
   assert.deepEqual(fixedWaits('await new Promise((ok) => setTimeout(ok, 300))\nawait new Promise((ok) => {\n  setTimeout(ok, 300)\n})\nconst giveUp = setTimeout(ok, 5000)\nsocket.setTimeout(1500, () => done(false))\nimport { setTimeout as sleep } from \'node:timers/promises\'\n').map((w) => w.line), [1, 3])
   assert.deepEqual(fixedWaits('await sleep(200)\n// 固定等待：要证明什么都没发生\nawait p.waitForTimeout(700)\n// await sleep(1)\nawait p.waitForSelector(\'x\', { timeout: 5000 })\n'), [{ line: 1, explained: false }, { line: 3, explained: true }])
+})
+
+// @spec SMT-SITE-032
+test('控制台里的 404：只放过建议与相邻作品的分片、以及「没有导出」那个根缺的清单；别的缺文件照报，带上地址', async () => {
+  const { consoleText, expected404 } = await harness()
+  const at = (url: string) => consoleText({ text: () => 'Failed to load resource: the server responded with a status of 404 (Not Found)', location: () => ({ url }) })
+  const [root, none] = ['http://127.0.0.1:5001', 'http://127.0.0.1:5002']
+  for (const path of ['suggestions/0c.jsonl', 'neighbors/ff.jsonl']) assert.equal(expected404(`(段) [error] ${at(`${root}/export/v1/${path}`)}`, none), true, path)
+  for (const path of ['export/v1/works/0c.jsonl', 'export/v1/suggestions.json', 'export/v1/neighbors.json', 'export/v1/candidates.json', 'export/v1/manifest.json', 'main.js', 'suggestions/0c.jsonl']) {
+    assert.equal(expected404(at(`${root}/${path}`), none), false, path)
+  }
+  assert.deepEqual([expected404(at(`${none}/export/v1/manifest.json`), none), expected404(at(`${none}/export/v1/manifest.json`)), expected404(at(`${none}/main.js`), none)], [true, false, false])
+  // 别的控制台消息不带地址、也不放过；状态码不是 404 的同样不放过
+  assert.equal(consoleText({ text: () => 'boom', location: () => ({ url: 'x' }) }), 'boom')
+  assert.equal(expected404('Uncaught Error: 404 http://127.0.0.1:5001/export/v1/neighbors/ff.jsonl', none), false)
+  assert.equal(expected404(at(`${root}/export/v1/neighbors/ff.jsonl`).replace('404 (Not Found)', '500 (Boom)'), none), false)
 })

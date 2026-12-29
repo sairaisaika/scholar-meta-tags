@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os'
 import { dirname, extname, join, normalize, relative } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { consoleText, expected404 } from './harness.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
@@ -101,8 +102,8 @@ const errors = []
 /** 打开一个地址，等结构稳定（隔 250 毫秒取两次相同，最多等 10 秒）再取 */
 async function capture(hash) {
   const page = await ctx.newPage()
-  // 旁路分片不存在时页面照样去取、得到 404（现状；浏览器会在控制台记一笔）——与 e2e.mjs 一样不算脚本错误
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource.*404/.test(m.text())) errors.push(`${hash} [console] ${m.text()}`) })
+  // 作品没有旁路分片时页面照样去取、得到 404（浏览器会在控制台记一笔）：与 e2e.mjs 同一条规则，只放过这一种
+  page.on('console', (m) => { if (m.type() === 'error' && !expected404(consoleText(m))) errors.push(`${hash} [console] ${consoleText(m)}`) })
   page.on('pageerror', (e) => errors.push(`${hash} [pageerror] ${e.message}`))
   await page.goto(`${url}/${hash}`)
   await page.waitForLoadState('networkidle')
