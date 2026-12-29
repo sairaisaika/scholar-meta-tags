@@ -343,6 +343,17 @@ test('改了已处理过的 issue 正文：旧命令不按新正文重跑；之�
   const unfinished = closed(3, [], ['annotation'])
   const late = await run({ issues: [unfinished], comments: { 3: [comment(102, 'bob', 2, '/agree tag:adhd')] }, ledger, triggerIssue: 3 })
   assert.deepEqual(late.added, [['gh:2', 'endorse', 'tag:adhd']])
+  // 写进账本以后再改正文：不管标签有没有打上，都不照新次序再评一次
+  const reject = comment(103, 'ed', 7, '/reject 1 it is not about this topic')
+  for (const make of [(items: unknown) => closed(4, items, ['annotation']), (items: unknown) => issue(4, 'alice', 1, body(items))]) {
+    const first = await run({ issues: [make([tag('ADHD'), tag('Sleep')])], comments: { 4: [reject] }, ledger, triggerIssue: 4 })
+    assert.ok(first.added.some(([by, , subject]) => by === 'gh:7' && subject === 'tag:adhd'), JSON.stringify(first.added))
+    const again = await run({ issues: [make([tag('Sleep'), tag('ADHD')])], comments: { 4: [reject] }, ledger: first.ledger, triggerIssue: 4 })
+    assert.deepEqual(again.added, [])
+  }
+  // 前一条推送失败、运行提前停下：没处理完就关掉的那条，命令要记下来下一轮重做
+  const stopped = await run({ issues: [issue(2, 'alice', 1, body([tag('Memory')])), unfinished], comments: { 3: [comment(102, 'bob', 2, '/agree tag:adhd')] }, ledger, failPushes: 99, triggerIssue: 3 })
+  assert.deepEqual(pendingRetries(stopped.said(3).map((text, i) => bot(200 + i, text))), [102])
 })
 
 // @spec SMT-PRIVACY-007
@@ -365,6 +376,15 @@ test('回执引到的命令与条目：邮箱同样遮掉；少见的写法也�
   const said = r.said(2).join('\n')
   assert.ok(said.includes('r…@example.org') && !/reader|读者/.test(said), said)
   for (const good of ['doi:10.1234/lib@1.2.3', 'https://cdn.example.org/lib@1.2.3/index.js', '@someone', 'r…@example.org']) assert.equal(findEmail(good), null, good)
+  for (const bad of ['somebody@foo.भारत', `"${'x'.repeat(60)}"@example.org`, '"a\\"b"@example.org']) assert.ok(findEmail(bad) && findEmail(JSON.stringify({ t: bad })), bad)
+  assert.equal(findEmail(JSON.stringify({ title: '@example.org' })), null)
+  assert.equal(maskEmails('a@example.org clara@example.org'), 'a…@example.org c…@example.org')
+  assert.equal(maskEmails('"a\u2028b"@example.org'), '"…@example.org')
+  // 几千个不同的邮箱也要很快
+  const many = Array.from({ length: 20_000 }, (_, i) => `u${i}@example.org`).join(' ')
+  const t0 = performance.now()
+  assert.equal(findEmail(maskEmails(many)), null)
+  assert.ok(performance.now() - t0 < 5000)
   assert.equal(maskEmails('a@b.org, c.d@e.org; a@b.org'), 'a…@b.org, c…@e.org; a…@b.org')
 })
 
@@ -373,4 +393,5 @@ test('外部索引给的名片里有邮箱：遮掉再存，标识不动', () =>
   const c = storableCard({ ...card, title: 'Reply to someone@example.org' })
   assert.equal(c.title, 'Reply to s…@example.org')
   assert.deepEqual(c, { ...card, abstract: null, title: c.title })
+  assert.equal(storableCard({ ...card, doi: '10.1234/reader@example.org' }).doi, null)
 })

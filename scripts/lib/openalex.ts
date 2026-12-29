@@ -6,7 +6,7 @@
 import { createOpenAlexClient, workCardOf } from 'scholar-meta/openalex'
 import type { EvidenceWorkCard, EvidenceWorkRef } from 'scholar-meta'
 import { publicWorkCard } from 'scholar-meta'
-import { maskEmails } from './store.js'
+import { findEmail, maskEmails } from './store.js'
 
 export interface OpenAlexDeps {
   fetch?: typeof fetch
@@ -27,7 +27,7 @@ export const CARD_SELECT = 'id,doi,ids,title,publication_year,type,authorships,p
 
 export type CardResolution = { kind: 'found'; card: EvidenceWorkCard } | { kind: 'not_found' } | { kind: 'error' }
 
-/** 能存进仓的名片：摘要置空；标题、作者等文字里的邮箱遮掉（仓里不存邮箱）。三个标识原样留着 */
+/** 能存进仓的名片：摘要置空；标题、作者等文字里的邮箱遮掉（仓里不存邮箱）。三个标识不改字，DOI 里带邮箱的整个不要 */
 export function storableCard(card: EvidenceWorkCard): EvidenceWorkCard {
   const clean = (v: unknown): unknown => {
     if (typeof v === 'string') return maskEmails(v)
@@ -35,7 +35,7 @@ export function storableCard(card: EvidenceWorkCard): EvidenceWorkCard {
     return v !== null && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)])) : v
   }
   const c = publicWorkCard(card)
-  return { ...(clean(c) as EvidenceWorkCard), id: c.id, doi: c.doi, pmid: c.pmid }
+  return { ...(clean(c) as EvidenceWorkCard), id: c.id, doi: c.doi && findEmail(c.doi) ? null : c.doi, pmid: c.pmid }
 }
 
 export function createOpenAlex(deps: OpenAlexDeps = {}) {

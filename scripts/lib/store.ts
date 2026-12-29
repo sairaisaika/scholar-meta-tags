@@ -203,27 +203,35 @@ export function isWorkKey(key: unknown): key is string {
   }
 }
 
-/** `@` 左边：引号里的一段，或一串不含空白、括号与标点的字（中文名、撇号都算）。`…` 不算——那是遮过的 */
-const EMAIL_LEFT = /(?:\\?"[^"\n]{1,60}"|[^\s@"<>()[\]{},;:\\/…，。；：、（）「」“”]+)$/u
+/** `@` 左边：引号里的一段（里面要有字，JSON 的 `":"` 不算），或一串不含空白、括号与标点的字（中文名、撇号都算）。`…` 不算——那是遮过的 */
+const EMAIL_LEFT = /(?:\\?"(?=[^"]*[\p{L}\p{N}])[^"\r\n]{1,65}"|[^\s@"<>()[\]{},;:\\/…，。；：、（）「」“”]+)$/u
 /** `@` 右边：域名，最后一段要是字母（`lib@1.2.3` 是版本号，不是邮箱） */
-const EMAIL_RIGHT = /^(?:[\p{L}\p{N}_-]+\.)+(?:xn--[\w-]+|\p{L}{2,})/u
+const EMAIL_RIGHT = /^(?:[\p{L}\p{M}\p{N}_-]+\.)+(?:xn--[\w-]+|\p{L}[\p{L}\p{M}]+)/u
 
-/** 找第一个像邮箱的片段。只在每个 `@` 两侧的有限窗口里匹配，长文件也是线性时间（整段跑正则在长串单词字符上会平方级回溯） */
-export function findEmail(content: string): string | null {
+/** 逐个找像邮箱的片段。只在每个 `@` 两侧的有限窗口里匹配，长文件也是线性时间（整段跑正则在长串单词字符上会平方级回溯） */
+function* emailsIn(content: string): Generator<{ start: number; end: number; text: string }> {
   for (let i = content.indexOf('@'); i >= 0; i = content.indexOf('@', i + 1)) {
-    const left = EMAIL_LEFT.exec(content.slice(Math.max(0, i - 64), i))
-    const right = EMAIL_RIGHT.exec(content.slice(i + 1, i + 1 + 255))
-    if (left && right) return `${left[0]}@${right[0]}`
+    const left = EMAIL_LEFT.exec(content.slice(Math.max(0, i - 70), i))
+    const right = left && EMAIL_RIGHT.exec(content.slice(i + 1, i + 1 + 255))
+    if (left && right) yield { start: i - left[0].length, end: i + 1 + right[0].length, text: `${left[0]}@${right[0]}` }
   }
+}
+export function findEmail(content: string): string | null {
+  for (const e of emailsIn(content)) return e.text
   return null
 }
 /** 报告里印邮箱时只留首字母与域名（报告本身是公开的） */
-export const maskEmail = (email: string): string => email.replace(/^(.).*(@.*)$/u, '$1…$2')
+export const maskEmail = (email: string): string => `${[...email][0] ?? ''}…${email.slice(email.lastIndexOf('@'))}`
 /** 一段文字里的邮箱全遮掉：要公开出去的话（回执、日志）与外部来的名片都过这一道 */
 export function maskEmails(content: string): string {
-  let out = content
-  for (let email = findEmail(out); email; email = findEmail(out)) out = out.split(email).join(maskEmail(email))
-  return out
+  let out = ''
+  let at = 0
+  for (const e of emailsIn(content)) {
+    if (e.start < at) continue
+    out += content.slice(at, e.start) + maskEmail(e.text)
+    at = e.end
+  }
+  return out + content.slice(at)
 }
 
 // ── 数据 ─────────────────────────────────────────────────────────────────────────
