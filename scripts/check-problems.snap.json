@@ -64,6 +64,14 @@
     "what": "bad_concept"
    },
    {
+    "where": "bindings.json",
+    "what": "not a list"
+   },
+   {
+    "where": "frames.json",
+    "what": "not a list"
+   },
+   {
     "where": "candidates.json",
     "what": "does not match data/model-candidates"
    }
@@ -348,6 +356,10 @@
    {
     "where": "works/3e.jsonl",
     "what": "shard listed in manifest is missing"
+   },
+   {
+    "where": "bindings.json",
+    "what": "not a list"
    },
    {
     "where": "suggestions/zz.jsonl",

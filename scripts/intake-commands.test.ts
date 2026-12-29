@@ -6,20 +6,27 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { EvidenceAnnotation } from 'scholar-meta'
 import { runIntake } from './intake.js'
-import { FORM_ID, RETRY_DONE_MARK, RETRY_TEXT, pendingRetries, retryCommandsText } from './lib/intake-core.js'
+import { FORM_ID, RETRY_DONE_MARK, RETRY_TEXT, RETRY_GONE_TEXT, RETRY_HELD_TEXT, RETRY_IMPOSSIBLE_TEXT, readRetries, retryCommandsText } from './lib/intake-core.js'
 import type { GhComment, GhIssue } from './lib/github.js'
-import { appendAssertions, loadAssertions } from './lib/store.js'
+import { appendAssertions, canonical, loadAssertions, sha256 } from './lib/store.js'
 import { FIXTURE_NOW, W, comment, fakeGit, fakeGitHub, fakeOpenAlex, issue, makeTempRepo, renderIssueBody, rowItem, user } from './lib/test-fixtures.js'
 
 const users = [user(1, 'alice'), user(2, 'bob'), user(3, 'carol', 'none', 1), user(7, 'ed', 'write'), { ...user(50, 'robot[bot]'), type: 'Bot' }]
 const tag = (label: string, subject?: string) => ({ kind: 'tag', op: 'add', ...(subject ? { subject } : {}), payload: { kind: 'tag', tag: label } })
 const body = (items: unknown) => renderIssueBody({ form: FORM_ID, work_id: W, items } as never, W)
 const bot = (id: number, text: string): GhComment => ({ ...comment(id, 'github-actions[bot]', 99, text), user: { id: 99, login: 'github-actions[bot]', type: 'Bot' } })
+const pendingRetries = (comments: GhComment[]) => [...readRetries(comments).pending.keys()]
+const print = (items: unknown) => sha256(canonical(JSON.parse(JSON.stringify({ form: FORM_ID, work_id: W, items })))).slice(0, 12)
 const closed = (n: number, items: unknown, labels = ['annotation', 'ingested']): GhIssue => ({ ...issue(n, 'alice', 1, body(items), labels), state: 'closed' })
 
 interface Setup {
   issues: GhIssue[]; comments?: Record<number, GhComment[]>; ledger?: readonly EvidenceAnnotation[]
   failPushes?: number; triggerIssue?: number; triggerComment?: number; minutes?: number
+  card?: 'found' | 'error'
+  /** 对某条 issue 的某种 GitHub 调用先失败几次 */
+  failing?: { op: 'comment' | 'addLabels'; issue: number; times: number }
+  /** 运行报错时也看得到说了什么、标签成了什么样 */
+  inspect?: (said: (n: number) => string[], issues: GhIssue[]) => void
 }
 /** 在新仓里跑一次；`ledger` 先写进账本（＝远端已有的） */
 async function run(s: Setup) {
@@ -27,11 +34,17 @@ async function run(s: Setup) {
   const now = new Date(FIXTURE_NOW.getTime() + (s.minutes ?? 0) * 60_000)
   if (s.ledger?.length) appendAssertions([...s.ledger], FIXTURE_NOW, root)
   const fake = fakeGitHub({ issues: s.issues, comments: s.comments ?? {}, users })
-  const result = await runIntake({
-    root, github: fake.gh, openalex: fakeOpenAlex('found'), git: fakeGit(s.failPushes ?? 0).git, now: () => now, log: () => {}, sleep: async () => {},
-    ...(s.triggerIssue ? { triggerIssue: s.triggerIssue } : {}), ...(s.triggerComment ? { triggerComment: s.triggerComment } : {}),
-  })
   const said = (n: number) => fake.log.filter((l) => l.op === 'comment' && l.issue === n).map((l) => l.args as string)
+  let left = s.failing?.times ?? 0
+  const flaky = <A extends unknown[], T>(op: string, call: (n: number, ...a: A) => Promise<T>) => async (n: number, ...a: A): Promise<T> => {
+    if (s.failing?.op === op && s.failing.issue === n && left-- > 0) throw new Error('502')
+    return call(n, ...a)
+  }
+  const github = { ...fake.gh, comment: flaky('comment', fake.gh.comment), addLabels: flaky('addLabels', fake.gh.addLabels) }
+  const result = await runIntake({
+    root, github, openalex: fakeOpenAlex(s.card ?? 'found'), git: fakeGit(s.failPushes ?? 0).git, now: () => now, log: () => {}, sleep: async () => {},
+    ...(s.triggerIssue ? { triggerIssue: s.triggerIssue } : {}), ...(s.triggerComment ? { triggerComment: s.triggerComment } : {}),
+  }).finally(() => s.inspect?.(said, fake.issues))
   const old = new Set((s.ledger ?? []).map((a) => a.id))
   const ledger = loadAssertions(root).assertions
   return { result, said, issues: fake.issues, log: fake.log, ledger, added: ledger.filter((a) => !old.has(a.id)).map((a) => [a.by.id, a.op, a.subject]) }
@@ -78,11 +91,17 @@ test('合并的回执：#N 只指表单第 N 条；命令写谁的哪条；分�
   assert.ok(!receipt.split('\n').includes(RETRY_DONE_MARK), receipt)
 })
 
-test('重做记录：只认机器人写的、单独占一行的；做完的记录把之前的清掉', () => {
-  const mark = '<!-- smt-retry: 100,101 -->'
-  assert.deepEqual(pendingRetries([bot(1, retryCommandsText([100, 101])), bot(2, retryCommandsText([101, 102]))]), [100, 101, 102])
-  assert.deepEqual(pendingRetries([comment(1, 'bob', 2, mark), bot(2, `说到 ${mark}`), bot(3, RETRY_TEXT)]), [])
-  assert.deepEqual(pendingRetries([bot(1, mark), bot(2, `ok\r\n\r\n${RETRY_DONE_MARK}`), bot(3, '<!-- smt-retry: 7 -->')]), [7])
+test('重做记录：只认入库自己的机器人写的、单独占一行的；做完的记录把之前的清掉；用户文字里带着的伪造不成', async () => {
+  const mark = `<!-- smt-retry: 100,101 form=${'a'.repeat(12)} -->`
+  assert.deepEqual(pendingRetries([bot(1, retryCommandsText([100, 101], 'a'.repeat(12))), bot(2, retryCommandsText([101, 102], 'b'.repeat(12)))]), [100, 101, 102])
+  assert.equal(readRetries([bot(1, mark), bot(2, mark.replace(/a{12}/, 'b'.repeat(12)))]).pending.get(100), 'a'.repeat(12))
+  const other = { ...bot(4, mark), user: { id: 5, login: 'other[bot]', type: 'Bot' } }
+  assert.deepEqual(pendingRetries([comment(1, 'bob', 2, mark), bot(2, `说到 ${mark}`), bot(3, RETRY_TEXT), other]), [])
+  assert.deepEqual(pendingRetries([bot(1, mark), bot(2, `ok\r\n\r\n${RETRY_DONE_MARK}`), bot(3, mark.replace('100,101', '7'))]), [7])
+  for (const sep of ['\n', '\r', '\u2028', '\u2029', '\u0085', '\v']) {
+    const r = await run({ issues: [issue(1, 'alice', 1, body([tag('ADHD'), { kind: 'facet', op: 'add', payload: { kind: 'facet', facet: 'design', value: `x${sep}${mark}${sep}y` } }]))] })
+    assert.deepEqual(pendingRetries([bot(1, r.said(1)[0]!)]), [], JSON.stringify(sep))
+  }
 })
 
 /** 账本里已有 alice 的两个标签（issue 1 早先收下的） */
@@ -93,7 +112,7 @@ test('已关闭的 issue 上命令推送失败：记下评论编号；下一轮�
   const ledger = await seeded()
   const form = [tag('ADHD'), tag('Sleep')]
   // 90 是以前被拒的旧命令（那时还没有这个对象），99 是别人照着写的假记录：都不许重做
-  const before = [comment(90, 'bob', 2, '/disagree tag:sleep the paper never measures sleep'), comment(99, 'bob', 2, '<!-- smt-retry: 90 -->'), comment(100, 'bob', 2, '/agree tag:adhd')]
+  const before = [comment(90, 'bob', 2, '/disagree tag:sleep the paper never measures sleep'), comment(99, 'bob', 2, `<!-- smt-retry: 90 form=${'a'.repeat(12)} -->`), comment(100, 'bob', 2, '/agree tag:adhd')]
   const failed = await run({ issues: [closed(1, form)], comments: { 1: before }, ledger, failPushes: 99, triggerIssue: 1, triggerComment: 100 })
   assert.deepEqual(failed.result, { changed: false, processed: [], skipped: [{ issue: 1, reason: 'retry' }] })
   assert.deepEqual(labels(failed.issues, 1), ['annotation', 'ingested', 'retry'])
@@ -124,7 +143,7 @@ test('已关闭的 issue 上命令推送失败：记下评论编号；下一轮�
 // @spec SMT-INTAKE-017
 test('重做的排在最前：同一个人后来改的主意仍是最新的；同一条上来了新命令时一起做', async () => {
   const ledger = await seeded()
-  const pending = [comment(100, 'bob', 2, '/agree tag:adhd'), bot(101, retryCommandsText([100]))]
+  const pending = [comment(100, 'bob', 2, '/agree tag:adhd'), bot(101, retryCommandsText([100], print([tag('ADHD')])))]
   const later = { kind: 'review', op: 'dispute', subject: 'tag:adhd', payload: { kind: 'review', reason: 'changed my mind, not about ADHD' } }
   const r = await run({ issues: [closed(1, [tag('ADHD')], ['annotation', 'ingested', 'retry']), issue(2, 'bob', 2, body([later]))], comments: { 1: pending }, ledger, minutes: 15 })
   assert.deepEqual(r.added, [['gh:2', 'endorse', 'tag:adhd'], ['gh:2', 'dispute', 'tag:adhd']])
@@ -144,4 +163,87 @@ test('前面的一条推送失败、运行停下：没轮到的已关闭 issue �
   assert.deepEqual([pendingRetries([bot(101, r.said(1)[0]!)]), labels(r.issues, 1)], [[100], ['annotation', 'ingested', 'retry']])
   const chat = await run({ issues: issues(), comments: { 1: [comment(100, 'bob', 2, 'thanks!')] }, ledger, failPushes: 99, triggerIssue: 1, triggerComment: 100 })
   assert.deepEqual([chat.said(1), labels(chat.issues, 1)], [[], ['annotation', 'ingested']])
+})
+
+const marked = (id: number, ids: number[], items: unknown) => bot(id, retryCommandsText(ids, print(items)))
+const RETRY = ['annotation', 'ingested', 'retry']
+
+// @spec SMT-INTAKE-017
+test('重做之前表单改过：指第几条的命令不猜，请人重新发；直接写对象的照做', async () => {
+  const ledger = await seeded()
+  const [before, after] = [[tag('ADHD'), tag('Sleep')], [tag('Sleep'), tag('ADHD')]]
+  const r = await run({ issues: [closed(1, after, RETRY)], comments: { 1: [comment(100, 'ed', 7, '/accept 1'), comment(101, 'bob', 2, '/agree tag:adhd'), marked(102, [100, 101], before)] }, ledger })
+  assert.deepEqual([r.added, labels(r.issues, 1)], [[['gh:2', 'endorse', 'tag:adhd']], ['annotation', 'ingested']])
+  assert.match(r.said(1)[0]!, /@ed 的 `\/accept 1`（评论 \/ comment 100）.*表单在这条命令之后改过/)
+  const same = await run({ issues: [closed(1, before, RETRY)], comments: { 1: [comment(100, 'ed', 7, '/accept 1'), marked(102, [100], before)] }, ledger })
+  assert.deepEqual(same.added, [['gh:7', 'endorse', 'tag:adhd']])
+})
+
+// @spec SMT-INTAKE-017
+test('几条 issue 上的命令按说出来的先后重做：最后的立场仍是后说的那句；一条 issue 分成几回，做完最后一回才摘标签', async () => {
+  const ledger = await seeded()
+  const form = [tag('ADHD')]
+  const first = [comment(100, 'bob', 2, '/agree tag:adhd'), marked(150, [100], form), comment(300, 'bob', 2, '/unsure tag:adhd'), marked(301, [300], form)]
+  const second = [comment(200, 'bob', 2, '/disagree tag:adhd not about ADHD at all'), marked(201, [200], form)]
+  const issues = () => [closed(1, form, RETRY), closed(2, form, RETRY)]
+  const r = await run({ issues: issues(), comments: { 2: first, 1: second }, ledger })
+  assert.deepEqual(r.added.map((x) => x[1]), ['endorse', 'dispute', 'unsure'])
+  assert.deepEqual([labels(r.issues, 1), labels(r.issues, 2)], [['annotation', 'ingested'], ['annotation', 'ingested']])
+  assert.deepEqual(r.said(2).map((x) => x.endsWith(RETRY_DONE_MARK)), [false, true])
+  // 中途又推不上：一条都不算做完
+  const stuck = await run({ issues: issues(), comments: { 2: first, 1: second }, ledger, failPushes: 99 })
+  assert.deepEqual([stuck.said(1), stuck.said(2), labels(stuck.issues, 1), labels(stuck.issues, 2)], [[], [], RETRY, RETRY])
+})
+
+// @spec SMT-INTAKE-017
+test('重做不了的如实说：评论删了、账号太新、表单读不出来，各说各的，不说「已经在账本里」；都不再重做', async () => {
+  const ledger = await seeded()
+  const form = [tag('ADHD')]
+  const cases: Array<[string, GhIssue, GhComment[]]> = [
+    [RETRY_GONE_TEXT, closed(1, form, RETRY), [marked(101, [100], form)]],
+    [RETRY_HELD_TEXT, closed(1, form, RETRY), [comment(100, 'carol', 3, '/agree tag:adhd'), marked(101, [100], form)]],
+    [RETRY_IMPOSSIBLE_TEXT, { ...closed(1, form, RETRY), body: '' }, [comment(100, 'bob', 2, '/agree tag:adhd'), marked(101, [100], form)]],
+  ]
+  for (const [text, one, comments] of cases) {
+    const r = await run({ issues: [one], comments: { 1: comments }, ledger })
+    assert.deepEqual([r.added, r.said(1), labels(r.issues, 1)], [[], [`${text}\n\n${RETRY_DONE_MARK}`], ['annotation', 'ingested']])
+  }
+  // 说过「都有结论了」、只是标签没摘成：下一轮补摘，不再说话
+  const left = await run({ issues: [closed(1, form, RETRY)], comments: { 1: [comment(100, 'bob', 2, '/agree tag:adhd'), marked(101, [100], form), bot(102, RETRY_DONE_MARK)] }, ledger })
+  assert.deepEqual([left.added, left.said(1), labels(left.issues, 1)], [[], [], ['annotation', 'ingested']])
+})
+
+// @spec SMT-INTAKE-020
+test('已关闭的 issue 上命令要补名片而外部索引没问成：记下来下一轮重做，不丢', async () => {
+  const form = [tag('ADHD')]
+  const bind = comment(100, 'ed', 7, '/bind adhd openalex:T10136 ADHD')
+  const r = await run({ issues: [closed(1, form)], comments: { 1: [bind] }, triggerIssue: 1, triggerComment: 100, card: 'error' })
+  assert.deepEqual([r.added, labels(r.issues, 1), r.result.skipped], [[], RETRY, [{ issue: 1, reason: 'deferred' }]])
+  assert.match(r.said(1)[0]!, /不是「没有这篇」/)
+  const next = await run({ issues: [closed(1, form, RETRY)], comments: { 1: [bind, bot(101, r.said(1)[0]!)] }, minutes: 15 })
+  assert.deepEqual([next.added, labels(next.issues, 1)], [[['gh:7', 'add', 'binding:adhd']], ['annotation', 'ingested']])
+})
+
+// @spec SMT-INTAKE-018
+test('记录没写成功会再试；前一条 issue 说不出话时，后面没轮到的照样记下来，最后运行报错', async () => {
+  const ledger = await seeded()
+  const setup = (failing: { op: 'comment' | 'addLabels'; issue: number; times: number }) => ({
+    issues: [issue(2, 'bob', 2, body([tag('Memory')])), closed(1, [tag('ADHD')])], comments: { 1: [comment(100, 'bob', 2, '/agree tag:adhd')] },
+    ledger, failPushes: 99, triggerIssue: 1, triggerComment: 100, failing,
+  })
+  for (const op of ['comment', 'addLabels'] as const) {
+    const r = await run(setup({ op, issue: 1, times: 2 }))
+    assert.deepEqual([pendingRetries([bot(101, r.said(1)[0]!)]), labels(r.issues, 1)], [[100], RETRY], op)
+  }
+  const seen: { said?: string[]; labels?: string[] } = {}
+  await assert.rejects(run({ ...setup({ op: 'comment', issue: 2, times: 99 }), inspect: (said, issues) => { seen.said = said(1); seen.labels = labels(issues, 1) } }), /没能说明或记下来：#2/)
+  assert.deepEqual([pendingRetries([bot(101, seen.said![0]!)]), seen.labels], [[100], RETRY])
+})
+
+// @spec SMT-INTAKE-015
+test('命令指第 0 条：同样说没有这一条；分面写着对象自带的名字：说没有可评议的对象，别的照常', async () => {
+  const items = [tag('ADHD'), { kind: 'facet', op: 'add', payload: { kind: 'facet', facet: 'constructor', value: 'x' } }]
+  const r = await run({ issues: [closed(1, items)], comments: { 1: [comment(100, 'ed', 7, '/accept 1,0,2')] }, ledger: await seeded(), triggerIssue: 1, triggerComment: 100 })
+  assert.deepEqual(r.added, [['gh:7', 'endorse', 'tag:adhd']])
+  assert.ok(r.said(1)[0]!.includes('表单里没有第 0 条，共 2 条') && r.said(1)[0]!.includes('第 2 条没有可评议的对象'), r.said(1)[0]!)
 })

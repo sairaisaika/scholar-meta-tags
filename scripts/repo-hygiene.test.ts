@@ -373,7 +373,7 @@ const WIDE_LINES: Record<string, number> = {
   'scripts/evaluate.ts': 17,
   'scripts/export.ts': 1,
   'scripts/import.ts': 1,
-  'scripts/intake.ts': 4,
+  'scripts/intake.ts': 3,
   'scripts/lib/abstract-runs.ts': 21,
   'scripts/lib/candidates.ts': 3,
   'scripts/lib/check-append-only.ts': 6,
@@ -419,7 +419,7 @@ const WIDE_LINES: Record<string, number> = {
 }
 
 /** 超宽行的合计上限。只许改小。 */
-const WIDE_LINES_TOTAL = 304
+const WIDE_LINES_TOTAL = 303
 
 interface FunctionSpan { name: string; line: number; lines: number }
 

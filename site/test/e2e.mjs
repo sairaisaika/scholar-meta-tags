@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { SEL, USAGE, checkNameProblems, createRunner, expected404, go, onlyInFlight, open, openBrowser, openRoots, parseArgs, payloadOf, setLocale, settled, shard, suggestionShard, text } from './harness.mjs'
+import { SEL, USAGE, checkNameProblems, createRunner, expected404, go, injected500, onlyInFlight, open, openBrowser, openRoots, parseArgs, payloadOf, setLocale, settled, shard, suggestionShard, text } from './harness.mjs'
 
 // --help / -h：只打印用法，不起浏览器、不读构建目录
 const args = parseArgs(process.argv.slice(2))
@@ -390,7 +390,7 @@ segment('frames: one tag in two places, failed shard', async (s) => {
       check('frames: a failed shard fetch is not shown as none', ftx.includes('没取到') && !ftx.includes('还没有这一篇'), ftx.slice(0, 120))
       await p.unroute('**/neighbors/*.jsonl')
       const injected = consoleErrors.splice(before)
-      consoleErrors.push(...injected.filter((e) => !/Failed to load resource.*500/.test(e)))
+      consoleErrors.push(...injected.filter((e) => !injected500(e)))
     }
   }
 })
@@ -472,7 +472,7 @@ segment('suggestions: fetch failure', async (s) => {
   // 这一步的 500 是故意注入的：只把它造成的「资源加载失败」从控制台记录里拿掉，别的错误照样算
   {
     const injected = consoleErrors.splice(beforeInjected)
-    consoleErrors.push(...injected.filter((e) => !/Failed to load resource.*500/.test(e)))
+    consoleErrors.push(...injected.filter((e) => !injected500(e)))
   }
 })
 
@@ -1199,7 +1199,7 @@ segment('no export', async (s) => {
   noexportErrs = consoleErrors.slice(errsBefore)
 })
 
-const realErrors = () => consoleErrors.filter((e) => !expected404(e, url.nodata))
+const realErrors = () => consoleErrors.filter((e) => !expected404(e, { noExport: url.nodata, listed: roots.listed }))
 // 每条消息前面带着出处的段名（台面记的）：这一条不过时，单跑括号里那一段
 segment('console', async () => {
   // @spec SMT-SITE-011

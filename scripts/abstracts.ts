@@ -186,6 +186,17 @@ export function discard(root: string, dir: string) {
   return { discarded: d, removed }
 }
 
+/** 与已有的那份合好，回一个写下去的动作。已有的在这里就读进来：它坏了当场停（那时摘要还在），不等摘要删了才发现 */
+function mergeInto<I extends { work_id: string }, F extends { items: I[] }>(target: string, fresh: F): () => void {
+  if (fresh.items.length === 0) return () => {}
+  if (!existsSync(target)) return () => write(target, fresh)
+  let old: F
+  try { old = json(target) as F } catch { throw new Error(`已有的 ${target} 不是合法的 JSON；摘要留着，修好它再 build`) }
+  if (!Array.isArray(old?.items)) throw new Error(`已有的 ${target} 里没有 items；摘要留着，修好它再 build`)
+  const merged = { ...old, items: mergeByWork(old.items, fresh.items) }
+  return () => write(target, merged)
+}
+
 /**
  * 按去处算出要写的东西：写到哪、报告、怎么写（`writeOut` 留到摘要删干净之后再调）。只按「装成什么」分两支，不按任务名分。
  * 同一版本已有的文件：只按作品合并条目，文件头不动；没有新条目就不改文件。
@@ -196,21 +207,11 @@ function packOutput(
   if (pack.into === 'candidates') {
     const r = pack.build(input)
     const target = join(root, PACK_DIR.candidates, `${run.model_id}-${run.version}.json`)
-    const writeOut = () => {
-      if (!r.file.items.length) return
-      if (existsSync(target)) { const old = json(target) as CandidateFile; write(target, { ...old, items: mergeByWork(old.items, r.file.items) }) }
-      else write(target, r.file)
-    }
-    return { target, report: r.report, writeOut }
+    return { target, report: r.report, writeOut: mergeInto(target, r.file) }
   }
   const r = pack.build(input)
   const target = join(root, PACK_DIR.package, `${run.model_id}-${run.version}-001.json`)
-  const writeOut = () => {
-    if (!r.pkg.items.length) return
-    if (existsSync(target)) { const old = json(target) as TagPackage; write(target, { ...old, items: mergeByWork(old.items, r.pkg.items) }) }
-    else write(target, r.pkg)
-  }
-  return { target, report: r.report, writeOut }
+  return { target, report: r.report, writeOut: mergeInto(target, r.pkg) }
 }
 
 /**

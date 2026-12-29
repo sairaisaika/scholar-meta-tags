@@ -53,6 +53,16 @@ function readExportJson<T>(dir: string, name: string): { index: T } | { problems
   try { return { index: JSON.parse(readFileSync(indexFile, 'utf8')) as T } } catch { return { problems: [{ where: name, what: 'not JSON' }] } }
 }
 
+/** 读一份列着分片的文件（清单、旁路索引）：另查形状撑得住往下核对——是对象、`shards` 是一列、每片写了路径 */
+function readShardIndex<T extends { shards?: Array<{ path: string }> }>(dir: string, name: string): { index: T } | { problems: Problem[] } {
+  const loaded = readExportJson<T | null>(dir, name)
+  if ('problems' in loaded) return loaded
+  const { index } = loaded
+  const shards: unknown = index !== null && typeof index === 'object' && !Array.isArray(index) ? (index.shards ?? []) : null
+  const ok = Array.isArray(shards) && shards.every((s: { path?: unknown } | null) => typeof s?.path === 'string')
+  return ok ? { index: index! } : { problems: [{ where: name, what: 'not in the expected shape (an object whose shards each have a path)' }] }
+}
+
 /** 旁路文件的目录里，索引没列的文件 */
 function unlistedFiles(dir: string, kind: 'suggestions' | 'neighbors', listed: ReadonlySet<string>): Problem[] {
   const out: Problem[] = []
@@ -93,7 +103,7 @@ function checkNeighborRow(row: JsonlLine<NeighborRow>, s: ShardEntry, seen: Set<
  * 每篇只出现一次。内容由引擎算，这里只核对文件是不是导出写出来的那一份。
  */
 export function checkNeighbors(dir: string): Problem[] {
-  const loaded = readExportJson<{ counts?: { works?: number }; shards?: ShardEntry[] }>(dir, 'neighbors.json')
+  const loaded = readShardIndex<{ counts?: { works?: number }; shards?: ShardEntry[] }>(dir, 'neighbors.json')
   if ('problems' in loaded) return named('export.neighbors', loaded.problems)
   const { index } = loaded
   const out: Problem[] = []
@@ -158,7 +168,7 @@ function countLedgerSuggestions(root: string): number {
  */
 export function checkSuggestions(dir: string, root?: string): Problem[] {
   type Index = { counts?: { works?: number; suggestions?: number }; shards?: Array<ShardEntry & { suggestions: number }> }
-  const loaded = readExportJson<Index>(dir, 'suggestions.json')
+  const loaded = readShardIndex<Index>(dir, 'suggestions.json')
   if ('problems' in loaded) return named('export.suggestions', loaded.problems)
   const { index } = loaded
   const out: Problem[] = []
@@ -195,17 +205,17 @@ interface ExportRun {
   root: string | undefined
   shardProblems: Problem[]
   read: ReturnType<typeof readCommunityExport>
-  /** 绑定、概念、框架三个文件里不在或不是 JSON 的 */
+  /** 绑定、概念、框架三个文件里不在、不是 JSON、不是一列的 */
   extraProblems: Problem[]
 }
 export interface ExportRule { id: string; check(run: ExportRun): Problem[] }
 
-/** 候选数字旁路文件：与仓里的候选重算出来的逐字节相同。概念表读不到（清单引擎不认、概念文件坏了）就无从重算：不比，免得把人引去查候选文件 */
+/** 候选数字旁路文件：在不在；与仓里的候选重算出来的逐字节相同。概念表读不到（清单引擎不认、概念文件坏了）就无从重算：不比，免得把人引去查候选文件 */
 function checkCandidatesFile(run: ExportRun & { root: string }): Problem[] {
-  if (!run.read.ok || run.extraProblems.some((p) => p.where === 'concepts.json')) return []
   const f = join(run.dir, 'candidates.json')
-  const expected = buildCandidates(loadCandidates(run.root, new Set(loadWorks(run.root).keys())).files, run.read.value.concepts)
   if (!existsSync(f)) return [{ where: 'candidates.json', what: 'missing' }]
+  if (!run.read.ok || run.extraProblems.some((p) => p.where === 'concepts.json')) return []
+  const expected = buildCandidates(loadCandidates(run.root, new Set(loadWorks(run.root).keys())).files, run.read.value.concepts)
   if (sha256(readFileSync(f)) !== candidatesHash(expected)) return [{ where: 'candidates.json', what: 'does not match data/model-candidates' }]
   return []
 }
@@ -233,7 +243,7 @@ export const EXPORT_RULES: readonly ExportRule[] = [
 ]
 
 /** 读进一份导出：清单、清单列的每个作品分片（顺手核对）、绑定与概念与框架三个文件，交给引擎读回。
- * 那三个文件导出总会写：不在、不是 JSON 都点名报；是 JSON 而形状不对的归引擎报 */
+ * 那三个文件导出总会写：不在、不是 JSON、不是一列都点名报；一列里的每一条成不成形归引擎管 */
 function openExport(dir: string, root: string | undefined, manifest: Manifest): ExportRun {
   const shardProblems: Problem[] = []
   const shards: unknown[] = []
@@ -245,8 +255,8 @@ function openExport(dir: string, root: string | undefined, manifest: Manifest): 
   const extraProblems: Problem[] = []
   const extra = (name: string): unknown => {
     const loaded = readExportJson<unknown>(dir, name)
-    if ('index' in loaded) return loaded.index
-    extraProblems.push(...loaded.problems)
+    if ('index' in loaded && Array.isArray(loaded.index)) return loaded.index
+    extraProblems.push(...('problems' in loaded ? loaded.problems : [{ where: name, what: 'not a list' }]))
     return undefined
   }
   const read = readCommunityExport(manifest, shards, { bindings: extra('bindings.json'), concepts: extra('concepts.json'), frames: extra('frames.json') })
@@ -257,7 +267,7 @@ function openExport(dir: string, root: string | undefined, manifest: Manifest): 
 export function checkExport(dir: string, root?: string, rules: readonly ExportRule[] = EXPORT_RULES): Problem[] {
   const manifestFile = join(dir, 'manifest.json')
   if (!existsSync(manifestFile)) return [{ where: dir, what: 'manifest.json missing', rule: 'export.manifest' }]
-  const manifest = readExportJson<Manifest>(dir, 'manifest.json')
+  const manifest = readShardIndex<Manifest>(dir, 'manifest.json')
   if ('problems' in manifest) return named('export.manifest', manifest.problems)
   const run = openExport(dir, root, manifest.index)
   return rules.flatMap((rule) => named(rule.id, rule.check(run)))

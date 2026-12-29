@@ -14,6 +14,7 @@ import type {
   EvidenceAnnotation, EvidenceAnnotationKind, EvidenceAnnotationOp, EvidenceAnnotationPayload, EvidenceCommunityDecision, EvidenceDirection,
   EvidenceIntakeIssueCode, EvidenceRowContextInput, EvidenceRowEffectInput, EvidenceTrustTier,
 } from 'scholar-meta'
+import { BOT_NAME } from './git.js'
 import { annotationId, isWorkKey } from './store.js'
 import type { SmtConfig, FacetVocab } from './store.js'
 import type { Permission } from './github.js'
@@ -94,7 +95,7 @@ export function parseCommand(body: string | null | undefined): Command | null {
 }
 
 const parseItemNumbers = (s: string): number[] =>
-  [...new Set(s.split(',').map((x) => Number(x.replace(/^#/, ''))).filter((n) => Number.isInteger(n) && n >= 1))]
+  [...new Set(s.split(',').map((x) => x.replace(/^#/, '')).filter((x) => /^-?\d+$/.test(x)).map(Number))]
 
 /** 命令原文，写进回执用：只留命令与它指的东西，理由不重复一遍（评论里看得到） */
 export function commandText(body: string | null | undefined): string {
@@ -130,7 +131,7 @@ export function commandToItems(
       const problems: CommandProblem[] = []
       if (numbers.length === 0) problems.push({ form: null, detail: `表单里没有可评议的条目，共 ${form.length} 条 / nothing to review among the ${form.length} form items` })
       for (const n of numbers) {
-        if (n > form.length) {
+        if (n < 1 || n > form.length) {
           problems.push({ form: null, detail: `表单里没有第 ${n} 条，共 ${form.length} 条 / the form has no item ${n} (${form.length} in total)` })
           continue
         }
@@ -310,7 +311,7 @@ export function validateSubmission(raw: unknown, actor: Actor, ctx: IntakeContex
     const built = buildItem(kind, op, subjectIn, rawItem.payload, { actor, ctx, workId, index, proposed, rowsOnWork, ignored: out.ignored })
     if (!built.ok) { reject(index, subjectIn, built.code, built.detail); return }
     const { subject, payload } = built
-    // 备注一律不存：旧页面把原文引文写在这里，而账本不存原文
+    // 断言的备注一律不存（独立性判断自己的说明是另一栏，照存）：旧页面把原文引文写在这里，而账本不存原文
     if (text(rawItem.note)) out.ignored.push({ index, subject, field: 'note' })
     const base = { work_id: workId, kind, op, subject, by, payload, source: { issue: ctx.source.issue, comment: ctx.source.comment ?? null, form: ctx.source.form } }
     const id = annotationId(base)
@@ -352,10 +353,15 @@ function proposalSubject(item: unknown, actor: Actor, ctx: IntakeContext, workId
  * `validateSubmission` 判。每条拒收与剥掉的字段都带着出处，回执据此写「谁的哪条命令」。
  */
 export function validateCommand(
-  cmd: Command, input: { submission: unknown; workId: string; comment: { id: number; body: string | null } }, actor: Actor, ctx: IntakeContext,
+  cmd: Command, input: { submission: unknown; workId: string; comment: { id: number; body: string | null }; formChanged?: boolean },
+  actor: Actor, ctx: IntakeContext,
 ): IntakeResult {
-  const { submission, workId, comment } = input
-  const { items, problems } = commandToItems(cmd, submission, (item) => proposalSubject(item, actor, ctx, workId))
+  const { submission, workId, comment, formChanged } = input
+  // 重做时表单已经改过：「第 N 条」指的可能是别的东西，不猜，请人重新发
+  const stale = formChanged === true && (cmd.cmd === 'accept' || cmd.cmd === 'reject')
+  const { items, problems } = stale
+    ? { items: [], problems: [{ form: null, detail: FORM_CHANGED_DETAIL }] }
+    : commandToItems(cmd, submission, (item) => proposalSubject(item, actor, ctx, workId))
   const r = validateSubmission({ form: FORM_ID, work_id: workId, items: items.map((x) => x.item) }, actor, ctx)
   const from = (form: number | null): CommandOrigin => ({ login: actor.login, command: commandText(comment.body), comment: comment.id, form })
   return {
@@ -397,7 +403,7 @@ function buildTag(_op: EvidenceAnnotationOp, subjectIn: string | null, p: Record
 function buildFacet(_op: EvidenceAnnotationOp, subjectIn: string | null, p: Record<string, unknown>, b: BuildCtx): Built {
   const { ctx } = b
   if (!text(p.facet)) return { ok: false, code: 'facet_unknown' }
-  const spec = ctx.facets.facets[p.facet]
+  const spec = Object.hasOwn(ctx.facets.facets, p.facet) ? ctx.facets.facets[p.facet] : undefined
   if (!spec) return { ok: false, code: 'facet_unknown', detail: p.facet }
   if (p.value === undefined || p.value === null || p.value === '') return { ok: false, code: 'facet_value_unknown', detail: `${p.facet} 没写取值 / no value given` }
   if (!text(p.value) || !spec.values.includes(p.value)) return { ok: false, code: 'facet_value_unknown', detail: `${p.facet} ∌ ${String(p.value)}` }
@@ -556,7 +562,7 @@ export interface ReceiptInput {
   actorLogin: string
 }
 
-const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ')
+const oneLine = (s: string) => s.replace(/[\r\n\v\f\u0085\u2028\u2029]+/g, ' ')
 const esc = (s: string) => oneLine(s.replace(/\|/g, '\\|'))
 
 /** 一条拒收或剥字段出自哪里：`#N` 只指表单第 N 条；命令引出的写谁的哪条命令、哪条评论，指到表单某一条的再写第几条 */
@@ -611,23 +617,46 @@ export const RETRY_TEXT = '写入仓库失败，稍后自动重试。/ Repositor
 
 // ── 没写成的评论命令：记下来，下一轮重做 ─────────────────────────────────────────
 
-/** 单独占一行的记录：`<!-- smt-retry: 100,101 -->` 要重做的评论编号，`<!-- smt-retry: done -->` 之前记的都做完了 */
-const RETRY_MARK = /^<!-- smt-retry: (done|\d+(?:,\d+)*) -->$/gm
+/**
+ * 单独占一行的记录：`<!-- smt-retry: 100,101 form=0a1b2c3d4e5f -->` 是要重做的评论编号与当时表单的指纹，
+ * `<!-- smt-retry: done -->` 说之前记的都有了结论。表单之后改过的话，「第 N 条」指的可能已经是别的东西，靠指纹认出来。
+ */
+const RETRY_MARK = /^<!-- smt-retry: (?:(done)|(\d+(?:,\d+)*) form=([0-9a-f]{12})) -->$/
 export const RETRY_DONE_MARK = '<!-- smt-retry: done -->'
 export const RETRY_ALREADY_TEXT = '上次没写成的命令已经在账本里，不用重做。/ The commands that failed to write are already in the ledger; nothing to redo.'
+export const RETRY_GONE_TEXT = '上次没写成的命令找不到了（评论删了或改过），不再重做。/ The commands that failed to write are gone (comment deleted or edited); not redone.'
+export const RETRY_HELD_TEXT =
+  '上次没写成的命令来自注册不久的账号，这次没有计入，不再重做。/ The commands that failed to write came from an account that is too new; not counted and not redone.'
+export const RETRY_IMPOSSIBLE_TEXT =
+  '上次没写成的命令没法重做：这条 issue 的表单现在读不出来。改好后请重新发命令。/ The failed commands cannot be redone because the form can no longer be read; fix it and send them again.'
+export const FORM_CHANGED_DETAIL = '表单在这条命令之后改过，没有重做，请重新发一条 / the form changed after this command, so it was not redone; please send it again'
+export const COMMAND_DEFERRED_TEXT =
+  '向 OpenAlex 取名片时没问成（不是「没有这篇」）：这条命令下次运行重做。/ '
+  + 'Could not reach OpenAlex for the work card (this is not "no such work"); the command will be redone on the next run.'
 
 /** 已处理过的 issue 上评论命令没写成时的回话：下一轮只重做这几条评论 */
-export const retryCommandsText = (comments: readonly number[]): string => `${RETRY_TEXT}\n\n<!-- smt-retry: ${comments.join(',')} -->`
+export const retryCommandsText = (comments: readonly number[], form: string, why: string = RETRY_TEXT): string =>
+  `${why}\n\n<!-- smt-retry: ${comments.join(',')} form=${form} -->`
 
-/** 这条 issue 上还要重做哪几条评论。只认机器人账号写的记录——谁都能发评论，照着别人写的重做会把旧命令变成最新立场 */
-export function pendingRetries(comments: ReadonlyArray<{ body: string | null; user: { type: string } }>): number[] {
-  const pending = new Set<number>()
+/**
+ * 这条 issue 上还要重做哪几条评论，各自当时的表单指纹；`recorded` ＝ 有没有过记录。
+ * 只认入库自己那个机器人账号写的：别人（包括别的机器人）写的照做，会把旧命令变成最新立场。
+ */
+export function readRetries(
+  comments: ReadonlyArray<{ body: string | null; user: { login: string; type: string } }>,
+): { pending: Map<number, string>; recorded: boolean } {
+  const pending = new Map<number, string>()
+  let recorded = false
   for (const c of comments) {
-    if (c.user.type.toLowerCase() !== 'bot') continue
-    for (const m of (c.body ?? '').replace(/\r\n/g, '\n').matchAll(RETRY_MARK)) {
-      if (m[1] === 'done') pending.clear()
-      else for (const id of m[1]!.split(',')) pending.add(Number(id))
+    if (c.user.type.toLowerCase() !== 'bot' || c.user.login !== BOT_NAME) continue
+    // 只按 \n 分行：回执里转述的用户文字已经去掉了 \n，伪造不出单独一行
+    for (const line of (c.body ?? '').split('\n')) {
+      const m = RETRY_MARK.exec(line.replace(/\r$/, ''))
+      if (!m) continue
+      recorded = true
+      if (m[1]) pending.clear()
+      else for (const id of m[2]!.split(',')) if (!pending.has(Number(id))) pending.set(Number(id), m[3]!)
     }
   }
-  return [...pending]
+  return { pending, recorded }
 }

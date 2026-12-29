@@ -18,12 +18,14 @@ import type { OpenAlex } from './lib/openalex.js'
 import { commitAndPush, realGit } from './lib/git.js'
 import type { GitRunner } from './lib/git.js'
 import {
-  COMMAND_FORM_ID, DEFERRED_TEXT, FORM_ID, HOLD_TEXT, NO_PAYLOAD_TEXT, RETRY_ALREADY_TEXT, RETRY_DONE_MARK, RETRY_TEXT,
-  parseCommand, parseIssueBody, pendingRetries, renderReceipt, retryCommandsText, submissionWorkKey, tierFor, validateCommand, validateSubmission,
+  COMMAND_DEFERRED_TEXT, COMMAND_FORM_ID, DEFERRED_TEXT, FORM_ID, HOLD_TEXT, NO_PAYLOAD_TEXT,
+  RETRY_ALREADY_TEXT, RETRY_DONE_MARK, RETRY_GONE_TEXT, RETRY_HELD_TEXT, RETRY_IMPOSSIBLE_TEXT, RETRY_TEXT,
+  parseCommand, parseIssueBody, readRetries, renderReceipt, retryCommandsText, submissionWorkKey, tierFor, validateCommand, validateSubmission,
 } from './lib/intake-core.js'
 import type { Actor, IntakeContext, IntakeResult, Submission } from './lib/intake-core.js'
 import {
-  REPO_ROOT, appendAssertions, appendWork, cardSnapshot, findWork, loadActors, loadAssertions, loadBlocklist, loadConfig, loadRoles, loadVocab, loadWorks, monthFile, paths, policyOf, rememberActor,
+  REPO_ROOT, appendAssertions, appendWork, canonical, cardSnapshot, findWork, loadActors, loadAssertions, loadBlocklist, loadConfig, loadRoles,
+  loadVocab, loadWorks, monthFile, paths, policyOf, rememberActor, sha256,
 } from './lib/store.js'
 import type { WorkSnapshot } from './lib/store.js'
 import { runMain, showHelp } from './lib/cli.js'
@@ -51,9 +53,10 @@ const has = (issue: GhIssue, label: string) => issue.labels.some((l) => l.name =
 
 /**
  * 待处理的一条 issue；`commandsOnly` ＝ 已经处理过正文、这次只看评论命令。
- * `only` ＝ 只看这几条评论（触发这次运行的那条、上次没写成要重做的那几条）；null ⇒ 全部评论
+ * `only` ＝ 只看这几条评论（触发这次运行的那条、上次没写成要重做的那几条），值是没写成时表单的指纹（第一次看的为 null）；null ⇒ 全部评论。
+ * `last` ＝ 这条 issue 这次运行里的最后一回（重做的命令按说出来的先后排，一条 issue 可能分成几回）
  */
-interface QueueEntry { issue: GhIssue; commandsOnly: boolean; only: ReadonlySet<number> | null }
+interface QueueEntry { issue: GhIssue; commandsOnly: boolean; only: ReadonlyMap<number, string | null> | null; last: boolean }
 /** 一个人在这条 issue 上的一次提交（正文或一条评论命令）与它的校验结果 */
 interface Voice { actor: Actor; result: IntakeResult }
 
@@ -75,6 +78,8 @@ interface IntakeState {
   actors: ReturnType<typeof loadActors>
   all: EvidenceAnnotation[]
   run: IntakeRun
+  /** 这次运行里有命令没写成的已处理 issue：它们的 retry 标签留着 */
+  unfinished: Set<number>
   resolveActor: (login: string) => Promise<Actor | null>
   say: (n: number, body: string) => Promise<void>
   label: (n: number, add: string[], remove: string[]) => Promise<void>
@@ -90,8 +95,8 @@ type IssueOutcome =
   | { exit: 'work_unresolved' }
   | { exit: 'work_rejected'; author: Actor; body: IntakeResult }
   | { exit: 'held'; accepted: EvidenceAnnotation[] }
-  | { exit: 'nothing_new' }
-  | { exit: 'deferred'; accepted: EvidenceAnnotation[] }
+  | { exit: 'nothing_new'; duplicates: number; heldCommenters: string[] }
+  | { exit: 'deferred'; accepted: EvidenceAnnotation[]; comments: number[] }
   | { exit: 'retry'; comments: number[] }
   | { exit: 'done'; author: Actor; workId: string; results: Voice[]; accepted: EvidenceAnnotation[]; duplicates: number; heldCommenters: string[] }
 type Exit = IssueOutcome['exit']
@@ -129,11 +134,11 @@ export async function runIntake(deps: IntakeDeps): Promise<IntakeRun> {
   for (const [i, entry] of queue.entries()) {
     const outcome = await processIssue(state, entry)
     const rule = EXIT_RULES[outcome.exit]
-    await announce(state, entry, outcome)
+    if (!rule.stop) await announce(state, entry, outcome)
     if (rule.rollback && 'accepted' in outcome) removeAll(state.all, outcome.accepted)
     if (rule.record === 'processed') state.run.processed.push(entry.issue.number)
     else state.run.skipped.push({ issue: entry.issue.number, reason: outcome.exit === 'no_payload' ? outcome.code : outcome.exit })
-    if (rule.stop) { await recordRest(state, queue.slice(i + 1)); break }
+    if (rule.stop) { await announceStopped(state, entry, outcome, queue.slice(i + 1)); break }
   }
   return state.run
 }
@@ -175,7 +180,7 @@ function openState(deps: IntakeDeps): IntakeState {
     if (add.length > 0) await gh.addLabels(n, add)
     for (const l of remove) await gh.removeLabel(n, l)
   }
-  return { deps, root, log, now, gh, config, policy, blocklist, vocab, works, actors, all, run, resolveActor, say, label }
+  return { deps, root, log, now, gh, config, policy, blocklist, vocab, works, actors, all, run, unfinished: new Set(), resolveActor, say, label }
 }
 
 /**
@@ -183,36 +188,74 @@ function openState(deps: IntakeDeps): IntakeState {
  * 外加带 `retry` 标签、正文已经处理过的（多半已关闭）：只重做没写成的那几条命令。重做的排在最前——它们说得最早，
  * 排到后面会盖过同一个人后来在别处改的主意。
  */
-async function buildQueue({ gh, deps, log }: IntakeState): Promise<QueueEntry[]> {
+async function buildQueue({ gh, deps, log, label }: IntakeState): Promise<QueueEntry[]> {
   const open = (await gh.listIssues({ labels: LABELS.annotation, state: 'open' })).filter((i) => !has(i, LABELS.ingested) && !has(i, LABELS.rejected))
   const isOpen = (n: number) => open.some((i) => i.number === n)
-  const redo: QueueEntry[] = []
+  const redo: Array<{ issue: GhIssue; comment: number; form: string | null }> = []
   for (const issue of await gh.listIssues({ labels: LABELS.retry, state: 'all' })) {
     if (isOpen(issue.number) || !has(issue, LABELS.annotation)) continue
-    const only = new Set(pendingRetries(await gh.listComments(issue.number)))
-    if (only.size === 0) { log(`#${issue.number} 带着 ${LABELS.retry} 标签，但没有要重做的评论记录：跳过`); continue }
-    if (issue.number === deps.triggerIssue && deps.triggerComment) only.add(deps.triggerComment)
-    redo.push({ issue, commandsOnly: true, only })
+    const { pending, recorded } = readRetries(await gh.listComments(issue.number))
+    if (pending.size === 0) {
+      log(`#${issue.number} 带着 ${LABELS.retry} 标签，但没有要重做的评论记录：跳过`)
+      if (recorded) await label(issue.number, [], [LABELS.retry]) // 都有结论了，只是上次没摘掉标签
+      continue
+    }
+    for (const [comment, form] of pending) redo.push({ issue, comment, form })
+    const fresh = issue.number === deps.triggerIssue ? deps.triggerComment : null
+    if (fresh && !pending.has(fresh)) redo.push({ issue, comment: fresh, form: null })
   }
-  const queue: QueueEntry[] = [...redo, ...open.map((issue) => ({ issue, commandsOnly: false, only: null }))]
+  const queue: QueueEntry[] = [...redoEntries(redo), ...open.map((issue) => ({ issue, commandsOnly: false, only: null, last: true }))]
   if (deps.triggerIssue && !queue.some((e) => e.issue.number === deps.triggerIssue)) {
     const t = await gh.getIssue(deps.triggerIssue)
-    const only = deps.triggerComment ? new Set([deps.triggerComment]) : null
-    if (t && has(t, LABELS.annotation) && !t.pull_request) queue.push({ issue: t, commandsOnly: true, only })
+    const only = deps.triggerComment ? new Map([[deps.triggerComment, null]]) : null
+    if (t && has(t, LABELS.annotation) && !t.pull_request) queue.push({ issue: t, commandsOnly: true, only, last: true })
   }
   return queue
 }
 
-/** 这次运行因推送失败停下时，还没轮到的：正文没处理过的下一轮本来就会再排；只看评论的不会，要把那几条命令记下来 */
-async function recordRest(s: IntakeState, rest: readonly QueueEntry[]): Promise<void> {
-  for (const entry of rest) {
-    if (!entry.commandsOnly || !entry.only) continue
-    const comments = (await s.gh.listComments(entry.issue.number))
-      .filter((c) => entry.only!.has(c.id) && c.user.type.toLowerCase() !== 'bot' && parseCommand(c.body)).map((c) => c.id)
-    if (comments.length === 0) continue
-    await announce(s, entry, { exit: 'retry', comments })
-    s.run.skipped.push({ issue: entry.issue.number, reason: 'retry' })
+/**
+ * 要重做的命令按评论编号（＝说出来的先后）排：同一个人在两条 issue 上先后说的话，重做之后先后不变。
+ * 同一条 issue 上挨着的并成一次；一条 issue 分成几次时，最后那次才算这条 issue 做完（`last`）。
+ */
+function redoEntries(redo: ReadonlyArray<{ issue: GhIssue; comment: number; form: string | null }>): QueueEntry[] {
+  const out: Array<QueueEntry & { only: Map<number, string | null> }> = []
+  for (const { issue, comment, form } of [...redo].sort((x, y) => x.comment - y.comment)) {
+    const prev = out[out.length - 1]
+    if (prev?.issue.number === issue.number) { prev.only.set(comment, form); continue }
+    for (const e of out) if (e.issue.number === issue.number) e.last = false
+    out.push({ issue, commandsOnly: true, only: new Map([[comment, form]]), last: true })
   }
+  return out
+}
+
+/**
+ * 推送失败、这次运行停下时的收尾：先说没写成的这一条，再管还没轮到的——正文没处理过的下一轮本来就会再排；
+ * 只看评论的不会，要把那几条命令记下来。一条没说成不挡后面的，最后一起报错（这次运行变红）。
+ */
+async function announceStopped(s: IntakeState, entry: QueueEntry, o: IssueOutcome, rest: readonly QueueEntry[]): Promise<void> {
+  const failures: string[] = []
+  const attempt = async (n: number, run: () => Promise<void>) => {
+    try { await run() } catch (e) { failures.push(`#${n}: ${e instanceof Error ? e.message : String(e)}`) }
+  }
+  await attempt(entry.issue.number, () => announce(s, entry, o))
+  for (const later of rest) {
+    const { issue, commandsOnly, only } = later
+    if (!commandsOnly || !only) continue
+    await attempt(issue.number, async () => {
+      const comments = (await s.gh.listComments(issue.number))
+        .filter((c) => only.has(c.id) && c.user.type.toLowerCase() !== 'bot' && parseCommand(c.body)).map((c) => c.id)
+      if (comments.length === 0) return
+      await announce(s, later, { exit: 'retry', comments })
+      s.run.skipped.push({ issue: issue.number, reason: 'retry' })
+    })
+  }
+  if (failures.length > 0) throw new Error(`推送失败之后，有的 issue 没能说明或记下来：${failures.join('；')}`)
+}
+
+/** 表单的指纹：重做「第 N 条」的命令之前，看表单还是不是当时那一份 */
+function formPrint(issue: GhIssue): string {
+  const parsed = parseIssueBody(issue.body)
+  return parsed.ok ? sha256(canonical(parsed.raw)).slice(0, 12) : '0'.repeat(12)
 }
 
 type ContextOf = (source: { issue: number; comment?: number | null; form: string }, at: Date, work_id?: string | null) => IntakeContext
@@ -251,11 +294,11 @@ async function processIssue(s: IntakeState, entry: QueueEntry): Promise<IssueOut
 
   const rejectedCount = results.reduce((sum, r) => sum + r.result.rejected.length, 0)
   const duplicates = results.reduce((sum, r) => sum + r.result.duplicates, 0)
-  if (commandsOnly && accepted.length === 0 && rejectedCount === 0) return { exit: 'nothing_new' }
+  if (commandsOnly && accepted.length === 0 && rejectedCount === 0) return { exit: 'nothing_new', duplicates, heldCommenters }
 
   // ④ 名片
   const snapshot = await snapshotFor(s, workId, accepted, t0)
-  if (snapshot === 'unreachable') return { exit: 'deferred', accepted }
+  if (snapshot === 'unreachable') return { exit: 'deferred', accepted, comments: commands }
 
   // ⑤ 写入 + 提交推送
   if (!(await writeAndPush(s, n, { results, accepted, snapshot, t0 }))) return { exit: 'retry', comments: commands }
@@ -280,9 +323,12 @@ async function readCommands(
     if (!commenter || commenter.type.toLowerCase() === 'bot') continue
     if (cmd.cmd === 'approve') { if (commenter.tier === 'maintainer') approved = true; continue }
     if ((cmd.cmd === 'accept' || cmd.cmd === 'reject' || cmd.cmd === 'bind') && commenter.tier === 'contributor') continue
-    commands.push(c.id)
-    const r = validateCommand(cmd, { submission, workId, comment: c }, commenter, context({ issue: n, comment: c.id, form: COMMAND_FORM_ID }, s.now(), workId))
+    const recordedForm = only?.get(c.id) ?? null
+    const formChanged = recordedForm !== null && recordedForm !== formPrint(issue)
+    const ctx = context({ issue: n, comment: c.id, form: COMMAND_FORM_ID }, s.now(), workId)
+    const r = validateCommand(cmd, { submission, workId, comment: c, formChanged }, commenter, ctx)
     if (r.held) { heldCommenters.push(commenter.login); continue }
+    commands.push(c.id)
     results.push({ actor: commenter, result: r })
     // 同一次运行里后面的命令要能看到前面的
     s.all.push(...r.accepted)
@@ -335,9 +381,12 @@ async function writeAndPush(
 
 /** 按结果收尾里对 issue 说与做的那一半。重做的那一条有了结论（不是又没写成、也不是名片没问成）就摘掉 retry，不然每一轮都会再排进来 */
 async function announce(s: IntakeState, entry: QueueEntry, o: IssueOutcome): Promise<void> {
-  const redone = entry.commandsOnly && has(entry.issue, LABELS.retry) && o.exit !== 'retry' && o.exit !== 'deferred'
+  const n = entry.issue.number
+  const unfinished = o.exit === 'retry' || o.exit === 'deferred'
+  if (entry.commandsOnly && unfinished) s.unfinished.add(n)
+  const redone = entry.commandsOnly && has(entry.issue, LABELS.retry) && entry.last && !s.unfinished.has(n)
   await reply(s, entry, o, redone)
-  if (redone) await s.label(entry.issue.number, [], [LABELS.retry])
+  if (redone) await s.label(n, [], [LABELS.retry])
 }
 
 /** 回评、标签、关闭：每种出口一支，少写一种类型检查不过。`redone` ＝ 上次没写成的命令这次做完了，回话里要记一笔 */
@@ -346,12 +395,18 @@ async function reply(s: IntakeState, entry: QueueEntry, o: IssueOutcome, redone:
   const { deps, gh, say, label, config } = s
   const n = issue.number
   switch (o.exit) {
-    case 'author_not_found': case 'work_unresolved': return
+    case 'author_not_found': case 'work_unresolved':
+      if (redone) await say(n, `${RETRY_IMPOSSIBLE_TEXT}\n\n${RETRY_DONE_MARK}`)
+      return
     case 'nothing_new':
-      if (redone) await say(n, `${RETRY_ALREADY_TEXT}\n\n${RETRY_DONE_MARK}`)
+      if (redone) {
+        const why = o.heldCommenters.length > 0 ? RETRY_HELD_TEXT : o.duplicates > 0 ? RETRY_ALREADY_TEXT : RETRY_GONE_TEXT
+        await say(n, `${why}\n\n${RETRY_DONE_MARK}`)
+      }
       return
     case 'no_payload':
       if (!commandsOnly) { await say(n, NO_PAYLOAD_TEXT); await label(n, [LABELS.rejected], []); if (!deps.dry) await gh.close(n, 'not_planned') }
+      else if (redone) await say(n, `${RETRY_IMPOSSIBLE_TEXT}\n\n${RETRY_DONE_MARK}`)
       return
     case 'work_rejected':
       await say(n, renderReceipt({ result: o.body, decisions: [], actorLogin: o.author.login }))
@@ -362,6 +417,7 @@ async function reply(s: IntakeState, entry: QueueEntry, o: IssueOutcome, redone:
       if (!has(issue, LABELS.held)) { await say(n, HOLD_TEXT(config.abuse.min_account_age_days)); await label(n, [LABELS.held], []) }
       return
     case 'deferred':
+      if (commandsOnly) return announceCommandRetry(s, issue, o.comments, COMMAND_DEFERRED_TEXT)
       if (!has(issue, LABELS.deferred)) { await say(n, DEFERRED_TEXT); await label(n, [LABELS.deferred], []) }
       return
     case 'retry':
@@ -372,12 +428,20 @@ async function reply(s: IntakeState, entry: QueueEntry, o: IssueOutcome, redone:
   }
 }
 
-/** 已处理过的 issue 上命令没写成：把要重做的评论编号写进回话、标 retry，下一轮照着重做；都记过了就不再说一遍 */
-async function announceCommandRetry({ gh, say, label }: IntakeState, issue: GhIssue, comments: readonly number[]): Promise<void> {
+/**
+ * 已处理过的 issue 上命令没写成（推送失败，或名片没问成）：把要重做的评论编号写进回话、标 retry，下一轮照着重做；
+ * 都记过了就不再说一遍。这两步丢了命令就找不回来，所以各试三次。
+ */
+async function announceCommandRetry({ gh, say, label, deps }: IntakeState, issue: GhIssue, comments: readonly number[], why?: string): Promise<void> {
   const n = issue.number
-  const recorded = pendingRetries(await gh.listComments(n))
-  if (comments.some((c) => !recorded.includes(c))) await say(n, retryCommandsText([...new Set([...recorded, ...comments])]))
-  if (!has(issue, LABELS.retry)) await label(n, [LABELS.retry], [])
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((done) => { setTimeout(done, ms) }))
+  const insist = async <T>(run: () => Promise<T>): Promise<T> => {
+    for (let left = 2; ; left--) try { return await run() } catch (e) { if (left === 0) throw e; await sleep(2000) }
+  }
+  const { pending } = readRetries(await insist(() => gh.listComments(n)))
+  const fresh = comments.filter((c) => !pending.has(c))
+  if (!has(issue, LABELS.retry)) await insist(() => label(n, [LABELS.retry], []))
+  if (fresh.length > 0) await insist(() => say(n, retryCommandsText(fresh, formPrint(issue), why)))
 }
 
 /** ⑥ 回执 + 标签 + 关闭 */

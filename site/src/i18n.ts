@@ -523,8 +523,8 @@ export function fmt(template: string, vars: Record<string, string | number> = {}
   return template.replace(/\{(\w+)\}/g, (_, k: string) => (k in vars ? String(vars[k]) : `{${k}}`))
 }
 
-/** 0–1 的比例写成百分数：整数就写整数，不是整数留一位小数（0.975 → 97.5%） */
-export const percent = (x: number): string => `${Number((x * 100).toFixed(1))}%`
+/** 0–1 的比例写成百分数：整数就写整数，否则最多留四位小数（0.975 → 97.5%，0.9994 → 99.94%）——舍成 100% 就成了「绝对有把握」 */
+export const percent = (x: number): string => `${Number((x * 100).toFixed(4))}%`
 
 /** 规则页的裁决参数：两侧置信度、门槛、与它等价的单侧置信度（两侧剩下的一半归另一侧）。三处文字都从这里取，改了参数不会各说各的 */
 export function quorumWords(rule: { confidence: number; threshold: number }, locale: Locale): { conf: string; one: string; thr: string; half: string } {

@@ -3,7 +3,7 @@
 // 这里的东西在引入时不起浏览器、不读构建目录：分段跑法（createRunner）可以脱开浏览器单独测（scripts/site-test.test.ts）。
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
@@ -204,12 +204,17 @@ export async function openRoots(dist) {
   const roots = { ...makeRoots(dist, tmp), real: dist }
   const servers = {}
   const url = {}
-  for (const [name, root] of Object.entries(roots)) { servers[name] = await serve(root); url[name] = servers[name].url }
+  const listed = []
+  for (const [name, root] of Object.entries(roots)) {
+    servers[name] = await serve(root)
+    url[name] = servers[name].url
+    listed.push(...listedShards(url[name], root))
+  }
   const close = () => {
     for (const s of Object.values(servers)) s.server.close()
     rmSync(tmp, { recursive: true, force: true })
   }
-  return { tmp, url, close }
+  return { tmp, url, listed, close }
 }
 
 // ── 浏览器与每段的台面 ──────────────────────────────────────────────────────────
@@ -234,7 +239,7 @@ function watchRequests(p) {
 
 /**
  * 起浏览器，返回「给一段开台面」的函数。每段一个新的浏览器上下文（草稿存在本地存储里，段与段之间不串）。
- * 台面上：page() 收全部控制台错误、警告与失败的请求；faultPage() 只收脚本异常——故意注入失败的段用它，
+ * 台面上：page() 与 pageIn() 收全部控制台错误、警告与失败的请求；faultPage() 只收脚本异常——故意注入失败的段用它，
  * 注入的失败会让浏览器报「资源加载失败 / 请求中止」，那些不算脚本错误。
  */
 const launchChromium = async () => {
@@ -250,6 +255,11 @@ export async function openBrowser({ shots, consoleErrors, launch = launchChromiu
     const from = segmentName === null ? '' : `(${segmentName}) `
     const context = async (options) => { const c = await browser.newContext(options); contexts.push(c); return c }
     let main = null
+    const record = (p) => {
+      p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleErrors.push(`${from}[${m.type()}] ${consoleText(m)}`) })
+      p.on('pageerror', (e) => consoleErrors.push(`${from}[pageerror] ${e.message}`))
+      p.on('requestfailed', (r) => consoleErrors.push(`${from}[requestfailed] ${r.url()} ${r.failure()?.errorText}`))
+    }
     const newPage = async () => {
       main ??= await context({ viewport: { width: 1200, height: 900 }, locale: 'zh-CN' })
       const p = await main.newPage()
@@ -260,15 +270,9 @@ export async function openBrowser({ shots, consoleErrors, launch = launchChromiu
       browser,
       shots,
       context,
-      /** 在自己另开的上下文（s.context）里开一页：同样登记在途的请求，settled / open 才等得到它 */
-      pageIn: async (c) => { const p = await c.newPage(); watchRequests(p); return p },
-      page: async () => {
-        const p = await newPage()
-        p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleErrors.push(`${from}[${m.type()}] ${consoleText(m)}`) })
-        p.on('pageerror', (e) => consoleErrors.push(`${from}[pageerror] ${e.message}`))
-        p.on('requestfailed', (r) => consoleErrors.push(`${from}[requestfailed] ${r.url()} ${r.failure()?.errorText}`))
-        return p
-      },
+      /** 在自己另开的上下文（s.context）里开一页：同样登记在途的请求（settled / open 才等得到它），同样收控制台错误 */
+      pageIn: async (c) => { const p = await c.newPage(); watchRequests(p); record(p); return p },
+      page: async () => { const p = await newPage(); record(p); return p },
       faultPage: async ({ timeout } = {}) => {
         const p = await newPage()
         p.on('pageerror', (e) => consoleErrors.push(`${from}[pageerror] ${e.message}`))
@@ -287,16 +291,25 @@ export async function openBrowser({ shots, consoleErrors, launch = launchChromiu
 /** 一条控制台消息的文字；「资源没取到」的那种后面带上是哪个地址（浏览器只写状态码，不写地址） */
 export const consoleText = (m) => (/^Failed to load resource/.test(m.text()) ? `${m.text()} ${m.location().url}` : m.text())
 
+/** 故意注入的 500 造成的「资源加载失败」：只看状态码那几个字——消息后面带着地址，端口号里也可能有 500 */
+export const injected500 = (message) => /Failed to load resource: the server responded with a status of 500\b/.test(message)
+
+/** 一个站点根的两份旁路索引里列着的分片地址：列了就该在，取到 404 是真的缺 */
+export const listedShards = (origin, root) => ['suggestions.json', 'neighbors.json'].flatMap((name) => {
+  const file = join(root, 'export', 'v1', name)
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).shards.map((s) => `${origin}/export/v1/${s.path}`) : []
+})
+
 /**
  * 这条消息是不是预期中的 404。只放过两种，别的缺文件照报：
- * 作品没有建议或相邻作品时，页面照样先去取它那一片（取了再对索引，见 site/src/side-file.ts）；
- * 「没有导出」的那个根（`noExport`）里，页面开头要读的导出文件本来就不在。
+ * 作品没有建议或相邻作品时，页面照样先去取它那一片（取了再对索引，见 site/src/side-file.ts）——索引里列着的（`listed`）不算；
+ * 「没有导出」的那个根（`noExport`）里，导出目录下的文件本来就都不在。
  */
-export const expected404 = (message, noExport = null) => {
+export const expected404 = (message, { noExport = null, listed = [] } = {}) => {
   const url = /Failed to load resource.*\b404\b.* (https?:\/\/\S+)$/.exec(message)?.[1]
   if (!url) return false
-  if (/\/export\/v1\/(suggestions|neighbors)\/[0-9a-f]{2}\.jsonl$/.test(url)) return true
-  return noExport !== null && url === `${noExport}/export/v1/manifest.json`
+  if (noExport !== null && url.startsWith(`${noExport}/export/v1/`)) return true
+  return /\/export\/v1\/(suggestions|neighbors)\/[0-9a-f]{2}\.jsonl$/.test(url) && !listed.includes(url)
 }
 
 // ── 页面上的小工具 ──────────────────────────────────────────────────────────────

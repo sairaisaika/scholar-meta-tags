@@ -6,7 +6,8 @@ import { execFileSync } from 'node:child_process'
 
 export interface GitRunner { (args: string[]): string }
 
-const BOT_NAME = 'github-actions[bot]'
+/** Actions 自带令牌说话、提交时的登录名 */
+export const BOT_NAME = 'github-actions[bot]'
 const BOT_EMAIL = `41898282+${BOT_NAME}@users.noreply.github.com`
 
 export const realGit = (cwd: string): GitRunner => (args) =>

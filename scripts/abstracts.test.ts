@@ -261,8 +261,15 @@ test('出包的去处：目录不在先建好再删摘要；建不成就停下�
     const before = readdirSync(dir).sort()
     assert.throws(() => build(root, dir), /目标目录建不成.*摘要留着/)
     assert.deepEqual([readdirSync(dir).sort(), before.includes('batch-0.json')], [before, true])
-    // 挪开之后目录还不存在：先建好再删摘要，包与回执都写成
+    // 已有的包坏了：同样在删摘要之前停下
     rmSync(target)
+    mkdirSync(target)
+    const { version } = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')) as { version: string }
+    writeFileSync(join(target, `smt-abstract-design-${version}-001.json`), '{')
+    assert.throws(() => build(root, dir), /不是合法的 JSON；摘要留着/)
+    assert.ok(existsSync(join(dir, 'batch-0.json')))
+    // 挪开之后目录还不存在：先建好再删摘要，包与回执都写成
+    rmSync(target, { recursive: true })
     const receipt = build(root, dir)
     assert.ok(existsSync(join(root, receipt.written!)) && existsSync(join(dir, 'receipt.json')) && !existsSync(join(dir, 'batch-0.json')))
   } finally { rmSync(root, { recursive: true, force: true }) }

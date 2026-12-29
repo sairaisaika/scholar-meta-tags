@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os'
 import { dirname, extname, join, normalize, relative } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { consoleText, expected404 } from './harness.mjs'
+import { consoleText, expected404, listedShards } from './harness.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
@@ -65,6 +65,7 @@ const server = createServer(async (req, res) => {
 })
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
 const url = `http://127.0.0.1:${server.address().port}`
+const listed = listedShards(url, root)
 
 /** 在页面里跑：#app 的结构，一行一个元素，缩进表示层级 */
 const shapeOf = () => {
@@ -103,7 +104,7 @@ const errors = []
 async function capture(hash) {
   const page = await ctx.newPage()
   // 作品没有旁路分片时页面照样去取、得到 404（浏览器会在控制台记一笔）：与 e2e.mjs 同一条规则，只放过这一种
-  page.on('console', (m) => { if (m.type() === 'error' && !expected404(consoleText(m))) errors.push(`${hash} [console] ${consoleText(m)}`) })
+  page.on('console', (m) => { if (m.type() === 'error' && !expected404(consoleText(m), { listed })) errors.push(`${hash} [console] ${consoleText(m)}`) })
   page.on('pageerror', (e) => errors.push(`${hash} [pageerror] ${e.message}`))
   await page.goto(`${url}/${hash}`)
   await page.waitForLoadState('networkidle')

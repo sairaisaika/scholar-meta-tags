@@ -40,7 +40,8 @@ test('规则页的单侧说明照现行参数填：默认参数与原文一字�
   assert.equal(said('zh', 0.8, 0.5), '「两侧 80% 区间的下界 > 门槛」等价于单侧 90%：我们只问「支持比例有 90% 把握高于一半吗」，不问上界。')
   assert.equal(said('en', 0.8, 0.5), '“Lower bound of the two-sided 80% interval above the threshold” is the same as one-sided 90%: we only ask “are we 90% sure the share of support is above one half”, never about the upper bound.')
   assert.equal(said('zh', 0.95, 0.6), '「两侧 95% 区间的下界 > 门槛」等价于单侧 97.5%：我们只问「支持比例有 97.5% 把握高于 60% 吗」，不问上界。')
-  assert.ok(said('en', 0.9, 2 / 3).includes('we 95% sure the share of support is above 66.7%'))
+  assert.ok(said('en', 0.9, 2 / 3).includes('we 95% sure the share of support is above 66.6667%'))
+  assert.ok(said('en', 0.9994, 0.9996).includes('we 99.97% sure the share of support is above 99.96%'))
   assert.deepEqual(quorumWords({ confidence: 0.95, threshold: 0.6 }, 'zh'), { conf: '95%', one: '97.5%', thr: '60%', half: ' 60% ' })
   // 页面上写死的百分数一个都不留
   for (const locale of ['zh', 'en'] as const) assert.ok(!/\d+%/.test(TEXT[locale].aboutOneSided + TEXT[locale].aboutKnobsHint))

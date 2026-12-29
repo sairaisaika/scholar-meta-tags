@@ -69,7 +69,8 @@ interface Harness {
   open: (p: FakePage, to: string) => Promise<void>
   setLocale: (p: FakePage, locale: string) => Promise<void>
   consoleText: (m: { text: () => string; location: () => { url: string } }) => string
-  expected404: (message: string, noExport?: string | null) => boolean
+  expected404: (message: string, options?: { noExport?: string | null; listed?: string[] }) => boolean
+  injected500: (message: string) => boolean
 }
 const harness = (): Promise<Harness> => import(pathToFileURL(join(TEST_DIR, 'harness.mjs')).href) as Promise<Harness>
 
@@ -229,8 +230,9 @@ test('浏览器测试的台面：每段一个新的浏览器上下文，段收�
   a1.emit('console', { type: () => 'log', text: () => 'chatter' })
   a2.emit('console', { type: () => 'error', text: () => 'injected failure' })
   a2.emit('pageerror', { message: 'boom in the fault page' })
+  b1.emit('console', { type: () => 'error', text: () => 'seen in pageIn too' })
   b1.emit('requestfailed', { url: () => 'http://x/y', failure: () => ({ errorText: 'net::ERR_ABORTED' }) })
-  assert.deepEqual(errors, ['(seg a) [pageerror] boom', '(seg a) [warning] careful', '(seg a) [pageerror] boom in the fault page', '(seg b) [requestfailed] http://x/y net::ERR_ABORTED'])
+  assert.deepEqual(errors, ['(seg a) [pageerror] boom', '(seg a) [warning] careful', '(seg a) [pageerror] boom in the fault page', '(seg b) [error] seen in pageIn too', '(seg b) [requestfailed] http://x/y net::ERR_ABORTED'])
 })
 
 // @spec SMT-HYGIENE-017
@@ -472,17 +474,21 @@ test('浏览器测试的固定等待：不比登记的多，合计不超过 5 �
 })
 
 // @spec SMT-SITE-032
-test('控制台里的 404：只放过建议与相邻作品的分片、以及「没有导出」那个根缺的清单；别的缺文件照报，带上地址', async () => {
-  const { consoleText, expected404 } = await harness()
-  const at = (url: string) => consoleText({ text: () => 'Failed to load resource: the server responded with a status of 404 (Not Found)', location: () => ({ url }) })
+test('控制台里的 404：只放过索引没列的建议与相邻作品分片、以及「没有导出」那个根的导出目录；别的缺文件照报，带上地址', async () => {
+  const { consoleText, expected404, injected500 } = await harness()
+  const at = (url: string, status = '404 (Not Found)') =>
+    consoleText({ text: () => `Failed to load resource: the server responded with a status of ${status}`, location: () => ({ url }) })
   const [root, none] = ['http://127.0.0.1:5001', 'http://127.0.0.1:5002']
-  for (const path of ['suggestions/0c.jsonl', 'neighbors/ff.jsonl']) assert.equal(expected404(`(段) [error] ${at(`${root}/export/v1/${path}`)}`, none), true, path)
-  for (const path of ['export/v1/works/0c.jsonl', 'export/v1/suggestions.json', 'export/v1/neighbors.json', 'export/v1/candidates.json', 'export/v1/manifest.json', 'main.js', 'suggestions/0c.jsonl']) {
-    assert.equal(expected404(at(`${root}/${path}`), none), false, path)
-  }
-  assert.deepEqual([expected404(at(`${none}/export/v1/manifest.json`), none), expected404(at(`${none}/export/v1/manifest.json`)), expected404(at(`${none}/main.js`), none)], [true, false, false])
+  const options = { noExport: none, listed: [`${root}/export/v1/suggestions/a5.jsonl`] }
+  for (const path of ['suggestions/0c.jsonl', 'neighbors/ff.jsonl']) assert.equal(expected404(`(段) [error] ${at(`${root}/export/v1/${path}`)}`, options), true, path)
+  const real = ['export/v1/suggestions/a5.jsonl', 'export/v1/works/0c.jsonl', 'export/v1/suggestions.json', 'export/v1/neighbors.json', 'export/v1/candidates.json', 'export/v1/manifest.json', 'main.js']
+  for (const path of [...real, 'suggestions/0c.jsonl']) assert.equal(expected404(at(`${root}/${path}`), options), false, path)
+  for (const path of ['manifest.json', 'suggestions.json', 'neighbors.json', 'candidates.json']) assert.equal(expected404(at(`${none}/export/v1/${path}`), options), true, path)
+  assert.deepEqual([expected404(at(`${none}/export/v1/manifest.json`)), expected404(at(`${none}/main.js`), options)], [false, false])
   // 别的控制台消息不带地址、也不放过；状态码不是 404 的同样不放过
   assert.equal(consoleText({ text: () => 'boom', location: () => ({ url: 'x' }) }), 'boom')
-  assert.equal(expected404('Uncaught Error: 404 http://127.0.0.1:5001/export/v1/neighbors/ff.jsonl', none), false)
-  assert.equal(expected404(at(`${root}/export/v1/neighbors/ff.jsonl`).replace('404 (Not Found)', '500 (Boom)'), none), false)
+  assert.equal(expected404('Uncaught Error: 404 http://127.0.0.1:5001/export/v1/neighbors/ff.jsonl', options), false)
+  assert.equal(expected404(at(`${root}/export/v1/neighbors/ff.jsonl`, '500 (Boom)'), options), false)
+  // 清掉故意注入的 500 时只看状态码，端口号里碰巧有 500 的不算
+  assert.deepEqual([injected500(at(`${root}/a.jsonl`, '500 (Boom)')), injected500(at('http://127.0.0.1:50012/a.json', '503 (Busy)'))], [true, false])
 })
