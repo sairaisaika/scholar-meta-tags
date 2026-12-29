@@ -197,7 +197,8 @@ function openState(deps: IntakeDeps): IntakeState {
 }
 
 /**
- * 排队。待处理：open + annotation − ingested − rejected；外加触发这次运行的那条（可能已关闭：只处理触发的那条评论）；
+ * 排队。待处理：open + annotation − ingested − rejected；外加触发这次运行的那条评论（它的 issue 可能已处理过：只看这一条评论；
+ * 已处理过的 issue 改了正文或标签不排——旧命令说的是当时的条目，照新正文再跑一遍会评到别的东西上）；
  * 外加带 `retry` 标签、正文已经处理过的（多半已关闭）：只重做没写成的那几条命令。重做的排在最前——它们说得最早，
  * 排到后面会盖过同一个人后来在别处改的主意。
  */
@@ -222,9 +223,9 @@ async function buildQueue(s: IntakeState): Promise<QueueEntry[]> {
     if (fresh && !pending.has(fresh)) redo.push({ issue, comment: fresh, form: null })
   }
   const queue: QueueEntry[] = [...redoEntries(redo), ...open.map((issue) => ({ issue, commandsOnly: false, only: null, last: true }))]
-  if (deps.triggerIssue && !queue.some((e) => e.issue.number === deps.triggerIssue)) {
+  if (deps.triggerIssue && deps.triggerComment && !queue.some((e) => e.issue.number === deps.triggerIssue)) {
     const t = await gh.getIssue(deps.triggerIssue)
-    const only = deps.triggerComment ? new Map([[deps.triggerComment, null]]) : null
+    const only = new Map([[deps.triggerComment, null]])
     if (t && has(t, LABELS.annotation) && !t.pull_request) queue.push({ issue: t, commandsOnly: true, only, last: true })
   }
   return queue

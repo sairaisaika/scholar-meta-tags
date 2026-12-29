@@ -244,7 +244,7 @@ test('只看评论与评论命令的四处分支：后一条命令评得到前�
 
 test('标签名、四句固定回话、拒收词条全表', () => {
   matchSnapshot(SNAP, '回话与标签', { LABELS, HOLD_TEXT: HOLD_TEXT(7), DEFERRED_TEXT, NO_PAYLOAD_TEXT, RETRY_TEXT, REJECT_TEXT })
-  assert.equal(Object.keys(REJECT_TEXT).length, 23)
+  assert.equal(Object.keys(REJECT_TEXT).length, 24)
 })
 
 test('每种拒收各一例：代码、第几条、对象、原文；回执全文', () => {
@@ -303,7 +303,10 @@ test('每种拒收各一例：代码、第几条、对象、原文；回执全�
   assert.deepEqual([onTag.accepted, onTag.rejected.map((r) => [r.index, r.subject, r.code, 'detail' in r, r.text])], [[], [[0, 'tag:adhd', 'subject_unknown', false, `${REJECT_TEXT.subject_unknown.zh} / ${REJECT_TEXT.subject_unknown.en}`]]])
   const onRow = validateSubmission(form([{ kind: 'independence', op: 'set', subject: 'row:o1', payload: { study_id: 's', dependence_id: 'd', independence_verified: true } }]), actor(7, 'editor'), ctx(seed))
   assert.deepEqual([onRow.accepted.map((a) => a.subject), onRow.rejected], [['row:o1'], []])
-  // 二十三种拒收代码都走到了（指空了的命令那一种只有评论命令走得到）
+  const mail = validateSubmission(form([tag('someone@example.org')]), actor(1, 'contributor'), ctx(seed))
+  out['contains_email'] = { accepted: mail.accepted.length, rejected: mail.rejected }
+  for (const x of mail.rejected) codes.add(x.code)
+  // 二十四种拒收代码都走到了（指空了的命令那一种只有评论命令走得到）
   const empty = validateCommand({ cmd: 'reject', items: [9], reason: 'no' }, { submission: form([tag('ADHD')]), workId: W, comment: { id: 5, body: '/reject 9 no' } }, actor(7, 'editor'), ctx(seed))
   out['command_item_invalid'] = { accepted: empty.accepted.length, held: empty.held, duplicates: empty.duplicates, rejected: empty.rejected, ignored: empty.ignored }
   for (const x of empty.rejected) codes.add(x.code)

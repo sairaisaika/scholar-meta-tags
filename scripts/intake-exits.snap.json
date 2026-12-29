@@ -1802,6 +1802,10 @@
    "command_item_invalid": {
     "zh": "命令没有对上表单里可评议的条目",
     "en": "The command does not match a reviewable form item"
+   },
+   "contains_email": {
+    "zh": "里面有像邮箱的内容，这个仓不存邮箱：去掉以后重新提交",
+    "en": "Contains what looks like an email address; none are stored here. Remove it and submit again"
    }
   }
  },
@@ -2249,6 +2253,17 @@
     }
    ],
    "ignored": []
+  },
+  "contains_email": {
+   "accepted": 0,
+   "rejected": [
+    {
+     "index": 0,
+     "subject": null,
+     "code": "contains_email",
+     "text": "里面有像邮箱的内容，这个仓不存邮箱：去掉以后重新提交 / Contains what looks like an email address; none are stored here. Remove it and submit again：s…@example.org"
+    }
+   ]
   },
   "command_item_invalid": {
    "accepted": 0,

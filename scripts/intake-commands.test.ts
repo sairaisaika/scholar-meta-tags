@@ -327,3 +327,26 @@ test('排在前面的重做中途出错（读评论、说话、摘标签）：�
     assert.deepEqual(next.added, [['gh:2', 'endorse', 'tag:adhd']], JSON.stringify(failing))
   }
 })
+
+// @spec SMT-INTAKE-021
+test('改了已处理过的 issue 正文：旧命令不按新正文重跑；之后新发的命令照常', async () => {
+  const ledger = await seeded()
+  const swapped = [tag('Sleep'), tag('ADHD')]
+  const old = comment(100, 'ed', 7, '/reject 1 it is not about this topic')
+  const edited = await run({ issues: [closed(1, swapped)], comments: { 1: [old] }, ledger, triggerIssue: 1 })
+  assert.deepEqual([edited.added, edited.said(1), edited.result.processed], [[], [], []])
+  const fresh = comment(101, 'bob', 2, '/agree tag:adhd')
+  const next = await run({ issues: [closed(1, swapped)], comments: { 1: [old, fresh] }, ledger, triggerIssue: 1, triggerComment: 101 })
+  assert.deepEqual(next.added, [['gh:2', 'endorse', 'tag:adhd']])
+})
+
+// @spec SMT-PRIVACY-007
+test('带邮箱的条目不进账本：理由、标签都查；回执只露首字母与域名，别的条目照收', async () => {
+  const ledger = await seeded()
+  const items = [tag('Sleep'), tag('write someone@example.org')]
+  const r = await run({ issues: [issue(2, 'alice', 1, body(items))], comments: { 2: [comment(100, 'bob', 2, '/disagree tag:adhd please ask someone@example.org about it')] }, ledger })
+  assert.deepEqual(r.added, [['gh:1', 'add', 'tag:sleep']])
+  const receipt = r.said(2)[0]!
+  assert.equal(receipt.split('s…@example.org').length, 3, receipt)
+  assert.ok(!receipt.includes('someone@') && !JSON.stringify(r.ledger).includes('example.org'), receipt)
+})

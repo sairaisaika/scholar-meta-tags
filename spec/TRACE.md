@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 145 个：已实现 145，计划 0。
+场景 147 个：已实现 147，计划 0。
 
 ## 读摘要：让模型判角色、找数字（`spec/abstract.feature`）
 
@@ -110,6 +110,7 @@
 | SMT-INTAKE-018 | 前面的一条推送失败、没轮到处理的命令也记下来重做 | 已实现 | `scripts/intake-commands.test.ts` ×3 |
 | SMT-INTAKE-019 | 分面条目没写取值，回执直说 | 已实现 | `scripts/intake-commands.test.ts` |
 | SMT-INTAKE-020 | 已关闭的 issue 上的命令，名片没问成也不丢 | 已实现 | `scripts/intake-commands.test.ts` ×2 |
+| SMT-INTAKE-021 | 改了已处理过的 issue 正文，旧命令不重跑 | 已实现 | `scripts/intake-commands.test.ts` |
 
 ## 账本：只追加、可分片、可核对（`spec/ledger.feature`）
 
@@ -146,6 +147,7 @@
 | SMT-PRIVACY-004 | 外部索引不通时，打样如实说离线，一个文件都不改；重跑不重复写 | 已实现 | `scripts/sample.test.ts` ×2 |
 | SMT-PRIVACY-005 | 第二个主题没问成时，第一个主题的文件也不改，退出码非零 | 已实现 | `scripts/sample.test.ts` |
 | SMT-PRIVACY-006 | 页面上填的原文引文只留在 issue 里，不进账本 | 已实现 | `scripts/intake-structure.test.ts` |
+| SMT-PRIVACY-007 | 标注里带着邮箱的条目，写进账本之前就不收 | 已实现 | `scripts/intake-commands.test.ts` |
 
 ## 质量度量：如实说现在知道多少（`spec/quality.feature`）
 

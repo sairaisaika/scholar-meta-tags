@@ -15,7 +15,7 @@ import type {
   EvidenceIntakeIssueCode, EvidenceRowContextInput, EvidenceRowEffectInput, EvidenceTrustTier,
 } from 'scholar-meta'
 import { BOT_NAME } from './git.js'
-import { annotationId, isWorkKey } from './store.js'
+import { annotationId, findEmail, isWorkKey, maskEmail } from './store.js'
 import type { SmtConfig, FacetVocab } from './store.js'
 import type { Permission } from './github.js'
 import { MIN_DISPUTE_REASON, REVIEW_OPS } from './shared-rules.js'
@@ -181,7 +181,7 @@ export type RejectCode =
   | 'bad_form' | 'bad_item' | 'work_unresolved' | 'bots_not_allowed' | 'insufficient_tier' | 'tag_invalid' | 'facet_unknown' | 'facet_value_unknown'
   | 'row_invalid' | 'subject_mismatch' | 'subject_unknown' | 'self_endorse' | 'dispute_reason_too_short' | 'row_endorse_needs_re_extraction'
   | 'daily_limit' | 'issue_limit' | 'rows_per_work_limit' | 'op_invalid' | 'binding_invalid' | 'appraisal_invalid' | 'independence_invalid' | 'review_invalid'
-  | 'command_item_invalid'
+  | 'command_item_invalid' | 'contains_email'
 
 export const REJECT_TEXT: Record<RejectCode, { zh: string; en: string }> = {
   bad_form: { zh: '机器读的部分不是 annotate/1 表单的形状', en: 'The machine-readable part is not an annotate/1 payload' },
@@ -207,6 +207,7 @@ export const REJECT_TEXT: Record<RejectCode, { zh: string; en: string }> = {
   independence_invalid: { zh: '独立性断言要有 study_id / dependence_id / independence_verified', en: 'Independence needs study_id / dependence_id / independence_verified' },
   review_invalid: { zh: '评议的 payload 形状不对', en: 'Review payload is malformed' },
   command_item_invalid: { zh: '命令没有对上表单里可评议的条目', en: 'The command does not match a reviewable form item' },
+  contains_email: { zh: '里面有像邮箱的内容，这个仓不存邮箱：去掉以后重新提交', en: 'Contains what looks like an email address; none are stored here. Remove it and submit again' },
 }
 
 /** 引擎没有词条的行验形问题 */
@@ -314,6 +315,9 @@ export function validateSubmission(raw: unknown, actor: Actor, ctx: IntakeContex
     // 断言的备注一律不存（独立性判断自己的说明是另一栏，照存）：旧页面把原文引文写在这里，而账本不存原文
     if (text(rawItem.note)) out.ignored.push({ index, subject, field: 'note' })
     const base = { work_id: workId, kind, op, subject, by, payload, source: { issue: ctx.source.issue, comment: ctx.source.comment ?? null, form: ctx.source.form } }
+    // 账本只追加、删不掉：任何一栏里有邮箱都不收，用的是结构闸扫数据文件的同一个判据
+    const email = findEmail(JSON.stringify(base))
+    if (email) { reject(index, findEmail(subject) ? null : subject, 'contains_email', maskEmail(email)); return }
     const id = annotationId(base)
     seen++
     if (existingIds.has(id) || out.accepted.some((a) => a.id === id)) { out.duplicates++; return }
