@@ -26,7 +26,7 @@ interface Setup {
   failPushes?: number; triggerIssue?: number; triggerComment?: number; minutes?: number
   card?: 'found' | 'error' | 'error-once'
   /** 对某条 issue 的某种 GitHub 调用先失败几次 */
-  failing?: { op: 'comment' | 'addLabels' | 'removeLabel' | 'listComments'; issue: number; times: number }
+  failing?: { op: 'comment' | 'addLabels' | 'removeLabel' | 'listComments'; issue: number; times: number; after?: number }
   /** 运行报错时也看得到说了什么、标签成了什么样 */
   inspect?: (said: (n: number) => string[], issues: GhIssue[]) => void
 }
@@ -46,8 +46,9 @@ async function run(s: Setup) {
   const fake = fakeGitHub({ issues: s.issues, comments: s.comments ?? {}, users })
   const said = (n: number) => fake.log.filter((l) => l.op === 'comment' && l.issue === n).map((l) => l.args as string)
   let left = s.failing?.times ?? 0
+  let spared = s.failing?.after ?? 0
   const flaky = <A extends unknown[], T>(op: string, call: (n: number, ...a: A) => Promise<T>) => async (n: number, ...a: A): Promise<T> => {
-    if (s.failing?.op === op && s.failing.issue === n && left-- > 0) throw new Error('502')
+    if (s.failing?.op === op && s.failing.issue === n && spared-- <= 0 && left-- > 0) throw new Error('502')
     return call(n, ...a)
   }
   const github = { ...fake.gh, comment: flaky('comment', fake.gh.comment), addLabels: flaky('addLabels', fake.gh.addLabels),
@@ -239,7 +240,7 @@ test('已关闭的 issue 上命令要补名片而外部索引没问成：记下�
 // @spec SMT-INTAKE-018
 test('记录没写成功会再试；前一条 issue 说不出话时，后面没轮到的照样记下来，最后运行报错', async () => {
   const ledger = await seeded()
-  const setup = (failing: { op: 'comment' | 'addLabels' | 'removeLabel' | 'listComments'; issue: number; times: number }) => ({
+  const setup = (failing: { op: 'comment' | 'addLabels' | 'removeLabel' | 'listComments'; issue: number; times: number; after?: number }) => ({
     issues: [issue(2, 'bob', 2, body([tag('Memory')])), closed(1, [tag('ADHD')])], comments: { 1: [comment(100, 'bob', 2, '/agree tag:adhd')] },
     ledger, failPushes: 99, triggerIssue: 1, triggerComment: 100, failing,
   })
@@ -248,7 +249,7 @@ test('记录没写成功会再试；前一条 issue 说不出话时，后面没�
     assert.deepEqual([pendingRetries([bot(101, r.said(1)[0]!)]), labels(r.issues, 1)], [[100], RETRY], op)
   }
   const seen: { said?: string[]; labels?: string[] } = {}
-  await assert.rejects(run({ ...setup({ op: 'comment', issue: 2, times: 99 }), inspect: (said, issues) => { seen.said = said(1); seen.labels = labels(issues, 1) } }), /没能说明或记下来：#2/)
+  await assert.rejects(run({ ...setup({ op: 'comment', issue: 2, times: 99 }), inspect: (said, issues) => { seen.said = said(1); seen.labels = labels(issues, 1) } }), /没处理完：#2/)
   assert.deepEqual([pendingRetries([bot(101, seen.said![0]!)]), seen.labels], [[100], RETRY])
 })
 
@@ -302,4 +303,27 @@ test('一部分重做成了、一部分找不到：回执逐条说；另一条 i
     ledger, triggerIssue: 1, triggerComment: 100, failing: { op: 'removeLabel', issue: 2, times: 1 },
   })
   assert.deepEqual(go.added, [['gh:2', 'endorse', 'tag:adhd']])
+})
+
+// @spec SMT-INTAKE-018
+test('排在前面的重做中途出错（读评论、说话、摘标签）：本次触发的命令不丢，要么当场写成，要么记下来下一轮写成', async () => {
+  const ledger = await seeded()
+  const form = [tag('ADHD')]
+  const fresh = comment(200, 'bob', 2, '/agree tag:adhd')
+  const redo = [marked(101, [100], form)] // 原评论已经删了
+  const cases = [
+    { op: 'removeLabel', times: 1 }, { op: 'listComments', times: 1 }, { op: 'listComments', times: 99 }, { op: 'listComments', times: 1, after: 1 }, { op: 'comment', times: 99 },
+  ] as const
+  for (const failing of cases) {
+    const seen: { said?: string[]; issues?: GhIssue[] } = {}
+    const setup: Setup = {
+      issues: [closed(2, form, RETRY), closed(1, form)], comments: { 2: redo, 1: [fresh] }, ledger, triggerIssue: 1, triggerComment: 200,
+      failing: { ...failing, issue: 2 }, inspect: (said, issues) => { Object.assign(seen, { said: said(1), issues }) },
+    }
+    const first = await run(setup).catch(() => null)
+    if (first) { assert.deepEqual(first.added, [['gh:2', 'endorse', 'tag:adhd']], JSON.stringify(failing)); continue }
+    assert.deepEqual([pendingRetries([bot(201, seen.said![0]!)]), labels(seen.issues!, 1)], [[200], RETRY], JSON.stringify(failing))
+    const next = await run({ issues: seen.issues!, comments: { 2: redo, 1: [fresh, bot(201, seen.said![0]!)] }, ledger, minutes: 15 })
+    assert.deepEqual(next.added, [['gh:2', 'endorse', 'tag:adhd']], JSON.stringify(failing))
+  }
 })
