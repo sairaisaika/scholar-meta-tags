@@ -8,8 +8,9 @@ import type { EvidenceAnnotation } from 'scholar-meta'
 import { runIntake } from './intake.js'
 import { FORM_ID, RETRY_IMPOSSIBLE_TEXT, RETRY_TEXT, notRedoneText, readRetries, retryCommandsText, retryDoneMark } from './lib/intake-core.js'
 import type { GhComment, GhIssue } from './lib/github.js'
-import { appendAssertions, canonical, loadAssertions, sha256 } from './lib/store.js'
-import { FIXTURE_NOW, W, comment, fakeGit, fakeGitHub, fakeOpenAlex, issue, makeTempRepo, renderIssueBody, rowItem, user } from './lib/test-fixtures.js'
+import { storableCard } from './lib/openalex.js'
+import { appendAssertions, canonical, findEmail, loadAssertions, maskEmails, sha256 } from './lib/store.js'
+import { FIXTURE_NOW, W, card, comment, fakeGit, fakeGitHub, fakeOpenAlex, issue, makeTempRepo, renderIssueBody, rowItem, user } from './lib/test-fixtures.js'
 
 const users = [user(1, 'alice'), user(2, 'bob'), user(3, 'carol', 'none', 1), user(7, 'ed', 'write'), { ...user(50, 'robot[bot]'), type: 'Bot' }]
 const tag = (label: string, subject?: string) => ({ kind: 'tag', op: 'add', ...(subject ? { subject } : {}), payload: { kind: 'tag', tag: label } })
@@ -338,6 +339,10 @@ test('改了已处理过的 issue 正文：旧命令不按新正文重跑；之�
   const fresh = comment(101, 'bob', 2, '/agree tag:adhd')
   const next = await run({ issues: [closed(1, swapped)], comments: { 1: [old, fresh] }, ledger, triggerIssue: 1, triggerComment: 101 })
   assert.deepEqual(next.added, [['gh:2', 'endorse', 'tag:adhd']])
+  // 没处理完就关掉的（没有已入库 / 已拒收的标签）：它的命令还没人看过，照跑
+  const unfinished = closed(3, [], ['annotation'])
+  const late = await run({ issues: [unfinished], comments: { 3: [comment(102, 'bob', 2, '/agree tag:adhd')] }, ledger, triggerIssue: 3 })
+  assert.deepEqual(late.added, [['gh:2', 'endorse', 'tag:adhd']])
 })
 
 // @spec SMT-PRIVACY-007
@@ -349,4 +354,23 @@ test('带邮箱的条目不进账本：理由、标签都查；回执只露首�
   const receipt = r.said(2)[0]!
   assert.equal(receipt.split('s…@example.org').length, 3, receipt)
   assert.ok(!receipt.includes('someone@') && !JSON.stringify(r.ledger).includes('example.org'), receipt)
+})
+
+// @spec SMT-PRIVACY-007
+test('回执引到的命令与条目：邮箱同样遮掉；少见的写法也认得，版本号不算', async () => {
+  const ledger = await seeded()
+  const items = [{ ...tag('reader@example.org'), note: 'x' }, tag("reader'@example.org"), tag('"reader name"@example.org'), tag('读者@example.org')]
+  const r = await run({ issues: [issue(2, 'alice', 1, body(items))], comments: { 2: [comment(100, 'ed', 7, '/bind reader@example.org none\n/accept 1\n/reject 9 ask reader@example.org')] }, ledger })
+  assert.deepEqual(r.added, [])
+  const said = r.said(2).join('\n')
+  assert.ok(said.includes('r…@example.org') && !/reader|读者/.test(said), said)
+  for (const good of ['doi:10.1234/lib@1.2.3', 'https://cdn.example.org/lib@1.2.3/index.js', '@someone', 'r…@example.org']) assert.equal(findEmail(good), null, good)
+  assert.equal(maskEmails('a@b.org, c.d@e.org; a@b.org'), 'a…@b.org, c…@e.org; a…@b.org')
+})
+
+// @spec SMT-PRIVACY-007
+test('外部索引给的名片里有邮箱：遮掉再存，标识不动', () => {
+  const c = storableCard({ ...card, title: 'Reply to someone@example.org' })
+  assert.equal(c.title, 'Reply to s…@example.org')
+  assert.deepEqual(c, { ...card, abstract: null, title: c.title })
 })

@@ -22,7 +22,7 @@ Where to add things:
 | A section on the work page | one file in `site/src/pages/work/` that takes the context, placed in `site/src/pages/work.ts` | `scripts/repo-hygiene.test.ts`, and the page structure snapshot in `site/test/` |
 | A sentence on the page | the section's file in `site/src/i18n/`, Chinese and English together | `pnpm typecheck`, `scripts/repo-hygiene.test.ts`, `scripts/site-text.test.ts` |
 
-Structure limits (functions of at most 80 lines, lines of at most 160 columns) are enforced in `scripts/repo-hygiene.test.ts`; anything kept over the limit is listed there with its reason.
+Structure limits (functions of at most 80 lines, lines of at most 160 columns) are enforced in `scripts/repo-hygiene.test.ts`; long functions, the frozen file and text files kept over the limit are listed there with a reason; other wide lines are counted per file and may only decrease. The export size limits live in `scripts/lib/check-size.ts`, outside the rule table.
 
 Boundaries:
 

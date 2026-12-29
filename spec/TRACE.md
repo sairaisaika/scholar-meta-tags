@@ -151,7 +151,7 @@
 | SMT-PRIVACY-004 | 外部索引不通时，打样如实说离线，一个文件都不改；重跑不重复写 | 已实现 | `scripts/sample.test.ts` ×2 |
 | SMT-PRIVACY-005 | 第二个主题没问成时，第一个主题的文件也不改，退出码非零 | 已实现 | `scripts/sample.test.ts` |
 | SMT-PRIVACY-006 | 页面上填的原文引文只留在 issue 里，不进账本 | 已实现 | `scripts/intake-structure.test.ts` |
-| SMT-PRIVACY-007 | 标注里带着邮箱的条目，写进账本之前就不收 | 已实现 | `scripts/intake-commands.test.ts` |
+| SMT-PRIVACY-007 | 标注里带着邮箱的条目，写进账本之前就不收 | 已实现 | `scripts/intake-commands.test.ts` ×3 |
 
 ## 质量度量：如实说现在知道多少（`spec/quality.feature`）
 

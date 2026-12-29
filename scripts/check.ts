@@ -45,8 +45,8 @@ function exportSize(root: string, dir: string): Problem[] {
   const { budget } = loadConfig(root).export
   let works: unknown
   try { works = (JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as { counts?: { works?: unknown } } | null)?.counts?.works } catch { return [] }
-  if (!budget || typeof works !== 'number') return []
-  const { warnings, problems, parts } = checkExportSize(dir, works, budget)
+  if (!budget) return []
+  const { warnings, problems, parts } = checkExportSize(dir, typeof works === 'number' ? works : 0, budget)
   for (const w of warnings) console.log(process.env.GITHUB_ACTIONS ? `::warning title=导出体积::${w}` : `⚠️ 导出体积：${w}`)
   if (warnings.length + problems.length > 0) console.log(`  各部分：${parts.map((p) => `${p.name} ${inMb(p.bytes)}`).join(' · ')}`)
   return problems

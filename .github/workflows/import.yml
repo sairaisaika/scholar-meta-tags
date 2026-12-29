@@ -3,7 +3,7 @@ name: import
 # 批量入口：imports/*.json 里的贡献包（一个模型给一批论文打的标签）→ 模型层断言。校验全部交给引擎；模型层永不计票。
 # 包经 PR 进仓，合并后这里写入、提交、再导出。每天兜底跑一次（幂等）。
 # 同一次推送也动了导出要看的路径（data/、scripts/……）时，那次导出也归这里：export 工作流见到 imports/ 就让开。
-# 入库那一步失败也照样导出——验形不过不该拖住别的改动上线。
+# 入库那一步失败也照样导出——验形不过不该拖住别的改动上线（包里有邮箱、文件过大这类结构闸不许进仓的除外：导出那边同样会停）。
 # 写入前后的检测节点都在本工作流里：验形、可复现、只追加、导出读回与对账——任何一个不过都不提交。
 on:
   push:
@@ -80,7 +80,8 @@ jobs:
           echo "::error::push failed after retries"; exit 1
   export:
     needs: [scope, import]
-    if: ${{ !cancelled() && (needs.import.outputs.changed == 'true' || (needs.scope.outputs.imports == 'true' && needs.scope.outputs.export == 'true')) }}
+    # 只有确知没动导出要看的路径才不导出：判断没跑成、说不准时照样导出（export 工作流那边可能已经让开了）
+    if: ${{ !cancelled() && (needs.import.outputs.changed == 'true' || (github.event_name == 'push' && needs.scope.outputs.export != 'false')) }}
     uses: ./.github/workflows/export.yml
     permissions:
       contents: write

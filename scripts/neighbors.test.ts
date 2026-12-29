@@ -193,6 +193,7 @@ test('⑦d 邻居行的体积：固定夹具里每行、平均都不超过钉住
   const pool = Array.from({ length: 120 }, (_, i) => work(`doi:10.1000/pool.${String(i).padStart(4, '0')}`, `Trial ${i}`, ['Children', `Drug ${i % 6}`, outcomes[i % 12]!], 'article', 'rct'))
   const rows = [...buildNeighbors(pool, { ...SUGGESTIONS, shards: new Map() }, concepts).shards.values()].flat()
   const bytes = rows.map((r) => Buffer.byteLength(serializeNeighbors([r])))
+  assert.equal(rows.length, pool.length)
   assert.ok(rows.every((r) => r.neighbors.length === NEIGHBOR_LIMIT), '圈子没填满，这条量不出最坏情形')
   // 现在最大一行 3324 字节。引擎多给了字段、有意加了内容才改这个数
   assert.ok(Math.max(...bytes) <= 3400, `最大的一行 ${Math.max(...bytes)} 字节，超过 3400`)

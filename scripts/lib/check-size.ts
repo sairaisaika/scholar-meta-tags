@@ -30,6 +30,6 @@ export function checkExportSize(dir: string, works: number, budget: ExportBudget
   for (const f of files) if (f.bytes > budget.warn_file_mb * MB) out.warnings.push(`${f.name} 有 ${inMb(f.bytes)}，超过单个文件的 ${budget.warn_file_mb} MB`)
   if (total > budget.fail_total_mb * MB) {
     out.problems.push({ where: 'export', what: `total size ${inMb(total)} exceeds the limit ${budget.fail_total_mb} MB`, rule: 'export.size' })
-  } else if (total > budget.warn_total_mb * MB) out.warnings.push(`总量 ${inMb(total)}，超过 ${budget.warn_total_mb} MB（到 ${budget.fail_total_mb} MB 就不发布了）`)
+  } else if (total > budget.warn_total_mb * MB) out.warnings.push(`总量 ${inMb(total)}，超过 ${budget.warn_total_mb} MB（超过 ${budget.fail_total_mb} MB 就不发布了）`)
   return out
 }

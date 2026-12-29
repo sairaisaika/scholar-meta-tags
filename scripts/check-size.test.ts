@@ -36,7 +36,7 @@ test('体积预算：线以内不出声；平均、单个文件、总量过线�
   assert.deepEqual(avg.parts.map((p) => p.name), ['neighbors', 'works', 'queues.json'])
   assert.deepEqual(withExport({ 'quality.json': 1.5 * MB }, (d, s) => checkExportSize(d, 1, BUDGET, s)).warnings, ['quality.json 有 1.5 MB，超过单个文件的 1 MB'])
   const big = withExport(shards(230), (d, s) => checkExportSize(d, 1, BUDGET, s))
-  assert.deepEqual([big.warnings, big.problems], [['总量 207.0 MB，超过 200 MB（到 800 MB 就不发布了）'], []])
+  assert.deepEqual([big.warnings, big.problems], [['总量 207.0 MB，超过 200 MB（超过 800 MB 就不发布了）'], []])
   const over = withExport(shards(900), (d, s) => checkExportSize(d, 1, BUDGET, s))
   assert.deepEqual(over.problems, [{ where: 'export', what: 'total size 810.0 MB exceeds the limit 800 MB', rule: 'export.size' }])
 })
@@ -61,6 +61,12 @@ test('检查命令：过了警告线印出各部分、照常通过；过了总�
     const quiet = await run({})
     const warned = await run({ warn_total_mb: 0 })
     const failed = await run({ fail_total_mb: 0 })
+    // 清单里没写篇数：平均值算不了，总量照查
+    const manifest = join(root, 'export', 'v1', 'manifest.json')
+    const { counts, ...rest } = JSON.parse(readFileSync(manifest, 'utf8'))
+    writeFileSync(manifest, JSON.stringify({ ...rest, counts: { ...counts, works: null } }))
+    const uncounted = await run({ fail_total_mb: 0 })
+    writeFileSync(manifest, JSON.stringify({ ...rest, counts }))
     process.env.GITHUB_ACTIONS = 'true'
     const annotated = await run({ warn_total_mb: 0 })
     Object.assign(console, { log, error })
@@ -70,6 +76,7 @@ test('检查命令：过了警告线印出各部分、照常通过；过了总�
     assert.match(warned[1], /导出体积：总量 [\s\S]*各部分：.*manifest\.json/)
     assert.equal(failed[0], 1)
     assert.match(failed[1], /各部分：[\s\S]*exceeds the limit 0 MB/)
+    assert.match(uncounted[1], /exceeds the limit 0 MB/)
     assert.match(annotated[1], /^::warning title=导出体积::总量 /m)
   } finally {
     Object.assign(console, { log, error })

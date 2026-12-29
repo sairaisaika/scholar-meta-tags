@@ -203,17 +203,28 @@ export function isWorkKey(key: unknown): key is string {
   }
 }
 
+/** `@` 左边：引号里的一段，或一串不含空白、括号与标点的字（中文名、撇号都算）。`…` 不算——那是遮过的 */
+const EMAIL_LEFT = /(?:\\?"[^"\n]{1,60}"|[^\s@"<>()[\]{},;:\\/…，。；：、（）「」“”]+)$/u
+/** `@` 右边：域名，最后一段要是字母（`lib@1.2.3` 是版本号，不是邮箱） */
+const EMAIL_RIGHT = /^(?:[\p{L}\p{N}_-]+\.)+(?:xn--[\w-]+|\p{L}{2,})/u
+
 /** 找第一个像邮箱的片段。只在每个 `@` 两侧的有限窗口里匹配，长文件也是线性时间（整段跑正则在长串单词字符上会平方级回溯） */
 export function findEmail(content: string): string | null {
   for (let i = content.indexOf('@'); i >= 0; i = content.indexOf('@', i + 1)) {
-    const left = /[\w.+-]+$/.exec(content.slice(Math.max(0, i - 64), i))
-    const right = /^[\w-]+\.[\w.]+/.exec(content.slice(i + 1, i + 1 + 255))
+    const left = EMAIL_LEFT.exec(content.slice(Math.max(0, i - 64), i))
+    const right = EMAIL_RIGHT.exec(content.slice(i + 1, i + 1 + 255))
     if (left && right) return `${left[0]}@${right[0]}`
   }
   return null
 }
 /** 报告里印邮箱时只留首字母与域名（报告本身是公开的） */
-export const maskEmail = (email: string): string => email.replace(/^(.).*(@.*)$/, '$1…$2')
+export const maskEmail = (email: string): string => email.replace(/^(.).*(@.*)$/u, '$1…$2')
+/** 一段文字里的邮箱全遮掉：要公开出去的话（回执、日志）与外部来的名片都过这一道 */
+export function maskEmails(content: string): string {
+  let out = content
+  for (let email = findEmail(out); email; email = findEmail(out)) out = out.split(email).join(maskEmail(email))
+  return out
+}
 
 // ── 数据 ─────────────────────────────────────────────────────────────────────────
 

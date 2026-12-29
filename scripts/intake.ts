@@ -25,7 +25,7 @@ import {
 import type { Actor, IntakeContext, IntakeResult, Submission } from './lib/intake-core.js'
 import {
   REPO_ROOT, appendAssertions, appendWork, canonical, cardSnapshot, findWork, loadActors, loadAssertions, loadBlocklist, loadConfig, loadRoles,
-  loadVocab, loadWorks, monthFile, paths, policyOf, rememberActor, sha256,
+  loadVocab, loadWorks, maskEmails, monthFile, paths, policyOf, rememberActor, sha256,
 } from './lib/store.js'
 import type { WorkSnapshot } from './lib/store.js'
 import { runMain, showHelp } from './lib/cli.js'
@@ -186,7 +186,12 @@ function openState(deps: IntakeDeps): IntakeState {
     actorCache.set(login, actor)
     return actor
   }
-  const say = async (n: number, body: string) => { if (deps.dry) log(`[dry] comment #${n}:\n${body}`); else await gh.comment(n, body) }
+  // 回执是公开的，里面会引命令原文与条目：邮箱一律遮掉
+  const say = async (n: number, text: string) => {
+    const body = maskEmails(text)
+    if (deps.dry) log(`[dry] comment #${n}:\n${body}`)
+    else await gh.comment(n, body)
+  }
   const label = async (n: number, add: string[], remove: string[]) => {
     if (deps.dry) { log(`[dry] labels #${n}: +${add.join(',')} -${remove.join(',')}`); return }
     if (add.length > 0) await gh.addLabels(n, add)
@@ -197,7 +202,7 @@ function openState(deps: IntakeDeps): IntakeState {
 }
 
 /**
- * 排队。待处理：open + annotation − ingested − rejected；外加触发这次运行的那条评论（它的 issue 可能已处理过：只看这一条评论；
+ * 排队。待处理：open + annotation − ingested − rejected；外加触发这次运行的那条（评论触发的只看这一条评论；还没处理就关掉的，照旧只跑命令；
  * 已处理过的 issue 改了正文或标签不排——旧命令说的是当时的条目，照新正文再跑一遍会评到别的东西上）；
  * 外加带 `retry` 标签、正文已经处理过的（多半已关闭）：只重做没写成的那几条命令。重做的排在最前——它们说得最早，
  * 排到后面会盖过同一个人后来在别处改的主意。
@@ -223,10 +228,11 @@ async function buildQueue(s: IntakeState): Promise<QueueEntry[]> {
     if (fresh && !pending.has(fresh)) redo.push({ issue, comment: fresh, form: null })
   }
   const queue: QueueEntry[] = [...redoEntries(redo), ...open.map((issue) => ({ issue, commandsOnly: false, only: null, last: true }))]
-  if (deps.triggerIssue && deps.triggerComment && !queue.some((e) => e.issue.number === deps.triggerIssue)) {
+  if (deps.triggerIssue && !queue.some((e) => e.issue.number === deps.triggerIssue)) {
     const t = await gh.getIssue(deps.triggerIssue)
-    const only = new Map([[deps.triggerComment, null]])
-    if (t && has(t, LABELS.annotation) && !t.pull_request) queue.push({ issue: t, commandsOnly: true, only, last: true })
+    const only = deps.triggerComment ? new Map([[deps.triggerComment, null]]) : null
+    const done = !!t && (has(t, LABELS.ingested) || has(t, LABELS.rejected))
+    if (t && has(t, LABELS.annotation) && !t.pull_request && (only || !done)) queue.push({ issue: t, commandsOnly: true, only, last: true })
   }
   return queue
 }

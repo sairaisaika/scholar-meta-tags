@@ -19,7 +19,7 @@ const scope = (cwd: string, before: string, after = 'HEAD'): string =>
 const workflow = (name: string): string => readFileSync(join(REPO_ROOT, '.github', 'workflows', `${name}.yml`), 'utf8')
 
 // @spec SMT-EXPORT-015
-test('一次推送动了哪边：只动数据、只动贡献包、两边都动、都没动；比不出来时当作没动贡献包', () => {
+test('一次推送动了哪边：只动数据、只动贡献包、两边都动、都没动；说不准时两项都不下结论', () => {
   const root = mkdtempSync(join(tmpdir(), 'smt-scope-'))
   const commit = (...files: string[]): string => {
     for (const f of files) { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), `${Math.random()}\n`) }
@@ -45,7 +45,13 @@ test('一次推送动了哪边：只动数据、只动贡献包、两边都动�
     git(root, 'mv', 'imports/a.json', 'moved.json')
     commit()
     assert.equal(scope(root, neither), 'imports=true export=false')
-    for (const unknown of ['', '0'.repeat(40), 'f'.repeat(40)]) assert.equal(scope(root, unknown), 'imports=false export=false')
+    for (const unknown of ['', '0'.repeat(40), 'f'.repeat(40)]) assert.equal(scope(root, unknown), 'imports=unknown export=unknown')
+    // GitHub 判断触发路径只看前 300 个文件：再多就说不准 import 工作流触发了没有
+    const base = commit('README.md')
+    commit('imports/z.json', ...Array.from({ length: 298 }, (_, i) => `data/n${i}`))
+    assert.equal(scope(root, base), 'imports=true export=true')
+    commit('data/one-more')
+    assert.equal(scope(root, base), 'imports=unknown export=unknown')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -58,9 +64,9 @@ test('两个工作流问的是同一个判断：路径单子与导出的触发�
   assert.ok(triggers.length > 0)
   assert.deepEqual(asked, triggers)
   for (const text of [exportYml, importYml]) assert.match(text, /bash scripts\/push-scope\.sh "\$BEFORE" "\$AFTER"/)
-  // 推送动了贡献包：export 不导出；import 在写进了东西、或同时动了导出要看的路径时导出，入库失败也不拦
+  // 推送动了贡献包：export 不导出；import 除非确知没动导出要看的路径，否则都导出，入库失败也不拦
   assert.ok(exportYml.includes("if: ${{ !cancelled() && needs.scope.outputs.imports != 'true' }}"))
-  assert.ok(importYml.includes("if: ${{ !cancelled() && (needs.import.outputs.changed == 'true' || (needs.scope.outputs.imports == 'true' && needs.scope.outputs.export == 'true')) }}"))
+  assert.ok(importYml.includes("if: ${{ !cancelled() && (needs.import.outputs.changed == 'true' || (github.event_name == 'push' && needs.scope.outputs.export != 'false')) }}"))
   // 并发组在作业上，不在整个工作流上：只做判断的运行不会取消别人的导出
   for (const text of [exportYml, importYml]) assert.doesNotMatch(text, /^concurrency:/m)
 })
