@@ -1,5 +1,5 @@
 /**
- * 表单草稿 → 断言条目（`{kind, op, subject, payload, note?}`，形状同引擎 `EvidenceAnnotation` 的对应字段）→ issue 预填链接。
+ * 表单草稿 → 断言条目（`{kind, op, subject, payload}`，形状同引擎 `EvidenceAnnotation` 的对应字段）→ issue 预填链接。
  * 验形只调引擎（`intakeOutcomeRows`）；这里只做「必填没填」这类表单层的提示。
  */
 import {
@@ -109,8 +109,8 @@ export interface Item {
   kind: EvidenceAnnotationKind
   op: EvidenceAnnotationOp
   subject: string
-  payload: EvidenceAnnotationPayload
-  note?: string
+  /** `quote`：原文引文，只留在 issue 里——入库会剥掉它，账本不存原文 */
+  payload: EvidenceAnnotationPayload & { quote?: string }
 }
 
 export interface Payload { form: 'annotate/1'; work_id: string; items: Item[] }
@@ -253,9 +253,9 @@ export function buildItems(d: Draft, rowId: string, t: Pick<DraftText, 'reExtrac
         effect,
         direction: d.direction || null,
         ...(d.effect.hibReason.trim() ? { higher_is_better_reason: d.effect.hibReason.trim() } : {}),
+        ...(d.quote.trim() ? { quote: d.quote.trim().slice(0, 300) } : {}),
       },
     }
-    if (d.quote.trim()) item.note = d.quote.trim().slice(0, 300)
     items.push(item)
   }
   for (const [id, re] of Object.entries(d.reExtract)) {

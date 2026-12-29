@@ -24,7 +24,7 @@ import { MIN_DISPUTE_REASON, REVIEW_OPS } from './shared-rules.js'
 export const FORM_ID = 'annotate/1'
 export const COMMAND_FORM_ID = 'command/1'
 
-export interface SubmissionItem { kind: string; op: string; subject?: string | null; payload: unknown; note?: string | null }
+export interface SubmissionItem { kind: string; op: string; subject?: string | null; payload: unknown }
 export interface Submission { form: string; work_id: string; items: SubmissionItem[] }
 
 /** 正文的 `### 机器读的部分…` 标题下的 ```json 块（表单渲染格式）；找不到标题时退回任何含 `"form"` 的 json 块。 */
@@ -277,12 +277,13 @@ export function validateSubmission(raw: unknown, actor: Actor, ctx: IntakeContex
     const built = buildItem(kind, op, subjectIn, rawItem.payload, { actor, ctx, workId, index, proposed, rowsOnWork, ignored: out.ignored })
     if (!built.ok) { reject(index, subjectIn, built.code, built.detail); return }
     const { subject, payload } = built
-    const note = typeof rawItem.note === 'string' && rawItem.note.trim() ? rawItem.note.trim().slice(0, 500) : null
+    // 备注一律不存：旧页面把原文引文写在这里，而账本不存原文
+    if (text(rawItem.note)) out.ignored.push({ index, subject, field: 'note' })
     const base = { work_id: workId, kind, op, subject, by, payload, source: { issue: ctx.source.issue, comment: ctx.source.comment ?? null, form: ctx.source.form } }
     const id = annotationId(base)
     seen++
     if (existingIds.has(id) || out.accepted.some((a) => a.id === id)) { out.duplicates++; return }
-    const annotation: EvidenceAnnotation = { id, at, ...base, note, supersedes: supersededBy(forWork, actor.id, subject, kind) }
+    const annotation: EvidenceAnnotation = { id, at, ...base, note: null, supersedes: supersededBy(forWork, actor.id, subject, kind) }
     out.accepted.push(annotation)
     if (op === 'add' && kind !== 'review') proposed.set(subject, annotation)
     if (kind === 'row' && op === 'add') rowsOnWork.add(subject)
@@ -510,7 +511,7 @@ export function renderReceipt({ result, decisions, actorLogin }: ReceiptInput): 
     lines.push('')
   }
   if (result.ignored.length > 0) {
-    lines.push('**剥掉的字段 / Fields ignored**（`field_ignored`：审核事实由编辑层另行判定；引文不入库 / review facts are set by editors; quotes are not stored）')
+    lines.push('**剥掉的字段 / Fields ignored**（`field_ignored`：审核事实由编辑层另行判定；引文与备注不入库 / review facts are set by editors; quotes and notes are not stored）')
     for (const i of result.ignored) lines.push(`- #${i.index + 1} \`${i.subject}\` · \`${i.field}\``)
     lines.push('')
   }

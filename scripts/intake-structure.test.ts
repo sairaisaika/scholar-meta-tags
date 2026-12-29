@@ -8,7 +8,7 @@ import { EVIDENCE_ANNOTATION_KINDS } from 'scholar-meta'
 import type { EvidenceAnnotation } from 'scholar-meta'
 import { EXIT_RULES } from './intake.js'
 import { TEXT } from '../site/src/i18n.js'
-import { FORM_ID, ITEM_BUILDERS, validateSubmission } from './lib/intake-core.js'
+import { FORM_ID, ITEM_BUILDERS, renderReceipt, validateSubmission } from './lib/intake-core.js'
 import type { Actor, IntakeContext } from './lib/intake-core.js'
 import { MIN_DISPUTE_REASON, REVIEW_OPS } from './lib/shared-rules.js'
 import { REPO_ROOT, loadConfig, loadVocab } from './lib/store.js'
@@ -19,7 +19,7 @@ const config = loadConfig(root)
 const vocab = loadVocab(root)
 // 页面的表单层：它引的数据层要构建期注入的常量，先垫上再引入（这里只用到不看这些常量的表单检查）
 Object.assign(globalThis, { __SMT_CONFIG__: config, __SMT_VOCAB__: vocab, __SMT_POLICY__: {}, __SMT_BUILD__: { at: '', engine: '' } })
-const { emptyDraft, formIssues, reviveDraft } = await import('../site/src/draft.js')
+const { buildItems, emptyDraft, formIssues, reviveDraft } = await import('../site/src/draft.js')
 const actor = (id: number): Actor => ({ id: `gh:${id}`, login: `u${id}`, tier: 'contributor', type: 'User', created_at: '2020-01-01T00:00:00Z' })
 const ctx = (existing: EvidenceAnnotation[] = []): IntakeContext => ({ config, facets: vocab.facets, existing, now: FIXTURE_NOW, source: { issue: 1, form: FORM_ID } })
 const tag = { kind: 'tag', op: 'add', payload: { kind: 'tag', tag: 'ADHD' } }
@@ -87,4 +87,25 @@ test('异议理由最短字数与表态清单：入库端与页面用的是共�
   for (const op of REVIEW_OPS) assert.deepEqual(reviveDraft({ votes: { 'tag:a': { op, reason: 'why' } } }).votes, { 'tag:a': { op, reason: 'why' } }, op)
   const revived = reviveDraft({ votes: { 'tag:a': { op: 'endorse' }, 'tag:b': { op: 'add' }, 'tag:c': { op: 1 }, 'tag:d': 'endorse', 'tag:e': {} } })
   assert.deepEqual(revived.votes, { 'tag:a': { op: 'endorse', reason: '' } })
+})
+
+// @spec SMT-PRIVACY-006
+test('原文引文：页面放在 payload 的 quote 里，留在 issue；入库剥掉并写进回执；旧页面放在备注里的同样不存', () => {
+  const quote = 'Symptoms fell by 0.42 standard deviations in the treated group'
+  const draft = { ...emptyDraft(), outcome: 'ADHD-RS total score', locator: 'Table 2', direction: 'favours' as const, quote: `  ${quote}  ` }
+  const items = buildItems(draft, 'o1', TEXT.zh)
+  assert.deepEqual(items.map((i) => [i.kind, (i.payload as { quote?: string }).quote, 'note' in i]), [['row', quote, false]])
+  // 没填就没有这一栏
+  assert.ok(!('quote' in buildItems({ ...draft, quote: ' ' }, 'o1', TEXT.zh)[0]!.payload))
+  const submit = (list: unknown[]) => validateSubmission({ form: FORM_ID, work_id: W, items: list }, actor(1), ctx())
+  const now = submit(JSON.parse(JSON.stringify(items)) as unknown[])
+  assert.deepEqual([now.accepted.length, now.rejected, now.ignored], [1, [], [{ index: 0, subject: 'row:o1', field: 'quote' }]])
+  assert.equal(now.accepted[0]!.note, null)
+  assert.ok(!JSON.stringify(now.accepted).includes(quote))
+  // 旧页面（开着没刷新的、早先提交还没处理的）：引文在备注里。任何种类的备注都不存；断言编号不受影响
+  const { quote: _moved, ...payload } = items[0]!.payload as { quote?: string }
+  const old = submit([{ ...items[0]!, payload, note: quote }, { ...tag, note: quote }, { ...tag, payload: { kind: 'tag', tag: 'Sleep' }, note: '  ' }])
+  assert.deepEqual([old.accepted.map((a) => a.note), old.ignored], [[null, null, null], [{ index: 0, subject: 'row:o1', field: 'note' }, { index: 1, subject: 'tag:adhd', field: 'note' }]])
+  assert.equal(old.accepted[0]!.id, now.accepted[0]!.id)
+  assert.ok(renderReceipt({ result: old, decisions: [], actorLogin: 'u1' }).includes('`note`'))
 })
