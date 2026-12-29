@@ -490,5 +490,6 @@ test('控制台里的 404：只放过索引没列的建议与相邻作品分片�
   assert.equal(expected404('Uncaught Error: 404 http://127.0.0.1:5001/export/v1/neighbors/ff.jsonl', options), false)
   assert.equal(expected404(at(`${root}/export/v1/neighbors/ff.jsonl`, '500 (Boom)'), options), false)
   // 清掉故意注入的 500 时只看状态码，端口号里碰巧有 500 的不算
-  assert.deepEqual([injected500(at(`${root}/a.jsonl`, '500 (Boom)')), injected500(at('http://127.0.0.1:50012/a.json', '503 (Busy)'))], [true, false])
+  assert.deepEqual([injected500(at(`${root}/export/v1/neighbors/ff.jsonl`, '500 (Boom)')), injected500(at(`${root}/export/v1/manifest.json`, '500 (Boom)')),
+    injected500(at('http://127.0.0.1:50012/neighbors/ff.jsonl', '503 (Busy)'))], [true, false, false])
 })

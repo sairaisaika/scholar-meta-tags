@@ -218,10 +218,11 @@ test('导出检查：清单不被接受时只报清单，不连带报候选；�
     assert.deepEqual(problemsWith((r) => write(r, `${EX}/${name}`, '{oops')), [[name, 'export.extras']])
   }
   // 是 JSON、形状撑不住往下核对的：同样点名报，不抛错
-  for (const bad of ['{oops', 'null', '[]', '{"shards":[null]}', '{"shards":{}}']) {
+  for (const bad of ['{oops', 'null', '[]', '{"shards":[null]}', '{"shards":null}', '{"shards":{}}']) {
     assert.deepEqual(problemsWith((r) => write(r, `${EX}/manifest.json`, bad)), [['manifest.json', 'export.manifest']], bad)
     for (const kind of ['suggestions', 'neighbors']) assert.deepEqual(problemsWith((r) => write(r, `${EX}/${kind}.json`, bad)), [[`${kind}.json`, `export.${kind}`]], `${kind} ${bad}`)
   }
+  assert.ok(problemsWith((r) => write(r, `${EX}/manifest.json`, read(r, `${EX}/manifest.json`).replace(/"path": "[^"]+"/, '"path": ""'))).some(([, rule]) => rule === 'export.shards'))
   assert.deepEqual(problemsWith((r) => write(r, `${EX}/concepts.json`, '{}')), [['concepts.json', 'export.extras']])
   // 候选文件自己也不在：两个都报
   assert.deepEqual(problemsWith((r) => { rmSync(join(r, `${EX}/concepts.json`)); rmSync(join(r, `${EX}/candidates.json`)) }), [['concepts.json', 'export.extras'], ['candidates.json', 'export.candidates']])

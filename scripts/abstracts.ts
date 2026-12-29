@@ -188,11 +188,11 @@ export function discard(root: string, dir: string) {
 
 /** 与已有的那份合好，回一个写下去的动作。已有的在这里就读进来：它坏了当场停（那时摘要还在），不等摘要删了才发现 */
 function mergeInto<I extends { work_id: string }, F extends { items: I[] }>(target: string, fresh: F): () => void {
-  if (fresh.items.length === 0) return () => {}
-  if (!existsSync(target)) return () => write(target, fresh)
+  if (!existsSync(target)) return () => { if (fresh.items.length > 0) write(target, fresh) }
   let old: F
   try { old = json(target) as F } catch { throw new Error(`已有的 ${target} 不是合法的 JSON；摘要留着，修好它再 build`) }
   if (!Array.isArray(old?.items)) throw new Error(`已有的 ${target} 里没有 items；摘要留着，修好它再 build`)
+  if (fresh.items.length === 0) return () => {}
   const merged = { ...old, items: mergeByWork(old.items, fresh.items) }
   return () => write(target, merged)
 }

@@ -5,7 +5,7 @@
  * 报错里各自的名词用参数传。这里不管仓里的数据文件（check-data.ts），也不比清单里的规则参数与统计数（那是 `pnpm replay`）。
  * 与账本对账时「当前生效的模型建议」是有意另数一遍的独立实现，不调导出端的函数——两边用同一段代码就核不出错了。
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { readCommunityExport } from 'scholar-meta'
 import type { EvidenceAnnotation } from 'scholar-meta'
@@ -33,7 +33,7 @@ function checkShard<T>(
   dir: string, s: ShardEntry, kind: ShardKind, rows: (rows: JsonlLine<T>[]) => Problem[] = () => [],
 ): { problems: Problem[]; rows: JsonlLine<T>[] | null } {
   const file = join(dir, s.path)
-  const missing = (kind.pattern && !kind.pattern.test(s.path)) || !existsSync(file)
+  const missing = (kind.pattern && !kind.pattern.test(s.path)) || !existsSync(file) || !statSync(file).isFile()
   if (missing) return { problems: [{ where: s.path, what: `${kind.noun} listed in ${kind.index} is missing` }], rows: null }
   const out: Problem[] = []
   const bytes = readFileSync(file)
@@ -58,7 +58,7 @@ function readShardIndex<T extends { shards?: Array<{ path: string }> }>(dir: str
   const loaded = readExportJson<T | null>(dir, name)
   if ('problems' in loaded) return loaded
   const { index } = loaded
-  const shards: unknown = index !== null && typeof index === 'object' && !Array.isArray(index) ? (index.shards ?? []) : null
+  const shards: unknown = index !== null && typeof index === 'object' && !Array.isArray(index) ? (index.shards === undefined ? [] : index.shards) : null
   const ok = Array.isArray(shards) && shards.every((s: { path?: unknown } | null) => typeof s?.path === 'string')
   return ok ? { index: index! } : { problems: [{ where: name, what: 'not in the expected shape (an object whose shards each have a path)' }] }
 }

@@ -291,8 +291,9 @@ export async function openBrowser({ shots, consoleErrors, launch = launchChromiu
 /** 一条控制台消息的文字；「资源没取到」的那种后面带上是哪个地址（浏览器只写状态码，不写地址） */
 export const consoleText = (m) => (/^Failed to load resource/.test(m.text()) ? `${m.text()} ${m.location().url}` : m.text())
 
-/** 故意注入的 500 造成的「资源加载失败」：只看状态码那几个字——消息后面带着地址，端口号里也可能有 500 */
-export const injected500 = (message) => /Failed to load resource: the server responded with a status of 500\b/.test(message)
+/** 故意注入的 500（只注在建议与相邻作品的分片上）造成的「资源加载失败」：状态码与地址都要对上——端口号里也可能有 500 */
+export const injected500 = (message) =>
+  /Failed to load resource: the server responded with a status of 500\b.*\/(suggestions|neighbors)\/[^/]+\.jsonl$/.test(message)
 
 /** 一个站点根的两份旁路索引里列着的分片地址：列了就该在，取到 404 是真的缺 */
 export const listedShards = (origin, root) => ['suggestions.json', 'neighbors.json'].flatMap((name) => {

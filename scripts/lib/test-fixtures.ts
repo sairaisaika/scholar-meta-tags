@@ -104,13 +104,13 @@ export function fakeOpenAlex(mode: 'found' | 'not_found' | 'error' = 'found', li
 }
 
 /** 假 git：记录命令；`diff --cached` 回非空让 commit 走下去；`push` 可按次数失败 */
-export function fakeGit(failPushes = 0) {
+export function fakeGit(failPushes = 0, passFirst = 0) {
   const calls: string[][] = []
   let pushes = 0
   const git = (args: string[]) => {
     calls.push(args)
     if (args[0] === 'diff') return 'data/x\n'
-    if (args[0] === 'push' && pushes++ < failPushes) throw new Error('rejected')
+    if (args[0] === 'push' && pushes++ >= passFirst && pushes <= passFirst + failPushes) throw new Error('rejected')
     return ''
   }
   return { git, calls }

@@ -619,14 +619,18 @@ export const RETRY_TEXT = '写入仓库失败，稍后自动重试。/ Repositor
 
 /**
  * 单独占一行的记录：`<!-- smt-retry: 100,101 form=0a1b2c3d4e5f -->` 是要重做的评论编号与当时表单的指纹，
- * `<!-- smt-retry: done -->` 说之前记的都有了结论。表单之后改过的话，「第 N 条」指的可能已经是别的东西，靠指纹认出来。
+ * `<!-- smt-retry: done 100 -->` 说这几条有了结论、不再重做（逐条销：一条 issue 的命令可能分几回做，做成的那回不能再做一遍）。
+ * 表单之后改过的话，「第 N 条」指的可能已经是别的东西，靠指纹认出来。
  */
-const RETRY_MARK = /^<!-- smt-retry: (?:(done)|(\d+(?:,\d+)*) form=([0-9a-f]{12})) -->$/
-export const RETRY_DONE_MARK = '<!-- smt-retry: done -->'
+const RETRY_MARK = /^<!-- smt-retry: (?:done (\d+(?:,\d+)*)|(\d+(?:,\d+)*) form=([0-9a-f]{12})) -->$/
+export const retryDoneMark = (comments: readonly number[]): string => `<!-- smt-retry: done ${comments.join(',')} -->`
 export const RETRY_ALREADY_TEXT = '上次没写成的命令已经在账本里，不用重做。/ The commands that failed to write are already in the ledger; nothing to redo.'
-export const RETRY_GONE_TEXT = '上次没写成的命令找不到了（评论删了或改过），不再重做。/ The commands that failed to write are gone (comment deleted or edited); not redone.'
-export const RETRY_HELD_TEXT =
-  '上次没写成的命令来自注册不久的账号，这次没有计入，不再重做。/ The commands that failed to write came from an account that is too new; not counted and not redone.'
+/** 重做不了的一条命令为什么没重做，回话里一行 */
+export const notRedoneText = (comment: number, why: 'gone' | 'held' | 'tier'): string => `- 评论 / comment ${comment}：${{
+  gone: '找不到这条命令了（评论删了或改过），没有重做 / the command is gone (comment deleted or edited); not redone',
+  held: '账号注册不久，没有计入 / the account is too new; not counted',
+  tier: '评论者现在没有权限用这个命令，没有重做 / the commenter may not use this command; not redone',
+}[why]}`
 export const RETRY_IMPOSSIBLE_TEXT =
   '上次没写成的命令没法重做：这条 issue 的表单现在读不出来。改好后请重新发命令。/ The failed commands cannot be redone because the form can no longer be read; fix it and send them again.'
 export const FORM_CHANGED_DETAIL = '表单在这条命令之后改过，没有重做，请重新发一条 / the form changed after this command, so it was not redone; please send it again'
@@ -654,7 +658,7 @@ export function readRetries(
       const m = RETRY_MARK.exec(line.replace(/\r$/, ''))
       if (!m) continue
       recorded = true
-      if (m[1]) pending.clear()
+      if (m[1]) for (const id of m[1].split(',')) pending.delete(Number(id))
       else for (const id of m[2]!.split(',')) if (!pending.has(Number(id))) pending.set(Number(id), m[3]!)
     }
   }

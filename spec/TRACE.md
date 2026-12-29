@@ -106,10 +106,10 @@
 | SMT-INTAKE-014 | 编辑评的那一条没写对象，对象从内容得出 | 已实现 | `scripts/intake-commands.test.ts` |
 | SMT-INTAKE-015 | 命令指到不存在的条目，回执写明原命令与原因 | 已实现 | `scripts/intake-commands.test.ts` ×2 |
 | SMT-INTAKE-016 | 合并的回执里，井号加数字只指表单第几条 | 已实现 | `scripts/intake-commands.test.ts` |
-| SMT-INTAKE-017 | 已关闭的 issue 上的命令没写成，下一轮重做那几条 | 已实现 | `scripts/intake-commands.test.ts` ×5 |
+| SMT-INTAKE-017 | 已关闭的 issue 上的命令没写成，下一轮重做那几条 | 已实现 | `scripts/intake-commands.test.ts` ×7 |
 | SMT-INTAKE-018 | 前面的一条推送失败、没轮到处理的命令也记下来重做 | 已实现 | `scripts/intake-commands.test.ts` ×2 |
 | SMT-INTAKE-019 | 分面条目没写取值，回执直说 | 已实现 | `scripts/intake-commands.test.ts` |
-| SMT-INTAKE-020 | 已关闭的 issue 上的命令，名片没问成也不丢 | 已实现 | `scripts/intake-commands.test.ts` |
+| SMT-INTAKE-020 | 已关闭的 issue 上的命令，名片没问成也不丢 | 已实现 | `scripts/intake-commands.test.ts` ×2 |
 
 ## 账本：只追加、可分片、可核对（`spec/ledger.feature`）
 
