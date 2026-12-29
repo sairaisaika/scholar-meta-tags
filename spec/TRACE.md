@@ -2,7 +2,7 @@
 
 由 `node scripts/check-spec.mjs --write` 生成，不要手改。每个场景对到哪些测试文件；「计划」是已定要做、还没有实现的行为。
 
-场景 148 个：已实现 148，计划 0。
+场景 152 个：已实现 152，计划 0。
 
 ## 读摘要：让模型判角色、找数字（`spec/abstract.feature`）
 
@@ -42,6 +42,9 @@
 | SMT-EXPORT-012 | 没有任何人支持的标签或结果行，不进维护者的队列，也不计入待定数 | 已实现 | `scripts/rules-edge.test.ts` |
 | SMT-EXPORT-013 | 盲复录的数字明显在容差内算一致，明显超出算不一致；恰好落在线上的不作保证 | 已实现 | `scripts/rules-edge.test.ts` |
 | SMT-EXPORT-014 | 清单坏了只报清单，配套文件缺了点名报 | 已实现 | `scripts/check-rules.test.ts` |
+| SMT-EXPORT-015 | 一次推送只导出一次；贡献包没过，别的改动照样上线 | 已实现 | `scripts/push-scope.test.ts` ×2 |
+| SMT-EXPORT-016 | 导出变大时先警告，大到上限才不发布 | 已实现 | `scripts/check-size.test.ts` ×2 |
+| SMT-EXPORT-017 | 改代码让同议题的邻居行变胖，测试先红 | 已实现 | `scripts/neighbors.test.ts` |
 
 ## 仓库洁净：东西找得到、没有没人用的、说法只有一个（`spec/hygiene.feature`）
 
@@ -194,6 +197,7 @@
 | SMT-SITE-011 | 还没有发布导出时，页面是空书架，不报错 | 已实现 | `site/test/e2e.mjs` ×2 |
 | SMT-SITE-032 | 页面该有的文件缺了，浏览器检查会报出是哪一个 | 已实现 | `scripts/site-test.test.ts` |
 | SMT-SITE-033 | 规则页的单侧说明与现行的裁决参数一致 | 已实现 | `scripts/site-text.test.ts` |
+| SMT-SITE-034 | 首页写明导出距今多久，太久没更新就标出来 | 已实现 | `scripts/export-age.test.ts`、`site/test/e2e.mjs` |
 | SMT-SITE-020 | 出版社链接里跟在 DOI 后面的页面尾巴不算进 DOI | 已实现 | `scripts/site-lookup.test.ts` ×2、`site/test/e2e.mjs` ×3 |
 | SMT-SITE-027 | 贴标题时先在本站已有的作品里找；要发给外部索引的是什么写清楚 | 已实现 | `scripts/site-lookup.test.ts`、`site/test/e2e.mjs` ×2 |
 | SMT-SITE-029 | 按标签找作品只算社区说过的标签；地址里的标签不分大小写 | 已实现 | `scripts/rules-edge.test.ts`、`site/test/e2e.mjs` ×3 |

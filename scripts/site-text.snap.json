@@ -1,9 +1,9 @@
 {
  "整体": {
-  "keys": 277,
-  "sha256": "d75295e33bca8777e20f9cd61ca2eb5d3b7e3571c0b7ccb7ccd614690a4a1e24",
-  "zh": "766b728a27a5bfead9bd384515b4b7a247ab192ade5310f9da721654da5a2293",
-  "en": "b0fcb2f7c902593f6a50fe5a1847116d75ea19cc212af8b648a52f1975efd69c"
+  "keys": 280,
+  "sha256": "626deb462a05ead0a6038e59f32fb3d210ed1eab61525e36cfdbaae3327fa21b",
+  "zh": "e13f6187cd8856ab81decac4ed7f7d5de6c7bce7e2ada16be4b47859a494c961",
+  "en": "ac72d4fac260fe18d506a4912db03aeebb343cdcb387c6712412b07b1e7dee32"
  },
  "逐键（中 / 英）": {
   "aboutEngine": "78a7f252 8e75ebbd",
@@ -224,6 +224,9 @@
   "sameKeyNone": "8e0b7394 19b31e10",
   "searchCandidates": "b8d79337 e943945a",
   "selfEndorse": "e9fb2c93 a604a49a",
+  "shelfAgeDays": "13136d7b 255bf4e3",
+  "shelfAgeHours": "d81e99d9 20ccb298",
+  "shelfAgeNow": "c62a34b4 04f9b19a",
   "shelfBad": "15053186 16eb19b4",
   "shelfCounts": "d868cce2 c819f356",
   "shelfEmpty": "2154147a 0eb68e70",

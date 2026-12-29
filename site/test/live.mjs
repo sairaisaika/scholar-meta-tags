@@ -2,6 +2,7 @@
 // 与 e2e.mjs 的区别：e2e 全程离线、用本机构建的页面；这里只读线上，不写任何东西，检查的是「发布出去的那一份」。
 // 用法：node site/test/live.mjs <站点根地址>      例如 https://<账号>.github.io/<仓库>
 //       或 GH_REPO=<账号>/<仓库> node site/test/live.mjs
+//       加 --age：只打印线上现有的导出距今多久，不起浏览器（导出工作流写进运行摘要）
 // 线上连不上（清单取不到）⇒ 打印「这次没看」并以 0 退出——没看不等于通过，日志里写明；看了且有一项不过 ⇒ 退出码 1。
 import { chromium } from 'playwright'
 
@@ -11,6 +12,7 @@ if (process.argv.includes('--help') || process.argv.includes('-h')) {
       GH_REPO=<账号>/<仓库> pnpm site:live
   用无界面浏览器打开已发布的站点，看它读到的是不是线上那份导出、模型建议是不是标着「不计票」。只读线上，不写任何东西。
   线上的导出清单取不到 ⇒ 打印「这次没看」并以 0 退出（没看不等于通过）；看了且有一项不过 ⇒ 退出码 1；没给地址 ⇒ 退出码 2。
+  --age   只打印线上现有的导出距今多久，不起浏览器，取不到也以 0 退出
   --help  只打印这段用法，什么都不做
   读的环境变量：GH_REPO（没写地址时由它推出站点地址）、PW_CHROMIUM（浏览器可执行文件的路径）、GITHUB_ACTIONS（在工作流里把「没看」写成警告）`)
   process.exit(0)
@@ -19,6 +21,9 @@ if (process.argv.includes('--help') || process.argv.includes('-h')) {
 const repo = process.env.GH_REPO ?? ''
 const base = (process.argv.slice(2).find((a) => !a.startsWith('-')) ?? (repo.includes('/') ? `https://${repo.split('/')[0]}.github.io/${repo.split('/')[1]}` : '')).replace(/\/+$/, '')
 if (!/^https?:\/\//.test(base)) { console.error('要一个站点根地址，或环境变量 GH_REPO=<账号>/<仓库>'); process.exit(2) }
+
+/** 与 scripts/lib/shared-rules.ts 的同名常量相同（测试核对）：这个文件由 node 直接跑，不引 .ts */
+const STALE_EXPORT_HOURS = 48
 
 const getJson = async (path) => {
   try {
@@ -34,6 +39,12 @@ const getText = async (path) => {
 }
 
 const manifest = await getJson('export/v1/manifest.json')
+const made = Date.parse(manifest?.generated_at)
+const age = Number.isNaN(made) ? null : Math.max(0, (Date.now() - made) / 3_600_000)
+if (process.argv.includes('--age')) {
+  console.log(age === null ? '线上导出：这次没取到清单，不知道距上次多久。' : `线上现有的导出生成于 ${manifest.generated_at}，距今 ${age.toFixed(1)} 小时${age >= STALE_EXPORT_HOURS ? `（超过 ${STALE_EXPORT_HOURS} 小时）` : ''}。`)
+  process.exit(0)
+}
 if (!manifest) {
   const note = `线上页面冒烟：${base} 的导出清单没取到，这次没看（不是通过）`
   console.log(process.env.GITHUB_ACTIONS ? `::warning title=线上页面这次没看::${note}` : `⚠️ ${note}`)
@@ -43,6 +54,7 @@ if (!manifest) {
 const results = []
 const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`) }
 
+check(`live: the published export is less than ${STALE_EXPORT_HOURS} h old`, age !== null && age < STALE_EXPORT_HOURS, age === null ? `generated_at = ${manifest.generated_at}` : `${age.toFixed(1)} h`)
 const index = await getJson('export/v1/suggestions.json')
 check('live: suggestions.json is published', !!index && Array.isArray(index.shards), index ? `${index.counts?.works} works · ${index.counts?.suggestions} suggestions` : 'missing')
 // 挑一篇有贡献包建议（带置信度）的作品；没有就退而取第一篇有模型建议的

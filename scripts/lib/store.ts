@@ -406,7 +406,11 @@ export function rememberActor(actors: Map<string, ActorRow>, id: string, login: 
 export interface SmtConfig extends EvidenceCommunityPolicy {
   abuse: { min_account_age_days: number; daily_issue_limit: number; daily_assertion_limit: number; max_assertions_per_issue: number; max_rows_per_work: number; max_quote_chars: number }
   queue: { stale_days: number }
-  export: { label: string; shard_bits: number }
+  export: {
+    label: string; shard_bits: number
+    /** 导出的体积预算（见 check-size.ts）；没写就不查体积 */
+    budget?: { warn_avg_kb: number; avg_min_works: number; warn_file_mb: number; warn_total_mb: number; fail_total_mb: number }
+  }
   /** 断言分片上限（MB，缺省 20） */
   store?: { max_part_mb?: number }
   /** 贡献包入库：每包最多几篇、每篇最多几个标签（缺省 5000 / 20） */

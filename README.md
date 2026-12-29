@@ -175,7 +175,7 @@ pnpm export && pnpm site:build && pnpm site:serve   # 打印 http://127.0.0.1:41
 | `pnpm abstracts` | 读摘要的流程（本机） | `prepare <design\|roles\|effects>`、`audit <目录>`、`build <目录>`、`discard <目录>` | — |
 | `pnpm site:serve` | 在本机把构建好的页面开起来看；只听 127.0.0.1，只读构建目录，不出网 | `--port <端口>`（缺省 4173；`0` 由系统挑）、`--dir <目录>`（缺省 `site/dist`） | — |
 | `pnpm site:test` | 先 `pnpm export`、再 `pnpm site:build`、再跑页面的浏览器检查（离线）、最后比页面结构快照；只跑后两步用 `node site/test/e2e.mjs`、`node site/test/dom-shape.mjs`（后者发现 `site/dist` 比源码旧会退出 2，要先重新构建） | `--shots <目录>`（存截图）；`--only <段名>`（只跑浏览器检查里点名的那一段，可写多次；段名用 `node site/test/e2e.mjs --list` 看） | `PW_CHROMIUM`（浏览器的路径，可选） |
-| `pnpm site:live <站点根地址>` | 用浏览器看已发布的页面读到的是不是线上那份导出，只读 | 站点根地址（不写就由 `GH_REPO` 推出） | `GH_REPO`、`PW_CHROMIUM`（都可选） |
+| `pnpm site:live <站点根地址>` | 用浏览器看已发布的页面读到的是不是线上那份导出，只读 | 站点根地址（不写就由 `GH_REPO` 推出）、`--age`（只打印那份导出距今多久） | `GH_REPO`、`PW_CHROMIUM`（都可选） |
 
 上面的命令大多还认 `--root <目录>`（拿另一个目录当仓根，测试用）。
 

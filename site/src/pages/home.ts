@@ -5,7 +5,9 @@
 import { workKeyOf, presentWorkCard, type EvidenceWorkRef } from 'scholar-meta'
 import type { OpenAlexWorkHit } from 'scholar-meta/openalex'
 import { type App, exportGap, openalex, rememberCard, routeTag, routeWork } from '../app.js'
+import { STALE_EXPORT_HOURS } from '../../../scripts/lib/shared-rules.js'
 import { findWork } from '../data.js'
+import { exportAgeHours } from '../export-age.js'
 import { button, h, input } from '../dom.js'
 import { fmt } from '../i18n.js'
 import { scanPdf } from '../pdf.js'
@@ -167,6 +169,15 @@ function candidateRow(app: App, hit: OpenAlexWorkHit): HTMLElement {
   ])
 }
 
+/** 导出距今多久；超过上限用提示色，说明新标注可能还没显示 */
+function ageNote(app: App, generatedAt: string): Node | null {
+  const { t } = app
+  const hours = exportAgeHours(generatedAt)
+  if (hours === null) return null
+  if (hours >= STALE_EXPORT_HOURS) return h('span', { class: 'warn', 'data-export-age': 'stale' }, [fmt(t.shelfAgeDays, { n: Math.floor(hours / 24), limit: STALE_EXPORT_HOURS })])
+  return h('span', { 'data-export-age': 'fresh' }, [hours === 0 ? t.shelfAgeNow : fmt(t.shelfAgeHours, { n: hours })])
+}
+
 function shelf(app: App): HTMLElement {
   const { t, exportState } = app
   const body: Node[] = []
@@ -177,7 +188,9 @@ function shelf(app: App): HTMLElement {
   else {
     const { exp, tags } = exportState.data
     const c = exp.manifest.counts
-    body.push(h('p', { class: 'muted' }, [fmt(t.shelfCounts, { works: c.works, assertions: c.assertions, contributors: c.contributors, at: exp.manifest.generated_at.slice(0, 10) || '—' })]))
+    const { generated_at } = exp.manifest
+    const counts = fmt(t.shelfCounts, { works: c.works, assertions: c.assertions, contributors: c.contributors, at: generated_at.slice(0, 10) || '—' })
+    body.push(h('p', { class: 'muted' }, [counts, ageNote(app, generated_at)]))
     if (exp.works.length === 0) body.push(h('p', {}, [t.shelfEmpty]))
     else {
       const top = [...tags.values()].sort((a, b) => b.works.size - a.works.size || (a.tag_key < b.tag_key ? -1 : 1)).slice(0, 40)

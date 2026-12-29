@@ -23,5 +23,11 @@ export const shelf = {
     zh: '{works} 篇 · {assertions} 条断言 · {contributors} 位贡献者 · 生成于 {at}',
     en: '{works} works · {assertions} assertions · {contributors} contributors · generated {at}',
   },
+  shelfAgeNow: { zh: '（不到 1 小时前）', en: ' (less than an hour ago)' },
+  shelfAgeHours: { zh: '（{n} 小时前）', en: ' ({n} h ago)' },
+  shelfAgeDays: {
+    zh: '（{n} 天前，超过 {limit} 小时没更新：新的标注可能还没显示出来）',
+    en: ' ({n} days ago, not updated for over {limit} hours: recent annotations may not show yet)',
+  },
   tagsCount: { zh: '{n} 篇', en: '{n} works' },
 } satisfies Section

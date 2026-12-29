@@ -129,6 +129,9 @@
   "lookup while loading, then left home": [
     "lookup while loading, then leaving home: coming back shows an empty box and no automatic answer"
   ],
+  "export age": [
+    "shelf: says how old the export is; three days without an update is flagged"
+  ],
   "hung requests": [
     "hung shard: after the time limit the page stops saying \"loading\" and names the part that timed out; fetched works show",
     "hung manifest: after the time limit the page says \"not fetched\", not \"no export published\", and offers retry",

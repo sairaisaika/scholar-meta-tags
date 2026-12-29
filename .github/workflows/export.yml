@@ -1,6 +1,7 @@
 name: export
 
 # 派生导出 + 静态页：读全部断言 → 裁决 → 名片与 accepted 行 → 分面表 → export/v1/*；与 site/ 一起发成一个 Pages 工件。
+# 一次推送只导出一次：推送也动了 imports/ 时这里不导出，交给 import 工作流（它写完账本再导出）。判断在 scripts/push-scope.sh。
 # 派生物不提交回 main。Pages 没开（Settings → Pages → Source 选 GitHub Actions）时只构建、不部署。
 on:
   workflow_call:
@@ -15,18 +16,39 @@ on:
       - 'site/**'
       - 'scripts/**'
       - 'data/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
 
 permissions:
   contents: write
   pages: write
   id-token: write
 
-concurrency:
-  group: smt-export
-  cancel-in-progress: true
-
 jobs:
+  # 只有推送直接触发时要判断；定时、手动、被别的工作流调用都照常导出（被调用时 github.workflow 是调用方的名字）
+  scope:
+    if: github.workflow == 'export' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      imports: ${{ steps.scope.outputs.imports }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: scope
+        name: 这次推送归不归这里导出
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          bash scripts/push-scope.sh "$BEFORE" "$AFTER" | tee -a "$GITHUB_OUTPUT"
+          if grep -q '^imports=true$' "$GITHUB_OUTPUT"; then echo "这次推送动了 imports/：由 import 工作流导出，这里不导出。" >> "$GITHUB_STEP_SUMMARY"; fi
+  # scope 跳过或失败都照常导出：多导一次没关系，漏导会让页面停更。
+  # 并发组放在判断之后、只管真正导出的作业：放在整个工作流上的话，一个只做判断就退出的运行也会先取消别人正在跑的导出
   build:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.imports != 'true' }}
+    concurrency:
+      group: smt-export-build
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     outputs:
       enabled: ${{ steps.pages.outputs.enabled }}
@@ -45,6 +67,12 @@ jobs:
       - run: pnpm site:build
       - name: 导出能被引擎读回（零问题）
         run: pnpm check --export site/dist/export/v1
+      - name: 距上次线上导出多久（写进运行摘要；取不到就说没取到，不拦发布）
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: node site/test/live.mjs --age >> "$GITHUB_STEP_SUMMARY"
       - id: pages
         name: Pages 的来源是不是 GitHub Actions
         env:
@@ -71,7 +99,11 @@ jobs:
         run: bash scripts/release-export.sh site/dist/export/v1
   deploy:
     needs: build
-    if: needs.build.outputs.enabled == 'true'
+    # 不能省 !cancelled()：缺省条件会把被跳过的 scope 也算成「前面没成功」，部署就跟着跳过了
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.enabled == 'true' }}
+    concurrency:
+      group: smt-export-deploy
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     environment:
       name: github-pages

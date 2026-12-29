@@ -4,6 +4,9 @@
  * 这个文件会被打进浏览器包，所以不许引入任何东西（卫生检查守着）。
  */
 
+/** 公开导出多少小时没更新就算旧了：首页用提示色标出来，每周的线上检查判失败（site/test/live.mjs 另写了一份，测试核对相同） */
+export const STALE_EXPORT_HOURS = 48
+
 /** 不认可（dispute）要写的理由最少多少字 */
 export const MIN_DISPUTE_REASON = 10
 

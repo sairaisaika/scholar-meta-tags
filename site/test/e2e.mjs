@@ -697,6 +697,28 @@ segment('lookup while loading, then left home', async (s) => {
     boxBack === '' && resultBack.trim() === '' && (await p.locator('button[data-focus="ask-openalex"]').count()) === 0, `box=${boxBack} ‖ ${resultBack.replace(/\n/g, ' | ')}`)
 })
 
+segment('export age', async (s) => {
+  const p = await s.faultPage()
+  const noteAt = async (hoursAgo) => {
+    await p.route('**/export/v1/manifest.json', async (route) => {
+      const res = await route.fetch()
+      const generated_at = new Date(Date.now() - hoursAgo * 3_600_000 - 60_000).toISOString()
+      await route.fulfill({ response: res, json: { ...(await res.json()), generated_at } })
+    })
+    await go(p, `${url.fixture}/#/`)
+    await p.reload()
+    await p.waitForSelector('[data-export-age]')
+    const note = p.locator('[data-export-age]')
+    const seen = `${await note.getAttribute('data-export-age')} ${await note.innerText()}`
+    await p.unroute('**/export/v1/manifest.json')
+    return seen
+  }
+  const [fresh, stale] = [await noteAt(5), await noteAt(72)]
+  // @spec SMT-SITE-034
+  check('shelf: says how old the export is; three days without an update is flagged',
+    /^fresh .*\b5\b/.test(fresh) && /^stale .*\b3\b.*\b48\b/.test(stale), `${fresh} ‖ ${stale}`)
+})
+
 segment('hung requests', async (s) => {
   // ③ 请求挂住：假时钟拨过时限（真等太慢）。拦截里不回应＝一直挂着。
   const p = await s.faultPage()

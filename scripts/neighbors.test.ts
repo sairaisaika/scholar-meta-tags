@@ -183,3 +183,17 @@ test('⑦d 读摘要判角色的模型给了答案：干预、对照、研究对
   // 语料里没有角色模型：照旧
   assert.deepEqual(keys(buildNeighbors([w], sugg([tagger]), concepts)).intervention, ['c:intervention/atomoxetine', 'c:intervention/methylphenidate'])
 })
+
+// @spec SMT-EXPORT-017
+test('⑦d 邻居行的体积：固定夹具里每行、平均都不超过钉住的上限——改代码让它变胖就红', () => {
+  // 一百二十篇试验，圈子都填满：每行的邻居数到上限，体积只由编码方式决定
+  const outcomes = Array.from({ length: 12 }, (_, i) => `Outcome ${i}`)
+  const concepts = [concept('c:population/children', 'Children', '儿童'), ...outcomes.map((x, i) => concept(`c:outcome/o${i}`, x, x)),
+    ...Array.from({ length: 6 }, (_, i) => concept(`c:intervention/i${i}`, `Drug ${i}`, `Drug ${i}`))]
+  const pool = Array.from({ length: 120 }, (_, i) => work(`doi:10.1000/pool.${String(i).padStart(4, '0')}`, `Trial ${i}`, ['Children', `Drug ${i % 6}`, outcomes[i % 12]!], 'article', 'rct'))
+  const rows = [...buildNeighbors(pool, { ...SUGGESTIONS, shards: new Map() }, concepts).shards.values()].flat()
+  const bytes = rows.map((r) => Buffer.byteLength(serializeNeighbors([r])))
+  assert.ok(rows.every((r) => r.neighbors.length === NEIGHBOR_LIMIT), '圈子没填满，这条量不出最坏情形')
+  // 现在最大一行 3324 字节。引擎多给了字段、有意加了内容才改这个数
+  assert.ok(Math.max(...bytes) <= 3400, `最大的一行 ${Math.max(...bytes)} 字节，超过 3400`)
+})
